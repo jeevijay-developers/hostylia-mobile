@@ -1,0 +1,111 @@
+# Hostylia Mobile — Rules
+
+Hard conventions for the Expo app. Prefer these over improvisation. When web and mobile disagree on product scope, **mobile hosts only Student / Parent / Warden**.
+
+---
+
+## 1. Security boundary
+
+- **Postgres RLS is the real authorization layer.** Route groups, role redirects, and hidden tabs are UX only.
+- Never trust a client-supplied `tenant_id` / `property_id` for authorization decisions; always derive from membership + server policies.
+- Never ship or embed `SUPABASE_SERVICE_ROLE_KEY`. Only `EXPO_PUBLIC_SUPABASE_URL` + publishable/anon key.
+- Do not call TanStack Start `createServerFn` endpoints from the web repo. Use `supabase.from`, `.rpc`, and `.functions.invoke` with the **user JWT**.
+- If a web feature requires service-role today, **block the mobile port** until a SECURITY DEFINER RPC or Edge Function exists.
+- Parent access is relationship-gated (`student_guardians` + flags + not unlinked). Never infer access from same property, surname, or phone alone beyond the established guardian identity flow.
+- Student access is self-only.
+- Storage paths remain tenant-scoped: `{tenant_id}/{property_id}/{entity_type}/{entity_id}/{file_id}`.
+
+---
+
+## 2. Roles
+
+Exactly six platform roles exist in Hostylia. This app implements shells for **three**:
+
+`STUDENT`, `PARENT`, `WARDEN`
+
+Do **not** invent a seventh role. Do **not** build Hostel Admin / Accountant / Super Admin native UIs. Unsupported roles get a “use the web app” message.
+
+---
+
+## 3. Money and finance
+
+- Store and transmit money as **integer paise** (`bigint` / number of paise). Never float/double for amounts.
+- Currency is separate; default INR.
+- Payment success is confirmed **only** by the verified Razorpay webhook path — never by browser/SDK redirect alone.
+- Never store card PAN/CVV/PIN.
+- No optimistic UI for finance mutations.
+- Do not label collections-only views as full P&L.
+
+---
+
+## 4. Data and networking
+
+- TanStack Query for server state; clear cache on logout.
+- Query keys scoped by tenant / property / entity as features land.
+- **Online-only** in v1: no offline mutation outbox, no local write-ahead queue.
+- FlashList for long lists (invoices, complaints, attendance rows, notifications). ScrollView/FlatList only for short, bounded screens.
+- Prefer invalidating queries on Realtime events over duplicating state in ad-hoc stores.
+- Zustand is **not** default; add only for genuine client-only cross-screen state (web precedent: Admin property switcher only).
+
+---
+
+## 5. UI and tokens (NativeWind)
+
+- Use **semantic tokens** from `global.css` / theme (`background`, `foreground`, `primary`, `success`, `warning`, `destructive`, bed-status tokens, etc.).
+- **No raw hex** in components (`#00696F`, `bg-[#...]`) and no one-off RGB literals for brand/status.
+- Brand teal/cyan tokens are for **brand mark / decorative brand accents**, not for paid/occupied/resolved status fills.
+- Status is always **color + icon**, never color alone.
+- Prefer Hostylia semantic naming over inventing parallel token sets.
+- Lucide (or Expo-compatible Lucide) for icons — no emoji as icons.
+
+---
+
+## 6. Motion
+
+- Allowed: `react-native-reanimated` + `react-native-gesture-handler`.
+- **No Moti, no Lottie** in v1.
+- Motion must aid hierarchy or feedback (screen enter, press, list reorder). **No decorative animation** for its own sake (idle loops, gratuitous parallax, sparkle).
+
+---
+
+## 7. Lists (FlashList)
+
+- Use `@shopify/flash-list` when the list can grow beyond a small fixed set (rough guide: more than ~20 dynamic rows, or any server-paginated feed).
+- Provide stable `keyExtractor`.
+- Estimate item sizes reasonably; avoid nesting VirtualizedLists.
+- Paginate on the server; never load thousands of rows into memory “just in case”.
+- Empty, loading, and error states are mandatory on list screens.
+
+---
+
+## 8. Auth and session
+
+- Phone OTP + email/password only (same as web Auth project).
+- Persist session with **SecureStore**, not AsyncStorage.
+- Role redirect after login must match web destinations for the three mobile roles.
+- Logout: sign out Supabase + clear SecureStore session + clear Query cache.
+
+---
+
+## 9. i18n
+
+- Locales: **en** and **hi** only for v1.
+- Strings live in `src/i18n/en.json` and `hi.json` — do not import the incomplete web locale files.
+- User-visible copy goes through i18n as screens are built (skeleton may stub keys).
+
+---
+
+## 10. Code quality
+
+- TypeScript strict; no `any` (use `unknown` + Zod at trust boundaries); no non-null `!` assertions; no `@ts-ignore` / `@ts-expect-error`.
+- One Zod schema per entity when forms land; reuse for client validation.
+- PascalCase components; boolean props as questions (`isLoading`); handlers as `onEvent`.
+- Package manager: **bun** preferred.
+
+---
+
+## 11. Docs hygiene
+
+- Keep `SCHEMA.md` thin — pointer + usage list only; full schema stays in the web repo.
+- Update `MEMORY.md` after meaningful tasks (what changed, decisions, blockers, next step).
+- Do not edit the Cursor plan file; decisions here and in MEMORY supersede stale plan checkboxes.

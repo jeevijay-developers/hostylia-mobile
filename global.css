@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+  Hostylia semantic tokens — mapped from web src/styles.css (light mode).
+  Use semantic class names (bg-primary, text-success, etc.).
+  Brand teal/cyan are for brand accents only — never as status fills.
+*/
+:root {
+  --radius: 0.75rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+
+  --color-background: #f6f8f8;
+  --color-foreground: #0a141e;
+  --color-card: #ffffff;
+  --color-card-foreground: #0a141e;
+  --color-primary: #00696f;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #00609c;
+  --color-secondary-foreground: #ffffff;
+  --color-muted: #f0f3f3;
+  --color-muted-foreground: #51606b;
+  --color-accent: #00609c;
+  --color-accent-foreground: #ffffff;
+  --color-destructive: #dc2626;
+  --color-destructive-foreground: #ffffff;
+  --color-border: #dce4e7;
+  --color-input: #cbd6da;
+  --color-ring: #00d8cc;
+
+  --color-success: #15803d;
+  --color-success-foreground: #ffffff;
+  --color-warning: #b45309;
+  --color-warning-foreground: #ffffff;
+  --color-info: #00609c;
+  --color-info-foreground: #ffffff;
+
+  --color-brand-teal: #00b4b4;
+  --color-brand-cyan: #00d8cc;
+
+  --color-bed-vacant: #8a98a0;
+  --color-bed-occupied: #15803d;
+  --color-bed-maintenance: #b45309;
+  --color-bed-blocked: #dc2626;
+}
