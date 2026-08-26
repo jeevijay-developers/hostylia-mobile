@@ -3,7 +3,7 @@
  * picker, remark required for non-PRESENT, bulk-save via direct Supabase upsert.
  * Mirrors web warden.attendance.tsx adapted for React Native.
  */
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -14,50 +14,29 @@ import {
   View,
 } from "react-native";
 import { FlatList } from "react-native";
+import { useNavigation } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  CalendarCheck,
   CalendarDays,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  Clock,
   Save,
-  UserCheck,
-  UserX,
 } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "@/components/EmptyState";
+import { WardenScreenChrome } from "@/components/warden/WardenScreenChrome";
+import { WardenFilterChips, WardenSearchBar } from "@/components/warden/ui";
 import { useResolvedRole } from "@/lib/user-role";
 import { useMyStaffProperty } from "@/lib/staff-scope";
 import { useAttendance, useStudentsInProperty, type StudentInProperty } from "@/lib/ops";
 import { bulkMarkAttendance, type AttendanceStatus } from "@/lib/warden-mutations";
-import { colors } from "@/theme/colors";
+import { useThemeColors } from "@/theme/use-theme-colors";
 
 // ── Status config ─────────────────────────────────────────────────────────────
-
-const STATUS_LABEL: Record<AttendanceStatus, string> = {
-  PRESENT: "Present",
-  ABSENT: "Absent",
-  LATE: "Late",
-  ON_LEAVE: "Leave",
-};
-
-const STATUS_COLOR: Record<AttendanceStatus, string> = {
-  PRESENT: colors.success,
-  ABSENT: colors.destructive,
-  LATE: colors.warning,
-  ON_LEAVE: colors.info,
-};
-
-const STATUS_BG: Record<AttendanceStatus, string> = {
-  PRESENT: "#DCFCE7",
-  ABSENT: "#FEE2E2",
-  LATE: "#FEF3C7",
-  ON_LEAVE: "#DBEAFE",
-};
 
 const STATUSES: AttendanceStatus[] = ["PRESENT", "ABSENT", "LATE", "ON_LEAVE"];
 
@@ -80,21 +59,39 @@ function formatDateDisplay(dateStr: string) {
 
 // ── Summary stats ─────────────────────────────────────────────────────────────
 
-function SummaryRow({ present, absent, late }: { present: number; absent: number; late: number }) {
+function SummaryRow({
+  present,
+  absent,
+  late,
+  leave,
+}: {
+  present: number;
+  absent: number;
+  late: number;
+  leave: number;
+}) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const items = [
+    { label: t("warden.attendanceScreen.status.PRESENT"), value: present, fg: colors.success, bg: colors.successSoft },
+    { label: t("warden.attendanceScreen.status.ABSENT"), value: absent, fg: colors.destructive, bg: colors.destructiveSoft },
+    { label: t("warden.attendanceScreen.status.LATE"), value: late, fg: colors.warning, bg: colors.warningSoft },
+    { label: t("warden.attendanceScreen.status.ON_LEAVE"), value: leave, fg: colors.info, bg: colors.infoSoft },
+  ];
   return (
     <View className="flex-row gap-2 px-4 pt-3 pb-1">
-      <View className="flex-1 rounded-xl items-center py-2" style={{ backgroundColor: "#DCFCE7" }}>
-        <Text style={{ color: colors.success, fontSize: 20, fontWeight: "700" }}>{present}</Text>
-        <Text style={{ color: colors.success, fontSize: 10, fontWeight: "500" }}>Present</Text>
-      </View>
-      <View className="flex-1 rounded-xl items-center py-2" style={{ backgroundColor: "#FEE2E2" }}>
-        <Text style={{ color: colors.destructive, fontSize: 20, fontWeight: "700" }}>{absent}</Text>
-        <Text style={{ color: colors.destructive, fontSize: 10, fontWeight: "500" }}>Absent</Text>
-      </View>
-      <View className="flex-1 rounded-xl items-center py-2" style={{ backgroundColor: "#FEF3C7" }}>
-        <Text style={{ color: colors.warning, fontSize: 20, fontWeight: "700" }}>{late}</Text>
-        <Text style={{ color: colors.warning, fontSize: 10, fontWeight: "500" }}>Late</Text>
-      </View>
+      {items.map((item) => (
+        <View
+          key={item.label}
+          className="flex-1 items-center rounded-xl py-2"
+          style={{ backgroundColor: item.bg }}
+        >
+          <Text style={{ color: item.fg, fontSize: 20, fontWeight: "700" }}>{item.value}</Text>
+          <Text style={{ color: item.fg, fontSize: 10, fontWeight: "500" }} numberOfLines={1}>
+            {item.label}
+          </Text>
+        </View>
+      ))}
     </View>
   );
 }
@@ -120,12 +117,25 @@ function AttendanceCard({
   onStatusChange,
   onRemarkChange,
 }: AttendanceCardProps) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
   const activeAlloc = student.allocations?.find((a) => a.status === "ACTIVE");
   const room = activeAlloc?.rooms?.room_number;
   const needsRemark = effectiveStatus !== "PRESENT";
   const missingRemark = needsRemark && !remark.trim();
-  const color = STATUS_COLOR[effectiveStatus];
-  const bg = STATUS_BG[effectiveStatus];
+  const color = {
+    PRESENT: colors.success,
+    ABSENT: colors.destructive,
+    LATE: colors.warning,
+    ON_LEAVE: colors.info,
+  }[effectiveStatus];
+  const bg = {
+    PRESENT: colors.successSoft,
+    ABSENT: colors.destructiveSoft,
+    LATE: colors.warningSoft,
+    ON_LEAVE: colors.infoSoft,
+  }[effectiveStatus];
+  const label = t(`warden.attendanceScreen.status.${effectiveStatus}`);
 
   return (
     <View
@@ -160,7 +170,7 @@ function AttendanceCard({
           className="rounded-full px-2.5 py-1 mr-2"
           style={{ backgroundColor: bg }}
         >
-          <Text style={{ color, fontSize: 11, fontWeight: "600" }}>{STATUS_LABEL[effectiveStatus]}</Text>
+          <Text style={{ color, fontSize: 11, fontWeight: "600" }}>{label}</Text>
         </View>
         {isExpanded ? (
           <ChevronUp size={16} color={colors.mutedForeground} strokeWidth={1.8} />
@@ -175,29 +185,41 @@ function AttendanceCard({
           <View className="flex-row flex-wrap gap-2 mb-3">
             {STATUSES.map((s) => {
               const selected = effectiveStatus === s;
+              const optionColor = {
+                PRESENT: colors.success,
+                ABSENT: colors.destructive,
+                LATE: colors.warning,
+                ON_LEAVE: colors.info,
+              }[s];
+              const optionBg = {
+                PRESENT: colors.successSoft,
+                ABSENT: colors.destructiveSoft,
+                LATE: colors.warningSoft,
+                ON_LEAVE: colors.infoSoft,
+              }[s];
               return (
                 <Pressable
                   key={s}
                   onPress={() => onStatusChange(s)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
-                  className="flex-row items-center gap-1.5 rounded-full px-3 py-1.5 border"
+                  className="min-h-11 flex-row items-center gap-1.5 rounded-full border px-3"
                   style={{
-                    backgroundColor: selected ? STATUS_BG[s] : "transparent",
-                    borderColor: selected ? STATUS_COLOR[s] : colors.border,
+                    backgroundColor: selected ? optionBg : "transparent",
+                    borderColor: selected ? optionColor : colors.border,
                   }}
                 >
                   {selected && (
-                    <Check size={12} color={STATUS_COLOR[s]} strokeWidth={2.5} />
+                    <Check size={12} color={optionColor} strokeWidth={2.5} />
                   )}
                   <Text
                     style={{
-                      color: selected ? STATUS_COLOR[s] : colors.mutedForeground,
+                      color: selected ? optionColor : colors.mutedForeground,
                       fontSize: 12,
                       fontWeight: selected ? "600" : "400",
                     }}
                   >
-                    {STATUS_LABEL[s]}
+                    {t(`warden.attendanceScreen.status.${s}`)}
                   </Text>
                 </Pressable>
               );
@@ -207,7 +229,7 @@ function AttendanceCard({
           {needsRemark && (
             <TextInput
               className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
-              placeholder="Remark required — e.g. Sick, Medical Leave, Late Entry"
+              placeholder={t("warden.attendanceScreen.remarkPlaceholder")}
               placeholderTextColor={colors.mutedForeground}
               value={remark}
               onChangeText={onRemarkChange}
@@ -225,6 +247,9 @@ function AttendanceCard({
 // ── Main Screen ───────────────────────────────────────────────────────────────
 
 export default function WardenAttendanceScreen() {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const navigation = useNavigation();
   const roleQ = useResolvedRole();
   const userId = roleQ.data?.userId ?? null;
   const propQ = useMyStaffProperty(userId);
@@ -239,6 +264,10 @@ export default function WardenAttendanceScreen() {
   const [overrides, setOverrides] = useState<Record<string, AttendanceStatus>>({});
   const [remarks, setRemarks] = useState<Record<string, string>>({});
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [search, setSearch] = useState("");
+  const [roomFilter, setRoomFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | AttendanceStatus>("ALL");
+  const bypassLeaveRef = useRef(false);
 
   const currentMap = useMemo(() => {
     const m: Record<string, { status: AttendanceStatus; notes: string | null }> = {};
@@ -254,12 +283,93 @@ export default function WardenAttendanceScreen() {
   );
 
   const roster = useMemo(() => studentsQ.data ?? [], [studentsQ.data]);
+  const rooms = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          roster
+            .map((student) => student.allocations?.find((a) => a.status === "ACTIVE")?.rooms?.room_number)
+            .filter((room): room is string => !!room),
+        ),
+      ).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
+    [roster],
+  );
+
+  const filteredRoster = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return roster.filter((student) => {
+      const room = student.allocations?.find((a) => a.status === "ACTIVE")?.rooms?.room_number;
+      const matchesSearch =
+        !query ||
+        student.full_name.toLowerCase().includes(query) ||
+        student.admission_number.toLowerCase().includes(query);
+      const matchesRoom = roomFilter === "ALL" || room === roomFilter;
+      const matchesStatus = statusFilter === "ALL" || effective(student.id) === statusFilter;
+      return matchesSearch && matchesRoom && matchesStatus;
+    });
+  }, [effective, roomFilter, roster, search, statusFilter]);
 
   const summary = useMemo(() => {
     const counts = { PRESENT: 0, ABSENT: 0, LATE: 0, ON_LEAVE: 0 };
     for (const s of roster) counts[effective(s.id)]++;
     return counts;
   }, [roster, effective]);
+
+  const isDirty = Object.keys(overrides).length > 0 || Object.keys(remarks).length > 0;
+
+  const discardDraft = useCallback(() => {
+    setOverrides({});
+    setRemarks({});
+    setExpandedIds({});
+  }, []);
+
+  const changeDate = useCallback(
+    (nextDate: string) => {
+      const apply = () => {
+        discardDraft();
+        setDate(nextDate);
+      };
+      if (!isDirty) {
+        apply();
+        return;
+      }
+      Alert.alert(
+        t("warden.attendanceScreen.unsavedTitle"),
+        t("warden.attendanceScreen.unsavedMessage"),
+        [
+          { text: t("common.cancel"), style: "cancel" },
+          { text: t("warden.attendanceScreen.discard"), style: "destructive", onPress: apply },
+        ],
+      );
+    },
+    [discardDraft, isDirty, t],
+  );
+
+  useEffect(() => {
+    return navigation.addListener("beforeRemove", (event) => {
+      if (!isDirty || bypassLeaveRef.current) {
+        bypassLeaveRef.current = false;
+        return;
+      }
+      event.preventDefault();
+      Alert.alert(
+        t("warden.attendanceScreen.unsavedTitle"),
+        t("warden.attendanceScreen.leaveMessage"),
+        [
+          { text: t("common.cancel"), style: "cancel" },
+          {
+            text: t("warden.attendanceScreen.discard"),
+            style: "destructive",
+            onPress: () => {
+              bypassLeaveRef.current = true;
+              discardDraft();
+              navigation.dispatch(event.data.action);
+            },
+          },
+        ],
+      );
+    });
+  }, [discardDraft, isDirty, navigation, t]);
 
   const saveMut = useMutation({
     mutationFn: async () => {
@@ -295,26 +405,32 @@ export default function WardenAttendanceScreen() {
       });
     },
     onSuccess: () => {
-      Alert.alert("Saved", "Attendance saved successfully.");
-      setOverrides({});
-      setRemarks({});
-      setExpandedIds({});
+      Alert.alert(t("warden.attendanceScreen.saved"), t("warden.attendanceScreen.savedMessage"));
+      discardDraft();
       qc.invalidateQueries({ queryKey: ["attendance"] });
     },
-    onError: (e) => Alert.alert("Error", (e as Error).message),
+    onError: (e) => Alert.alert(t("common.error"), (e as Error).message),
   });
 
   const isToday = date === toDateStr(new Date());
   const isFuture = date > toDateStr(new Date());
 
   return (
-    <View className="flex-1 bg-background">
+    <WardenScreenChrome>
+      <View className="border-b border-border bg-background px-4 pb-3 pr-16 pt-3">
+        <Text className="text-2xl font-bold text-foreground">{t("warden.attendanceScreen.title")}</Text>
+        <Text className="mt-1 text-sm text-muted-foreground">
+          {t("warden.attendanceScreen.subtitle")}
+        </Text>
+      </View>
+
       {/* Date selector */}
       <View className="flex-row items-center justify-between bg-card border-b border-border px-4 py-3">
         <Pressable
-          onPress={() => setDate((d) => addDays(d, -1))}
+          onPress={() => changeDate(addDays(date, -1))}
           accessibilityRole="button"
-          className="h-9 w-9 items-center justify-center rounded-full bg-muted"
+          accessibilityLabel={t("common.prev")}
+          className="h-11 w-11 items-center justify-center rounded-full bg-muted"
         >
           <ChevronLeft size={18} color={colors.foreground} strokeWidth={1.8} />
         </Pressable>
@@ -323,14 +439,17 @@ export default function WardenAttendanceScreen() {
           <Text className="text-sm font-semibold text-foreground">{formatDateDisplay(date)}</Text>
           {isToday && (
             <View className="rounded-full bg-primary/10 px-2 py-0.5">
-              <Text style={{ color: colors.primary, fontSize: 10, fontWeight: "600" }}>TODAY</Text>
+              <Text style={{ color: colors.primary, fontSize: 10, fontWeight: "600" }}>
+                {t("warden.attendanceScreen.today")}
+              </Text>
             </View>
           )}
         </View>
         <Pressable
-          onPress={() => !isFuture && setDate((d) => addDays(d, 1))}
+          onPress={() => !isFuture && changeDate(addDays(date, 1))}
           accessibilityRole="button"
-          className="h-9 w-9 items-center justify-center rounded-full bg-muted"
+          accessibilityLabel={t("common.next")}
+          className="h-11 w-11 items-center justify-center rounded-full bg-muted"
           disabled={isToday}
         >
           <ChevronRight
@@ -346,10 +465,65 @@ export default function WardenAttendanceScreen() {
         present={summary.PRESENT}
         absent={summary.ABSENT}
         late={summary.LATE}
+        leave={summary.ON_LEAVE}
       />
 
-      {/* Bulk actions */}
-      <View className="flex-row gap-2 px-4 py-3">
+      <View className="gap-3 px-4 py-3">
+        <WardenSearchBar
+          value={search}
+          onChangeText={setSearch}
+          placeholder={t("warden.attendanceScreen.searchPlaceholder")}
+        />
+        <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {t("warden.attendanceScreen.roomFilter")}
+        </Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <View className="flex-row gap-2">
+            {[
+              { value: "ALL", label: t("warden.attendanceScreen.allRooms") },
+              ...rooms.map((room) => ({ value: room, label: t("warden.attendanceScreen.room", { room }) })),
+            ].map((option) => {
+              const active = roomFilter === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  onPress={() => setRoomFilter(option.value)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  className="min-h-11 justify-center rounded-full border px-3"
+                  style={{
+                    backgroundColor: active ? colors.primarySoft : colors.card,
+                    borderColor: active ? colors.primary : colors.border,
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: active ? colors.primary : colors.mutedForeground,
+                      fontSize: 12,
+                      fontWeight: active ? "600" : "400",
+                    }}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </ScrollView>
+        <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {t("warden.attendanceScreen.statusFilter")}
+        </Text>
+        <WardenFilterChips
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { value: "ALL", label: t("warden.attendanceScreen.allStatuses") },
+            ...STATUSES.map((status) => ({
+              value: status,
+              label: t(`warden.attendanceScreen.status.${status}`),
+            })),
+          ]}
+        />
         <Pressable
           onPress={() => {
             const next: Record<string, AttendanceStatus> = {};
@@ -358,24 +532,11 @@ export default function WardenAttendanceScreen() {
             setRemarks({});
           }}
           accessibilityRole="button"
-          className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-border bg-card py-2.5"
+          className="min-h-11 flex-row items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-4"
         >
           <Check size={14} color={colors.success} strokeWidth={2} />
-          <Text className="text-sm font-medium text-foreground">Mark All Present</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => saveMut.mutate()}
-          disabled={saveMut.isPending || studentsQ.isLoading}
-          accessibilityRole="button"
-          className="flex-[1.3] flex-row items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5"
-        >
-          {saveMut.isPending ? (
-            <ActivityIndicator size="small" color="#fff" />
-          ) : (
-            <Save size={14} color="#fff" strokeWidth={2} />
-          )}
-          <Text className="text-sm font-semibold text-primary-foreground">
-            {saveMut.isPending ? "Saving…" : "Save"}
+          <Text className="text-sm font-medium text-foreground">
+            {t("warden.attendanceScreen.markAllPresent")}
           </Text>
         </Pressable>
       </View>
@@ -387,12 +548,26 @@ export default function WardenAttendanceScreen() {
         </View>
       )}
 
+      {(studentsQ.error || attendanceQ.error) && !studentsQ.isLoading && !attendanceQ.isLoading && (
+        <EmptyState
+          title={t("warden.attendanceScreen.loadError")}
+          description={((studentsQ.error ?? attendanceQ.error) as Error).message}
+          action={{
+            label: t("common.retry"),
+            onPress: () => {
+              void studentsQ.refetch();
+              void attendanceQ.refetch();
+            },
+          }}
+        />
+      )}
+
       {/* Roster */}
-      {!studentsQ.isLoading && (
+      {!studentsQ.isLoading && !attendanceQ.isLoading && !studentsQ.error && !attendanceQ.error && (
         <FlatList
-          data={roster}
+          data={filteredRoster}
           keyExtractor={(s) => s.id}
-          contentContainerStyle={{ paddingTop: 4, paddingBottom: 32 }}
+          contentContainerStyle={{ paddingTop: 4, paddingBottom: 116 }}
           renderItem={({ item: s }) => {
             const st = effective(s.id);
             const remarkValue = remarks[s.id] ?? (overrides[s.id] ? "" : (currentMap[s.id]?.notes ?? ""));
@@ -416,13 +591,38 @@ export default function WardenAttendanceScreen() {
           }}
           ListEmptyComponent={
             <EmptyState
-              title="No active students"
-              description="Active students will appear here once admission and allocation are complete."
+              title={t("warden.studentsScreen.empty")}
+              description={
+                search.trim() || roomFilter !== "ALL" || statusFilter !== "ALL"
+                  ? t("warden.attendanceScreen.noMatches")
+                  : t("warden.studentsScreen.emptyHint")
+              }
             />
           }
         />
 
       )}
-    </View>
+
+      <View className="absolute bottom-0 left-0 right-0 border-t border-border bg-card px-4 py-3">
+        <Pressable
+          onPress={() => saveMut.mutate()}
+          disabled={saveMut.isPending || studentsQ.isLoading || roster.length === 0 || !isDirty}
+          accessibilityRole="button"
+          className="min-h-11 flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4"
+          style={{ opacity: saveMut.isPending || roster.length === 0 || !isDirty ? 0.55 : 1 }}
+        >
+          {saveMut.isPending ? (
+            <ActivityIndicator size="small" color={colors.primaryForeground} />
+          ) : (
+            <Save size={16} color={colors.primaryForeground} strokeWidth={2} />
+          )}
+          <Text className="text-sm font-semibold text-primary-foreground">
+            {saveMut.isPending
+              ? t("warden.attendanceScreen.saving")
+              : t("warden.attendanceScreen.saveChanges", { count: Object.keys(overrides).length })}
+          </Text>
+        </Pressable>
+      </View>
+    </WardenScreenChrome>
   );
 }

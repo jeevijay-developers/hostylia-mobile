@@ -33,8 +33,10 @@ import {
   Users,
   X,
 } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "@/components/EmptyState";
+import { WardenScreenChrome } from "@/components/warden/WardenScreenChrome";
 import { useResolvedRole } from "@/lib/user-role";
 import { useMyStaffProperty } from "@/lib/staff-scope";
 import {
@@ -52,7 +54,7 @@ import {
   checkVisitor,
   createVisitor,
 } from "@/lib/warden-mutations";
-import { colors } from "@/theme/colors";
+import { useThemeColors } from "@/theme/use-theme-colors";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -66,24 +68,29 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-const AVATAR_BG = ["#DBEAFE", "#DCFCE7", "#FEF3C7", "#FCE7F3"];
-const AVATAR_FG = [colors.info, colors.success, colors.warning, "#BE185D"];
+type ThemeColors = ReturnType<typeof useThemeColors>;
 
-function avatarBgFg(i: number) {
-  return { bg: AVATAR_BG[i % AVATAR_BG.length], fg: AVATAR_FG[i % AVATAR_FG.length] };
+function avatarBgFg(i: number, colors: ThemeColors) {
+  const palette = [
+    { bg: colors.infoSoft, fg: colors.info },
+    { bg: colors.successSoft, fg: colors.success },
+    { bg: colors.warningSoft, fg: colors.warning },
+    { bg: colors.destructiveSoft, fg: colors.destructive },
+  ];
+  return palette[i % palette.length];
 }
 
-function statusColor(status: string): string {
+function statusColor(status: string, colors: ThemeColors): string {
   if (status.includes("REJECT") || status === "CANCELLED") return colors.destructive;
   if (status.includes("PENDING") || status === "REQUESTED") return colors.warning;
   if (status.includes("APPROVED") || status.includes("ACTIVE") || status.includes("CHECKED_IN") || status === "COMPLETED") return colors.success;
   return colors.mutedForeground;
 }
 
-function statusBg(status: string): string {
-  if (status.includes("REJECT") || status === "CANCELLED") return "#FEE2E2";
-  if (status.includes("PENDING") || status === "REQUESTED") return "#FEF3C7";
-  if (status.includes("APPROVED") || status.includes("ACTIVE") || status.includes("CHECKED_IN") || status === "COMPLETED") return "#DCFCE7";
+function statusBg(status: string, colors: ThemeColors): string {
+  if (status.includes("REJECT") || status === "CANCELLED") return colors.destructiveSoft;
+  if (status.includes("PENDING") || status === "REQUESTED") return colors.warningSoft;
+  if (status.includes("APPROVED") || status.includes("ACTIVE") || status.includes("CHECKED_IN") || status === "COMPLETED") return colors.successSoft;
   return colors.muted;
 }
 
@@ -106,12 +113,13 @@ function TabBtn({
   badge?: number;
   onPress: () => void;
 }) {
+  const colors = useThemeColors();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
-      className="flex-row items-center gap-1 px-3 py-2.5 border-b-2"
+      className="min-h-11 flex-row items-center gap-1 border-b-2 px-3"
       style={{ borderBottomColor: active ? colors.warning : "transparent" }}
     >
       <Text
@@ -125,10 +133,10 @@ function TabBtn({
       </Text>
       {badge !== undefined && badge > 0 && (
         <View
-          className="rounded-full min-w-[18px] h-[18px] items-center justify-center px-1"
+          className="h-4.5 min-w-4.5 items-center justify-center rounded-full px-1"
           style={{ backgroundColor: colors.warning }}
         >
-          <Text style={{ color: "#fff", fontSize: 10, fontWeight: "700" }}>{badge}</Text>
+          <Text style={{ color: colors.background, fontSize: 10, fontWeight: "700" }}>{badge}</Text>
         </View>
       )}
     </Pressable>
@@ -154,7 +162,8 @@ function GatePassCard({
   onDetails?: () => void;
   isPending?: boolean;
 }) {
-  const { bg, fg } = avatarBgFg(index);
+  const colors = useThemeColors();
+  const { bg, fg } = avatarBgFg(index, colors);
   const name = pass.students?.full_name ?? pass.pass_number;
   const room = roomOf(pass.students?.allocations);
 
@@ -185,9 +194,9 @@ function GatePassCard({
           </View>
           <View
             className="self-start rounded-full mt-2 px-2.5 py-1"
-            style={{ backgroundColor: statusBg(pass.status) }}
+            style={{ backgroundColor: statusBg(pass.status, colors) }}
           >
-            <Text style={{ color: statusColor(pass.status), fontSize: 11, fontWeight: "600" }}>
+            <Text style={{ color: statusColor(pass.status, colors), fontSize: 11, fontWeight: "600" }}>
               {pass.status.replace(/_/g, " ")}
             </Text>
           </View>
@@ -199,7 +208,7 @@ function GatePassCard({
             <Pressable
               onPress={onDetails}
               accessibilityRole="button"
-              className="flex-1 rounded-xl border border-border py-2 items-center"
+              className="min-h-11 flex-1 items-center justify-center rounded-xl border border-border"
             >
               <Text className="text-xs font-medium text-foreground">Details</Text>
             </Pressable>
@@ -209,7 +218,7 @@ function GatePassCard({
               onPress={onReject}
               disabled={isPending}
               accessibilityRole="button"
-              className="flex-1 rounded-xl border border-destructive/30 py-2 items-center"
+              className="min-h-11 flex-1 items-center justify-center rounded-xl border border-destructive/30"
               style={{ opacity: isPending ? 0.5 : 1 }}
             >
               <View className="flex-row items-center gap-1">
@@ -223,12 +232,12 @@ function GatePassCard({
               onPress={onApprove}
               disabled={isPending}
               accessibilityRole="button"
-              className="flex-1 rounded-xl py-2 items-center"
+              className="min-h-11 flex-1 items-center justify-center rounded-xl"
               style={{ backgroundColor: colors.warning, opacity: isPending ? 0.5 : 1 }}
             >
               <View className="flex-row items-center gap-1">
-                <Check size={13} color="#fff" strokeWidth={2} />
-                <Text style={{ color: "#fff", fontSize: 12, fontWeight: "600" }}>Approve</Text>
+                <Check size={13} color={colors.background} strokeWidth={2} />
+                <Text style={{ color: colors.background, fontSize: 12, fontWeight: "600" }}>Approve</Text>
               </View>
             </Pressable>
           )}
@@ -251,7 +260,8 @@ function VisitorCard({
   onCheckIn?: () => void;
   onCheckOut?: () => void;
 }) {
-  const { bg, fg } = avatarBgFg(index);
+  const colors = useThemeColors();
+  const { bg, fg } = avatarBgFg(index, colors);
   const room = roomOf(visitor.students?.allocations);
 
   return (
@@ -274,9 +284,9 @@ function VisitorCard({
           )}
           <View
             className="self-start rounded-full mt-1.5 px-2.5 py-1"
-            style={{ backgroundColor: statusBg(visitor.status) }}
+            style={{ backgroundColor: statusBg(visitor.status, colors) }}
           >
-            <Text style={{ color: statusColor(visitor.status), fontSize: 11, fontWeight: "600" }}>
+            <Text style={{ color: statusColor(visitor.status, colors), fontSize: 11, fontWeight: "600" }}>
               {visitor.status.replace(/_/g, " ")}
             </Text>
           </View>
@@ -288,17 +298,17 @@ function VisitorCard({
             <Pressable
               onPress={onCheckIn}
               accessibilityRole="button"
-              className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl bg-success py-2"
+              className="min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl bg-success"
             >
-              <LogIn size={13} color="#fff" strokeWidth={2} />
-              <Text style={{ color: "#fff", fontSize: 12, fontWeight: "600" }}>Check IN</Text>
+              <LogIn size={13} color={colors.background} strokeWidth={2} />
+              <Text style={{ color: colors.background, fontSize: 12, fontWeight: "600" }}>Check IN</Text>
             </Pressable>
           )}
           {onCheckOut && visitor.status === "CHECKED_IN" && (
             <Pressable
               onPress={onCheckOut}
               accessibilityRole="button"
-              className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-border py-2"
+              className="min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-border"
             >
               <LogOut size={13} color={colors.foreground} strokeWidth={2} />
               <Text className="text-sm font-medium text-foreground">Check OUT</Text>
@@ -325,6 +335,7 @@ function QrCameraScanner({
   onScanSuccess: () => void;
   onManualScan: (passId: string, token: string) => void;
 }) {
+  const colors = useThemeColors();
   const [permission, requestPermission] = useCameraPermissions();
   const [scanState, setScanState] = useState<ScanState>("idle");
   const [scanMessage, setScanMessage] = useState("");
@@ -437,8 +448,8 @@ function QrCameraScanner({
             onBarcodeScanned={({ data }) => { void handleBarcode(data); }}
           />
           <View className="absolute top-12 left-0 right-0 items-center">
-            <View className="rounded-2xl bg-black/60 px-4 py-2">
-              <Text style={{ color: "#fff", fontSize: 14 }}>
+            <View className="rounded-2xl px-4 py-2" style={{ backgroundColor: colors.foreground }}>
+              <Text style={{ color: colors.background, fontSize: 14 }}>
                 Point at a Hostylia gate pass QR
               </Text>
             </View>
@@ -447,9 +458,10 @@ function QrCameraScanner({
             <Pressable
               onPress={() => setCameraOpen(false)}
               accessibilityRole="button"
-              className="rounded-full bg-black/60 p-2"
+              className="h-11 w-11 items-center justify-center rounded-full"
+              style={{ backgroundColor: colors.foreground }}
             >
-              <X size={22} color="#fff" strokeWidth={2} />
+              <X size={22} color={colors.background} strokeWidth={2} />
             </Pressable>
           </View>
           {/* Direction toggle overlaid at bottom */}
@@ -524,6 +536,7 @@ function RegisterVisitorModal({
   userId: string | null;
   onClose: () => void;
 }) {
+  const colors = useThemeColors();
   const qc = useQueryClient();
   const studentsQ = useStudentsInProperty(propertyId);
   const [hostId, setHostId] = useState("");
@@ -635,7 +648,7 @@ function RegisterVisitorModal({
             }}
           >
             {registerMut.isPending ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={colors.primaryForeground} />
             ) : (
               <Text className="text-sm font-semibold text-primary-foreground">Register Visitor</Text>
             )}
@@ -659,6 +672,7 @@ function FormField({
   placeholder?: string;
   keyboardType?: "default" | "phone-pad";
 }) {
+  const colors = useThemeColors();
   return (
     <View className="mb-4">
       <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
@@ -679,7 +693,8 @@ function FormField({
 // ── Feed Event Card ───────────────────────────────────────────────────────────
 
 function FeedCard({ event, index }: { event: GateEventRow; index: number }) {
-  const { bg, fg } = avatarBgFg(index);
+  const colors = useThemeColors();
+  const { bg, fg } = avatarBgFg(index, colors);
   const isVisitor = !!event.visitors;
   const name = event.students?.full_name ?? event.visitors?.name ?? "—";
   const room = roomOf(event.students?.allocations) ?? roomOf(event.visitors?.students?.allocations);
@@ -696,7 +711,7 @@ function FeedCard({ event, index }: { event: GateEventRow; index: number }) {
           <View className="flex-row items-center gap-1.5 mb-0.5">
             <View
               className="rounded-full px-2 py-0.5"
-              style={{ backgroundColor: isIn ? "#DCFCE7" : colors.muted }}
+              style={{ backgroundColor: isIn ? colors.successSoft : colors.muted }}
             >
               <Text style={{ color: isIn ? colors.success : colors.mutedForeground, fontSize: 10, fontWeight: "700" }}>
                 {event.direction}
@@ -737,6 +752,8 @@ const APPROVAL_STATUSES = {
 type ApprovalFilter = keyof typeof APPROVAL_STATUSES;
 
 export default function WardenGateScreen() {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
   const qc = useQueryClient();
   const roleQ = useResolvedRole();
   const userId = roleQ.data?.userId ?? null;
@@ -843,7 +860,12 @@ export default function WardenGateScreen() {
   }, [eventsQ.data, feedFilter]);
 
   return (
-    <View className="flex-1 bg-background">
+    <WardenScreenChrome>
+      <View className="border-b border-border bg-background px-4 pb-3 pr-16 pt-3">
+        <Text className="text-2xl font-bold text-foreground">{t("warden.gateScreen.title")}</Text>
+        <Text className="mt-1 text-sm text-muted-foreground">{t("warden.gateScreen.subtitle")}</Text>
+      </View>
+
       {/* KPI strip */}
       <ScrollView
         horizontal
@@ -852,16 +874,16 @@ export default function WardenGateScreen() {
         className="flex-none border-b border-border bg-card"
       >
         {[
-          { label: "Pending", value: pendingQ.data?.length ?? 0, color: colors.warning, bg: "#FEF3C7", tab: "approvals" as const },
-          { label: "Visitors Today", value: visitorsToday.length, color: colors.info, bg: "#DBEAFE", tab: "visitors" as const },
-          { label: "Inside Now", value: insideVisitors.length, color: colors.success, bg: "#DCFCE7", tab: "visitors" as const },
-          { label: "Entries Today", value: entriesToday, color: colors.primary, bg: "#CCFBF1", tab: "feed" as const },
+          { label: t("warden.gateScreen.pending"), value: pendingQ.data?.length ?? 0, color: colors.warning, bg: colors.warningSoft, tab: "approvals" as const },
+          { label: t("warden.visitorsToday"), value: visitorsToday.length, color: colors.info, bg: colors.infoSoft, tab: "visitors" as const },
+          { label: t("warden.gateScreen.insideNow"), value: insideVisitors.length, color: colors.success, bg: colors.successSoft, tab: "visitors" as const },
+          { label: t("warden.gateScreen.entriesToday"), value: entriesToday, color: colors.primary, bg: colors.primarySoft, tab: "feed" as const },
         ].map(({ label, value, color, bg, tab: t }) => (
           <Pressable
             key={label}
             onPress={() => setTab(t)}
             accessibilityRole="button"
-            className="rounded-2xl px-4 py-3 min-w-[90px] items-center"
+            className="min-w-22.5 items-center rounded-2xl px-4 py-3"
             style={{ backgroundColor: bg }}
           >
             <Text style={{ color, fontSize: 24, fontWeight: "700" }}>{value}</Text>
@@ -877,10 +899,10 @@ export default function WardenGateScreen() {
         contentContainerStyle={{ paddingHorizontal: 16 }}
         className="flex-none border-b border-border bg-card"
       >
-        <TabBtn label="Approvals" active={tab === "approvals"} badge={pendingQ.data?.length} onPress={() => setTab("approvals")} />
-        <TabBtn label="Scan" active={tab === "scan"} onPress={() => setTab("scan")} />
-        <TabBtn label="Visitors" active={tab === "visitors"} onPress={() => setTab("visitors")} />
-        <TabBtn label="Live Feed" active={tab === "feed"} onPress={() => setTab("feed")} />
+        <TabBtn label={t("warden.gateScreen.approvals")} active={tab === "approvals"} badge={pendingQ.data?.length} onPress={() => setTab("approvals")} />
+        <TabBtn label={t("warden.gateScreen.scanner")} active={tab === "scan"} onPress={() => setTab("scan")} />
+        <TabBtn label={t("warden.gateScreen.visitors")} active={tab === "visitors"} onPress={() => setTab("visitors")} />
+        <TabBtn label={t("warden.gateScreen.activity")} active={tab === "feed"} onPress={() => setTab("feed")} />
       </ScrollView>
 
       {/* Tab content */}
@@ -907,13 +929,13 @@ export default function WardenGateScreen() {
                 <Pressable
                   key={f}
                   onPress={() => setApprovalFilter(f)}
-                  className="rounded-full border px-3 py-1.5"
+                  className="min-h-11 justify-center rounded-full border px-3"
                   style={{
                     backgroundColor: approvalFilter === f ? colors.primary : "transparent",
                     borderColor: approvalFilter === f ? colors.primary : colors.border,
                   }}
                 >
-                  <Text style={{ color: approvalFilter === f ? "#fff" : colors.mutedForeground, fontSize: 12 }}>
+                  <Text style={{ color: approvalFilter === f ? colors.primaryForeground : colors.mutedForeground, fontSize: 12 }}>
                     {f === "PENDING" ? `Pending (${pendingQ.data?.length ?? 0})` : f}
                   </Text>
                 </Pressable>
@@ -929,7 +951,7 @@ export default function WardenGateScreen() {
             <FlatList
               data={approvalsList}
               keyExtractor={(p) => p.id}
-              contentContainerStyle={{ paddingTop: 12, paddingBottom: 32 }}
+              contentContainerStyle={{ paddingTop: 12, paddingBottom: 100 }}
               renderItem={({ item: p, index }) => (
                 <GatePassCard
                   pass={p}
@@ -971,34 +993,34 @@ export default function WardenGateScreen() {
       {tab === "scan" && (
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
+          contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
           showsVerticalScrollIndicator={false}
         >
           {/* Direction toggle */}
           <View className="flex-row gap-2 mb-4">
             <Pressable
               onPress={() => setScanDirection("OUT")}
-              className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl py-2.5 border"
+              className="min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border"
               style={{
                 backgroundColor: scanDirection === "OUT" ? colors.warning : "transparent",
                 borderColor: scanDirection === "OUT" ? colors.warning : colors.border,
               }}
             >
-              <LogOut size={14} color={scanDirection === "OUT" ? "#fff" : colors.foreground} strokeWidth={2} />
-              <Text style={{ color: scanDirection === "OUT" ? "#fff" : colors.foreground, fontSize: 13, fontWeight: "600" }}>
+              <LogOut size={14} color={scanDirection === "OUT" ? colors.background : colors.foreground} strokeWidth={2} />
+              <Text style={{ color: scanDirection === "OUT" ? colors.background : colors.foreground, fontSize: 13, fontWeight: "600" }}>
                 Check OUT
               </Text>
             </Pressable>
             <Pressable
               onPress={() => setScanDirection("IN")}
-              className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl py-2.5 border"
+              className="min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border"
               style={{
                 backgroundColor: scanDirection === "IN" ? colors.success : "transparent",
                 borderColor: scanDirection === "IN" ? colors.success : colors.border,
               }}
             >
-              <LogIn size={14} color={scanDirection === "IN" ? "#fff" : colors.foreground} strokeWidth={2} />
-              <Text style={{ color: scanDirection === "IN" ? "#fff" : colors.foreground, fontSize: 13, fontWeight: "600" }}>
+              <LogIn size={14} color={scanDirection === "IN" ? colors.background : colors.foreground} strokeWidth={2} />
+              <Text style={{ color: scanDirection === "IN" ? colors.background : colors.foreground, fontSize: 13, fontWeight: "600" }}>
                 Check IN
               </Text>
             </Pressable>
@@ -1048,10 +1070,10 @@ export default function WardenGateScreen() {
               <Pressable
                 onPress={() => setRegisterOpen(true)}
                 accessibilityRole="button"
-                className="flex-row items-center gap-1.5 rounded-xl bg-primary px-3 py-2"
+                className="min-h-11 flex-row items-center gap-1.5 rounded-xl bg-primary px-3"
               >
-                <UserPlus size={14} color="#fff" strokeWidth={2} />
-                <Text style={{ color: "#fff", fontSize: 12, fontWeight: "600" }}>Register</Text>
+                <UserPlus size={14} color={colors.primaryForeground} strokeWidth={2} />
+                <Text className="text-xs font-semibold text-primary-foreground">Register</Text>
               </Pressable>
             </View>
             <ScrollView
@@ -1063,13 +1085,13 @@ export default function WardenGateScreen() {
                 <Pressable
                   key={f}
                   onPress={() => setVisitorFilter(f)}
-                  className="rounded-full border px-3 py-1.5"
+                  className="min-h-11 justify-center rounded-full border px-3"
                   style={{
                     backgroundColor: visitorFilter === f ? colors.primary : "transparent",
                     borderColor: visitorFilter === f ? colors.primary : colors.border,
                   }}
                 >
-                  <Text style={{ color: visitorFilter === f ? "#fff" : colors.mutedForeground, fontSize: 12 }}>
+                  <Text style={{ color: visitorFilter === f ? colors.primaryForeground : colors.mutedForeground, fontSize: 12 }}>
                     {f === "all" ? "All" : f === "expected" ? "Expected Today" : f === "inside" ? "Inside" : "Checked Out"}
                   </Text>
                 </Pressable>
@@ -1085,7 +1107,7 @@ export default function WardenGateScreen() {
             <FlatList
               data={visitorsList}
               keyExtractor={(v) => v.id}
-              contentContainerStyle={{ paddingTop: 12, paddingBottom: 32 }}
+              contentContainerStyle={{ paddingTop: 12, paddingBottom: 100 }}
               renderItem={({ item: v, index }) => (
                 <VisitorCard
                   visitor={v}
@@ -1112,20 +1134,20 @@ export default function WardenGateScreen() {
               <Pressable
                 key={f}
                 onPress={() => setFeedFilter(f)}
-                className="rounded-full border px-3 py-1.5"
+                className="min-h-11 justify-center rounded-full border px-3"
                 style={{
                   backgroundColor: feedFilter === f ? colors.primary : "transparent",
                   borderColor: feedFilter === f ? colors.primary : colors.border,
                 }}
               >
-                <Text style={{ color: feedFilter === f ? "#fff" : colors.mutedForeground, fontSize: 12 }}>
+                <Text style={{ color: feedFilter === f ? colors.primaryForeground : colors.mutedForeground, fontSize: 12 }}>
                   {f.charAt(0).toUpperCase() + f.slice(1)}
                 </Text>
               </Pressable>
             ))}
             <Pressable
               onPress={() => eventsQ.refetch()}
-              className="rounded-full border px-3 py-1.5 flex-row items-center gap-1"
+              className="min-h-11 flex-row items-center gap-1 rounded-full border px-3"
               style={{ borderColor: colors.border }}
             >
               <RefreshCw size={12} color={colors.mutedForeground} strokeWidth={1.8} />
@@ -1141,7 +1163,7 @@ export default function WardenGateScreen() {
             <FlatList
               data={feedList}
               keyExtractor={(e) => e.id}
-              contentContainerStyle={{ paddingTop: 12, paddingBottom: 32 }}
+              contentContainerStyle={{ paddingTop: 12, paddingBottom: 100 }}
               renderItem={({ item: e, index }) => <FeedCard event={e} index={index} />}
               ListEmptyComponent={
                 <EmptyState
@@ -1160,6 +1182,6 @@ export default function WardenGateScreen() {
           onClose={() => setRegisterOpen(false)}
         />
       )}
-    </View>
+    </WardenScreenChrome>
   );
 }

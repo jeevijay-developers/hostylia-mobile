@@ -1,4 +1,4 @@
-import { Redirect } from "expo-router";
+import { Redirect, type Href } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
@@ -52,5 +52,5 @@ export default function IndexScreen() {
   }
 
   const href = destinationForRole(roleQuery.data?.role ?? null);
-  return <Redirect href={href} />;
+  return <Redirect href={href as Href} />;
 }

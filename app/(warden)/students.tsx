@@ -3,16 +3,19 @@
  * Tapping a student navigates to the detail screen.
  */
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { FlatList } from "react-native";
-import { Search, User, Users } from "lucide-react-native";
+import { User, Users } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "@/components/EmptyState";
+import { WardenScreenChrome } from "@/components/warden/WardenScreenChrome";
+import { WardenSearchBar } from "@/components/warden/ui";
 import { useResolvedRole } from "@/lib/user-role";
 import { useMyStaffProperty } from "@/lib/staff-scope";
 import { useStudentsInProperty, type StudentInProperty } from "@/lib/ops";
-import { colors } from "@/theme/colors";
+import { useThemeColors } from "@/theme/use-theme-colors";
 
 function initials(name: string) {
   return name
@@ -24,20 +27,21 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-const AVATAR_BG = ["#DCFCE7", "#DBEAFE", "#FEF3C7", "#FCE7F3", "#CCFBF1"];
-const AVATAR_FG = [colors.success, colors.info, colors.warning, "#BE185D", colors.primary];
-
-function avatarStyle(index: number) {
-  return { bg: AVATAR_BG[index % AVATAR_BG.length], fg: AVATAR_FG[index % AVATAR_FG.length] };
-}
-
 function StudentRow({ student, index }: { student: StudentInProperty; index: number }) {
   const router = useRouter();
+  const colors = useThemeColors();
   const activeAlloc = student.allocations?.find((a) => a.status === "ACTIVE");
   const room = activeAlloc?.rooms?.room_number;
   const block = activeAlloc?.blocks?.name;
   const bed = activeAlloc?.beds?.code;
-  const { bg, fg } = avatarStyle(index);
+  const avatarColors = [
+    { bg: colors.successSoft, fg: colors.success },
+    { bg: colors.infoSoft, fg: colors.info },
+    { bg: colors.warningSoft, fg: colors.warning },
+    { bg: colors.destructiveSoft, fg: colors.destructive },
+    { bg: colors.primarySoft, fg: colors.primary },
+  ];
+  const { bg, fg } = avatarColors[index % avatarColors.length];
 
   return (
     <Pressable
@@ -45,7 +49,7 @@ function StudentRow({ student, index }: { student: StudentInProperty; index: num
         router.push({ pathname: "/(warden)/student-detail", params: { id: student.id, name: student.full_name } })
       }
       accessibilityRole="button"
-      className="flex-row items-center gap-3 px-4 py-3.5 border-b border-border bg-card"
+      className="min-h-11 flex-row items-center gap-3 border-b border-border bg-card px-4 py-3.5"
     >
       <View
         className="h-10 w-10 items-center justify-center rounded-full"
@@ -70,6 +74,8 @@ function StudentRow({ student, index }: { student: StudentInProperty; index: num
 }
 
 export default function WardenStudentsScreen() {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
   const roleQ = useResolvedRole();
   const userId = roleQ.data?.userId ?? null;
   const propQ = useMyStaffProperty(userId);
@@ -90,28 +96,27 @@ export default function WardenStudentsScreen() {
   }, [studentsQ.data, search]);
 
   return (
-    <View className="flex-1 bg-background">
-      {/* Search bar */}
-      <View className="flex-row items-center gap-2 px-4 py-3 border-b border-border bg-card">
-        <Search size={16} color={colors.mutedForeground} strokeWidth={1.8} />
-        <TextInput
-          className="flex-1 text-sm text-foreground"
-          placeholder="Search by name or student ID…"
-          placeholderTextColor={colors.mutedForeground}
+    <WardenScreenChrome>
+      <View className="border-b border-border bg-background px-4 pb-3 pr-16 pt-3">
+        <Text className="text-2xl font-bold text-foreground">{t("warden.studentsScreen.title")}</Text>
+        <Text className="mt-1 text-sm text-muted-foreground">
+          {t("warden.studentsScreen.subtitle")}
+        </Text>
+      </View>
+
+      <View className="px-4 py-3">
+        <WardenSearchBar
           value={search}
           onChangeText={setSearch}
-          returnKeyType="search"
-          clearButtonMode="while-editing"
+          placeholder={t("warden.studentsScreen.searchPlaceholder")}
         />
       </View>
 
-      {/* Student count header */}
       {!studentsQ.isLoading && (
         <View className="flex-row items-center gap-1.5 px-4 py-2 bg-muted border-b border-border">
           <Users size={12} color={colors.mutedForeground} strokeWidth={1.8} />
           <Text className="text-xs text-muted-foreground">
-            {filtered.length} student{filtered.length !== 1 ? "s" : ""}
-            {search.trim() ? " matching" : " active"}
+            {t("warden.studentsScreen.count", { count: filtered.length })}
           </Text>
         </View>
       )}
@@ -119,15 +124,17 @@ export default function WardenStudentsScreen() {
       {studentsQ.isLoading && (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator color={colors.primary} />
-          <Text className="mt-3 text-sm text-muted-foreground">Loading students…</Text>
+          <Text className="mt-3 text-sm text-muted-foreground">
+            {t("warden.studentsScreen.loading")}
+          </Text>
         </View>
       )}
 
       {studentsQ.error && !studentsQ.isLoading && (
         <EmptyState
-          title="Could not load students"
+          title={t("warden.studentsScreen.loadError")}
           description={(studentsQ.error as Error).message}
-          action={{ label: "Retry", onPress: () => studentsQ.refetch() }}
+          action={{ label: t("common.retry"), onPress: () => studentsQ.refetch() }}
         />
       )}
 
@@ -136,19 +143,24 @@ export default function WardenStudentsScreen() {
           data={filtered}
           keyExtractor={(s) => s.id}
           renderItem={({ item, index }) => <StudentRow student={item} index={index} />}
+          contentContainerStyle={{ paddingBottom: 100 }}
           ListEmptyComponent={
             <EmptyState
               illustration={<User size={48} color={colors.mutedForeground} strokeWidth={1.2} />}
-              title={search.trim() ? "No students match your search" : "No active students"}
+              title={
+                search.trim()
+                  ? t("warden.studentsScreen.noSearchResults")
+                  : t("warden.studentsScreen.empty")
+              }
               description={
                 search.trim()
-                  ? "Try a different name or student ID."
-                  : "Active students will appear here once admission and allocation are complete."
+                  ? t("warden.studentsScreen.searchHint")
+                  : t("warden.studentsScreen.emptyHint")
               }
             />
           }
         />
       )}
-    </View>
+    </WardenScreenChrome>
   );
 }

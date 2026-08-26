@@ -9,7 +9,9 @@ import { IndianRupee } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
 import { useStudentSelf, useStudentInvoices, formatInr, formatDate, INVOICE_STATUS_LABEL } from "@/lib/student-queries";
-import { colors } from "@/theme/colors";
+import { StudentScreenHeader } from "@/components/student/StudentScreenHeader";
+import { useStudentTabBarInset } from "@/hooks/use-student-tab-bar-inset";
+import { useThemeColors } from "@/theme/use-theme-colors";
 
 // ---------------------------------------------------------------------------
 // Status badge
@@ -88,6 +90,8 @@ function InvoiceCard({ inv }: { inv: Invoice }) {
 
 export default function StudentFeesScreen() {
   const { t } = useTranslation();
+  const colors = useThemeColors();
+  const tabBarInset = useStudentTabBarInset();
   const student = useStudentSelf();
   const studentId = student.data?.id ?? null;
   const invoices = useStudentInvoices(studentId);
@@ -110,12 +114,16 @@ export default function StudentFeesScreen() {
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerStyle={{ paddingBottom: 32 }}
+      contentContainerStyle={{ paddingBottom: tabBarInset }}
       showsVerticalScrollIndicator={false}
     >
+      <StudentScreenHeader
+        title={t("student.feesTitle")}
+        subtitle={t("student.feesDesc")}
+      />
       {/* Outstanding summary */}
       {totalOutstanding > 0 ? (
-        <View className="mx-4 mt-5 mb-4 rounded-2xl border border-destructive/20 bg-destructive/5 p-4">
+        <View className="mx-4 mb-4 rounded-2xl border border-destructive/20 bg-destructive/5 p-4">
           <View className="flex-row items-center gap-2">
             <View className="h-8 w-8 items-center justify-center rounded-xl bg-destructive/10">
               <IndianRupee size={16} color={colors.destructive} strokeWidth={1.8} />

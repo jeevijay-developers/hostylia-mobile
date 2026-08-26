@@ -1,48 +1,89 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@import 'uniwind';
+@import 'heroui-native/styles';
 
 /*
-  Hostylia semantic tokens — mapped from web src/styles.css (light mode).
-  Use semantic class names (bg-primary, text-success, etc.).
-  Brand teal/cyan are for brand accents only — never as status fills.
+  Hostylia semantic tokens — Uniwind light/dark variants.
+  Preserve Hostylia ops palette (teal primary). Dark mode uses navy surfaces
+  with the same primary/status semantics — not marketing gold.
 */
-:root {
+@theme {
   --radius: 0.75rem;
   --radius-sm: 0.5rem;
   --radius-md: 0.625rem;
   --radius-lg: 0.75rem;
+}
 
-  --color-background: #f6f8f8;
-  --color-foreground: #0a141e;
-  --color-card: #ffffff;
-  --color-card-foreground: #0a141e;
-  --color-primary: #00696f;
-  --color-primary-foreground: #ffffff;
-  --color-secondary: #00609c;
-  --color-secondary-foreground: #ffffff;
-  --color-muted: #f0f3f3;
-  --color-muted-foreground: #51606b;
-  --color-accent: #00609c;
-  --color-accent-foreground: #ffffff;
-  --color-destructive: #dc2626;
-  --color-destructive-foreground: #ffffff;
-  --color-border: #dce4e7;
-  --color-input: #cbd6da;
-  --color-ring: #00d8cc;
+@layer theme {
+  :root {
+    @variant light {
+      --color-background: #f6f8f8;
+      --color-foreground: #0a141e;
+      --color-card: #ffffff;
+      --color-card-foreground: #0a141e;
+      --color-primary: #00696f;
+      --color-primary-foreground: #ffffff;
+      --color-secondary: #00609c;
+      --color-secondary-foreground: #ffffff;
+      --color-muted: #f0f3f3;
+      --color-muted-foreground: #51606b;
+      --color-accent: #dfebeb;
+      --color-accent-foreground: #0a141e;
+      --color-destructive: #dc2626;
+      --color-destructive-foreground: #ffffff;
+      --color-border: #dce4e7;
+      --color-input: #cbd6da;
+      --color-ring: #00d8cc;
 
-  --color-success: #15803d;
-  --color-success-foreground: #ffffff;
-  --color-warning: #b45309;
-  --color-warning-foreground: #ffffff;
-  --color-info: #00609c;
-  --color-info-foreground: #ffffff;
+      --color-success: #15803d;
+      --color-success-foreground: #ffffff;
+      --color-warning: #b45309;
+      --color-warning-foreground: #ffffff;
+      --color-info: #00609c;
+      --color-info-foreground: #ffffff;
 
-  --color-brand-teal: #00b4b4;
-  --color-brand-cyan: #00d8cc;
+      --color-brand-teal: #00b4b4;
+      --color-brand-cyan: #00d8cc;
 
-  --color-bed-vacant: #8a98a0;
-  --color-bed-occupied: #15803d;
-  --color-bed-maintenance: #b45309;
-  --color-bed-blocked: #dc2626;
+      --color-bed-vacant: #8a98a0;
+      --color-bed-occupied: #15803d;
+      --color-bed-maintenance: #b45309;
+      --color-bed-blocked: #dc2626;
+    }
+
+    @variant dark {
+      --color-background: #070b18;
+      --color-foreground: #e9eef7;
+      --color-card: #111b3d;
+      --color-card-foreground: #e9eef7;
+      --color-primary: #d9a441;
+      --color-primary-foreground: #070b18;
+      --color-secondary: #0e6ba8;
+      --color-secondary-foreground: #ffffff;
+      --color-muted: #0f1730;
+      --color-muted-foreground: #b8c0cc;
+      --color-accent: #17223f;
+      --color-accent-foreground: #e9eef7;
+      --color-destructive: #f87171;
+      --color-destructive-foreground: #070b18;
+      --color-border: #263247;
+      --color-input: #263247;
+      --color-ring: #4fb7a8;
+
+      --color-success: #34d399;
+      --color-success-foreground: #070b18;
+      --color-warning: #fbbf24;
+      --color-warning-foreground: #070b18;
+      --color-info: #60a5fa;
+      --color-info-foreground: #070b18;
+
+      --color-brand-teal: #00b4b4;
+      --color-brand-cyan: #00d8cc;
+
+      --color-bed-vacant: #8a98a0;
+      --color-bed-occupied: #34d399;
+      --color-bed-maintenance: #fbbf24;
+      --color-bed-blocked: #f87171;
+    }
+  }
 }

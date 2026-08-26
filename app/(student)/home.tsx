@@ -23,7 +23,10 @@ import {
   formatInr,
   getGreeting,
 } from "@/lib/student-queries";
-import { colors } from "@/theme/colors";
+import { StudentProfileButton } from "@/components/student/StudentProfileButton";
+import { useStudentTabBarInset } from "@/hooks/use-student-tab-bar-inset";
+import { fontDisplay } from "@/theme/fonts";
+import { useThemeColors } from "@/theme/use-theme-colors";
 
 // ---------------------------------------------------------------------------
 // KYC banner (only shown when docs not yet uploaded)
@@ -33,7 +36,9 @@ function KycBanner() {
   const { t } = useTranslation();
   return (
     <View className="mx-4 mb-4 rounded-2xl border border-destructive/20 bg-destructive/5 p-4">
-      <Text className="text-sm font-semibold text-destructive">{t("student.kycBannerTitle")}</Text>
+      <Text className="text-sm font-semibold text-destructive">
+        {t("student.kycBannerTitle")}
+      </Text>
       <Text className="mt-0.5 text-xs leading-4 text-destructive/80">
         {t("student.kycBannerDesc")}
       </Text>
@@ -60,15 +65,19 @@ function QuickTile({ icon, label, value, sub, accent }: QuickTileProps) {
         accent ? "border-primary/20" : "border-border"
       }`}
     >
-      <View className="mb-2 h-9 w-9 items-center justify-center rounded-xl bg-muted">
-        {icon}
-      </View>
+      <View className="mb-2 h-9 w-9 items-center justify-center">{icon}</View>
       <Text className="text-xs text-muted-foreground">{label}</Text>
-      <Text className="mt-0.5 text-base font-semibold text-foreground" numberOfLines={1}>
+      <Text
+        className="mt-0.5 text-base font-semibold text-foreground"
+        numberOfLines={1}
+      >
         {value}
       </Text>
       {sub ? (
-        <Text className="mt-0.5 text-xs text-muted-foreground" numberOfLines={1}>
+        <Text
+          className="mt-0.5 text-xs text-muted-foreground"
+          numberOfLines={1}
+        >
           {sub}
         </Text>
       ) : null}
@@ -81,6 +90,7 @@ function QuickTile({ icon, label, value, sub, accent }: QuickTileProps) {
 // ---------------------------------------------------------------------------
 
 function NoticeCard({ title, body }: { title: string; body: string | null }) {
+  const colors = useThemeColors();
   return (
     <View className="mx-4 mb-3 rounded-2xl border border-border bg-card p-4">
       <View className="flex-row items-start gap-3">
@@ -88,11 +98,17 @@ function NoticeCard({ title, body }: { title: string; body: string | null }) {
           <Bell size={16} color={colors.primary} strokeWidth={1.8} />
         </View>
         <View className="flex-1">
-          <Text className="text-sm font-semibold text-foreground" numberOfLines={2}>
+          <Text
+            className="text-sm font-semibold text-foreground"
+            numberOfLines={2}
+          >
             {title}
           </Text>
           {body ? (
-            <Text className="mt-0.5 text-xs leading-4 text-muted-foreground" numberOfLines={3}>
+            <Text
+              className="mt-0.5 text-xs leading-4 text-muted-foreground"
+              numberOfLines={3}
+            >
               {body}
             </Text>
           ) : null}
@@ -111,13 +127,16 @@ const GATE_PASS_PENDING = ["PENDING_WARDEN", "PENDING_PARENT"];
 
 export default function StudentHomeScreen() {
   const { t } = useTranslation();
+  const colors = useThemeColors();
+  const tabBarInset = useStudentTabBarInset();
 
   const student = useStudentSelf();
   const s = student.data;
   const studentId = s?.id ?? null;
   const propertyId = s?.property_id ?? null;
 
-  const { complete: kycComplete, isLoading: kycLoading } = useKycComplete(studentId);
+  const { complete: kycComplete, isLoading: kycLoading } =
+    useKycComplete(studentId);
   const invoices = useStudentInvoices(studentId);
   const passes = useMyPasses(studentId);
   const menus = useMessMenusToday(propertyId);
@@ -133,7 +152,10 @@ export default function StudentHomeScreen() {
   const outstanding = (invoices.data ?? []).filter(
     (i) => i.balance_paise > 0 && i.status !== "VOID",
   );
-  const totalOutstanding = outstanding.reduce((sum, i) => sum + i.balance_paise, 0);
+  const totalOutstanding = outstanding.reduce(
+    (sum, i) => sum + i.balance_paise,
+    0,
+  );
 
   // Gate pass tile
   const latestPass = (passes.data ?? [])[0] ?? null;
@@ -152,32 +174,39 @@ export default function StudentHomeScreen() {
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerStyle={{ paddingBottom: 24 }}
+      contentContainerStyle={{ paddingBottom: tabBarInset }}
       showsVerticalScrollIndicator={false}
     >
-      {/* Greeting */}
-      <View className="px-4 pt-5 pb-4">
-        <Text className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          {t("student.greetingLabel")}
-        </Text>
-        <Text className="mt-0.5 text-xl font-bold text-foreground">
-          {greeting}{firstName ? `, ${firstName}` : ""} 👋
-        </Text>
-        {student.isLoading ? (
-          <ActivityIndicator
-            size="small"
-            color={colors.mutedForeground}
-            style={{ alignSelf: "flex-start", marginTop: 4 }}
-          />
-        ) : bed ? (
-          <Text className="mt-0.5 text-sm text-muted-foreground">
-            {roomNum ? `Room ${roomNum} · ` : ""}Bed {bedCode}
+      {/* Greeting + profile */}
+      <View className="flex-row items-center justify-between gap-3 px-4 pb-4 pt-2">
+        <View className="min-w-0 flex-1">
+          <Text className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            {t("student.greetingLabel")}
           </Text>
-        ) : (
-          <Text className="mt-0.5 text-sm text-muted-foreground">
-            {s ? t("student.noAllocation") : t("student.greetingSub")}
+          <Text
+            className="mt-0.5 text-3xl font-bold text-foreground"
+            style={{ fontFamily: fontDisplay }}
+          >
+            {greeting}
+            {firstName ? `, ${firstName}` : ""}
           </Text>
-        )}
+          {student.isLoading ? (
+            <ActivityIndicator
+              size="small"
+              color={colors.mutedForeground}
+              style={{ alignSelf: "flex-start", marginTop: 4 }}
+            />
+          ) : bed ? (
+            <Text className="mt-0.5 text-sm text-muted-foreground">
+              {roomNum ? `Room ${roomNum} · ` : ""}Bed {bedCode}
+            </Text>
+          ) : (
+            <Text className="mt-0.5 text-sm text-muted-foreground">
+              {s ? t("student.noAllocation") : t("student.greetingSub")}
+            </Text>
+          )}
+        </View>
+        <StudentProfileButton />
       </View>
 
       {/* KYC banner */}
@@ -186,20 +215,26 @@ export default function StudentHomeScreen() {
       {/* No student record */}
       {!student.isLoading && !studentId ? (
         <View className="mx-4 mb-4 rounded-2xl border border-border bg-card p-5">
-          <Text className="text-sm text-muted-foreground">{t("student.noStudentRecord")}</Text>
+          <Text className="text-sm text-muted-foreground">
+            {t("student.noStudentRecord")}
+          </Text>
         </View>
       ) : null}
 
       {/* Tiles row 1 */}
       <View className="flex-row gap-3 px-4 pb-3">
         <QuickTile
-          icon={<BedDouble size={18} color={colors.primary} strokeWidth={1.8} />}
+          icon={
+            <BedDouble size={18} color={colors.primary} strokeWidth={1.8} />
+          }
           label={t("student.tileRoom")}
           value={bed ? `${roomNum ?? ""} / ${bedCode}`.trim() : "—"}
           sub={t("student.tileRoomSub")}
         />
         <QuickTile
-          icon={<IndianRupee size={18} color={colors.primary} strokeWidth={1.8} />}
+          icon={
+            <IndianRupee size={18} color={colors.primary} strokeWidth={1.8} />
+          }
           label={t("student.tileFees")}
           value={
             invoices.isLoading
@@ -222,9 +257,21 @@ export default function StudentHomeScreen() {
           sub={t("student.tileGatePassSub")}
         />
         <QuickTile
-          icon={<UtensilsCrossed size={18} color={colors.primary} strokeWidth={1.8} />}
+          icon={
+            <UtensilsCrossed
+              size={18}
+              color={colors.primary}
+              strokeWidth={1.8}
+            />
+          }
           label={t("student.tileMess")}
-          value={menus.isLoading ? "…" : menuCount > 0 ? `${menuCount} meal${menuCount !== 1 ? "s" : ""}` : "—"}
+          value={
+            menus.isLoading
+              ? "…"
+              : menuCount > 0
+                ? `${menuCount} meal${menuCount !== 1 ? "s" : ""}`
+                : "—"
+          }
           sub={t("student.tileMessSub")}
         />
       </View>
@@ -249,7 +296,9 @@ export default function StudentHomeScreen() {
             </Text>
           </View>
           <View className="mx-4 rounded-2xl border border-border bg-card px-4 py-5 items-center">
-            <Text className="text-sm text-muted-foreground">{t("student.noticePlaceholder")}</Text>
+            <Text className="text-sm text-muted-foreground">
+              {t("student.noticePlaceholder")}
+            </Text>
           </View>
         </>
       )}

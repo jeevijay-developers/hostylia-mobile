@@ -1,130 +1,56 @@
 /**
- * Warden Daily Brief — real KPIs from Supabase + quick actions + activity feed.
+ * Warden Daily Brief — mirrors web warden.daily-brief.tsx layout.
  */
 import { useMemo } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import {
-  CalendarCheck,
-  CheckCircle2,
-  ClipboardList,
+  ChevronRight,
   DoorOpen,
   MessageSquareWarning,
   UserCheck,
   UserPlus,
-  UserX,
   Users,
+  UserX,
   Utensils,
 } from "lucide-react-native";
 
-import { EmptyState } from "@/components/EmptyState";
-import { useResolvedRole } from "@/lib/user-role";
-import { useMyStaffProperty } from "@/lib/staff-scope";
-import { useAttendance, useGatePasses, useStudentsInProperty, useVisitors } from "@/lib/ops";
+import { WardenActivityIcon } from "@/components/warden/WardenActivityIcon";
+import { KycApprovalQueueCard } from "@/components/warden/KycApprovalQueue";
+import { WardenScreenChrome } from "@/components/warden/WardenScreenChrome";
+import { WardenEmptyState, WardenKpiCard, WardenSectionCard } from "@/components/warden/ui";
+import { useWardenTabBarInset } from "@/hooks/use-warden-tab-bar-inset";
 import { useComplaints, PENDING_COMPLAINT_STATUSES } from "@/lib/complaint";
+import { useAttendance, useGatePasses, useStudentsInProperty, useVisitors } from "@/lib/ops";
+import { useMyStaffProperty } from "@/lib/staff-scope";
+import { useResolvedRole } from "@/lib/user-role";
 import { useRecentActivity } from "@/lib/warden-activity";
-import { colors } from "@/theme/colors";
-
-// ── KPI Card ──────────────────────────────────────────────────────────────────
-
-interface KpiCardProps {
-  icon: React.ComponentType<{ size: number; color: string; strokeWidth?: number }>;
-  label: string;
-  value: number | string;
-  loading?: boolean;
-  iconColor: string;
-  iconBg: string;
-  onPress?: () => void;
-}
-
-function KpiCard({ icon: Icon, label, value, loading, iconColor, iconBg, onPress }: KpiCardProps) {
-  const inner = (
-    <View className="flex-1 rounded-2xl border border-border bg-card p-4">
-      <View
-        className="mb-2 h-9 w-9 items-center justify-center rounded-xl"
-        style={{ backgroundColor: iconBg }}
-      >
-        <Icon size={18} color={iconColor} strokeWidth={1.8} />
-      </View>
-      <Text className="text-xs text-muted-foreground">{label}</Text>
-      {loading ? (
-        <ActivityIndicator size="small" color={iconColor} style={{ marginTop: 4, alignSelf: "flex-start" }} />
-      ) : (
-        <Text className="mt-0.5 text-2xl font-bold text-foreground">{value}</Text>
-      )}
-    </View>
-  );
-
-  if (onPress) {
-    return (
-      <Pressable className="flex-1" onPress={onPress} accessibilityRole="button">
-        {inner}
-      </Pressable>
-    );
-  }
-  return inner;
-}
-
-// ── Quick Action Row ──────────────────────────────────────────────────────────
-
-interface QuickActionProps {
-  icon: React.ComponentType<{ size: number; color: string; strokeWidth?: number }>;
-  label: string;
-  sub: string;
-  iconColor: string;
-  iconBg: string;
-  onPress: () => void;
-}
-
-function QuickAction({ icon: Icon, label, sub, iconColor, iconBg, onPress }: QuickActionProps) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4"
-    >
-      <View
-        className="h-10 w-10 items-center justify-center rounded-xl"
-        style={{ backgroundColor: iconBg }}
-      >
-        <Icon size={20} color={iconColor} strokeWidth={1.8} />
-      </View>
-      <View className="flex-1">
-        <Text className="text-sm font-semibold text-foreground">{label}</Text>
-        <Text className="mt-0.5 text-xs text-muted-foreground">{sub}</Text>
-      </View>
-      <Text className="text-muted-foreground">›</Text>
-    </Pressable>
-  );
-}
-
-// ── Activity Item ─────────────────────────────────────────────────────────────
+import { useThemeColors } from "@/theme/use-theme-colors";
 
 function ActivityRow({ type, detail, at }: { type: string; detail: string; at: string }) {
   return (
-    <View className="flex-row gap-3 py-2.5 border-b border-border last:border-b-0">
-      <View className="mt-0.5 h-6 w-6 items-center justify-center rounded-full bg-primary/10">
-        <ClipboardList size={12} color={colors.primary} strokeWidth={1.8} />
-      </View>
-      <View className="flex-1">
+    <View className="flex-row items-start gap-3 py-2">
+      <WardenActivityIcon type={type} />
+      <View className="min-w-0 flex-1">
         <Text className="text-sm font-medium text-foreground">{type}</Text>
-        <Text className="text-xs text-muted-foreground" numberOfLines={1}>{detail}</Text>
-        <Text className="mt-0.5 text-xs text-muted-foreground">
-          {new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+        <Text className="text-xs text-muted-foreground" numberOfLines={2}>
+          {detail}
         </Text>
+        <Text className="text-xs text-muted-foreground">{new Date(at).toLocaleString()}</Text>
       </View>
     </View>
   );
 }
 
-// ── Main Screen ───────────────────────────────────────────────────────────────
-
 export default function WardenBriefScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const tabBarInset = useWardenTabBarInset();
   const roleQ = useResolvedRole();
   const userId = roleQ.data?.userId ?? null;
-  const propQ = useMyStaffProperty(userId);
+  const propQ = useMyStaffProperty(userId, undefined, roleQ.data?.tenantId);
   const propertyId = propQ.data ?? null;
   const today = new Date().toISOString().slice(0, 10);
 
@@ -147,8 +73,11 @@ export default function WardenBriefScreen() {
     return counts;
   }, [studentsQ.data, attendanceQ.data]);
 
-  const pendingComplaintsCount = useMemo(
-    () => (complaintsQ.data ?? []).filter((c) => PENDING_COMPLAINT_STATUSES.includes(c.status)).length,
+  const pendingComplaints = useMemo(
+    () =>
+      (complaintsQ.data ?? [])
+        .filter((c) => PENDING_COMPLAINT_STATUSES.includes(c.status))
+        .sort((a, b) => new Date(a.sla_due_at).getTime() - new Date(b.sla_due_at).getTime()),
     [complaintsQ.data],
   );
 
@@ -160,147 +89,109 @@ export default function WardenBriefScreen() {
     });
   }, [visitorsQ.data, today]);
 
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-
   return (
-    <ScrollView
-      className="flex-1 bg-background"
-      contentContainerStyle={{ paddingBottom: 32 }}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Greeting */}
-      <View className="px-4 pt-5 pb-4">
-        <Text className="text-lg font-bold text-foreground">{greeting}, Warden</Text>
-        <Text className="mt-0.5 text-sm text-muted-foreground">
-          {new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}
-        </Text>
-      </View>
-
-      {/* KPI Grid */}
-      <View className="gap-3 px-4 pb-4">
-        <View className="flex-row gap-3">
-          <KpiCard
-            icon={Users}
-            label="Total Students"
-            value={studentsQ.data?.length ?? 0}
-            loading={studentsQ.isLoading}
-            iconColor={colors.mutedForeground}
-            iconBg={colors.muted}
-          />
-          <KpiCard
-            icon={UserCheck}
-            label="Present"
-            value={attendanceCounts.PRESENT}
-            loading={studentsQ.isLoading}
-            iconColor={colors.success}
-            iconBg="#DCFCE7"
-          />
-        </View>
-        <View className="flex-row gap-3">
-          <KpiCard
-            icon={UserX}
-            label="Absent"
-            value={attendanceCounts.ABSENT}
-            loading={attendanceQ.isLoading}
-            iconColor={colors.destructive}
-            iconBg="#FEE2E2"
-            onPress={() => router.push("/(warden)/attendance")}
-          />
-          <KpiCard
-            icon={MessageSquareWarning}
-            label="Pending Complaints"
-            value={pendingComplaintsCount}
-            loading={complaintsQ.isLoading}
-            iconColor={colors.warning}
-            iconBg="#FEF3C7"
-            onPress={() => router.push("/(warden)/complaints")}
-          />
-        </View>
-        <View className="flex-row gap-3">
-          <KpiCard
-            icon={DoorOpen}
-            label="Gate Pending"
-            value={gatePassesQ.data?.length ?? 0}
-            loading={gatePassesQ.isLoading}
-            iconColor={colors.warning}
-            iconBg="#FEF3C7"
-            onPress={() => router.push("/(warden)/gate")}
-          />
-          <KpiCard
-            icon={UserPlus}
-            label="Visitors Today"
-            value={visitorsToday.length}
-            loading={visitorsQ.isLoading}
-            iconColor={colors.info}
-            iconBg="#DBEAFE"
-            onPress={() => router.push("/(warden)/gate")}
-          />
-        </View>
-      </View>
-
-      {/* Quick Actions */}
-      <View className="px-4 mb-2">
-        <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-          Quick Actions
-        </Text>
+    <WardenScreenChrome>
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: tabBarInset, gap: 24 }}
+        showsVerticalScrollIndicator={false}
+      >
         <View className="gap-3">
-          <QuickAction
-            icon={CalendarCheck}
-            label="Mark Attendance"
-            sub="Record today's roster"
-            iconColor={colors.info}
-            iconBg="#DBEAFE"
-            onPress={() => router.push("/(warden)/attendance")}
-          />
-          <QuickAction
-            icon={DoorOpen}
-            label="Approve Gate Passes"
-            sub={`${gatePassesQ.data?.length ?? 0} pending`}
-            iconColor={colors.warning}
-            iconBg="#FEF3C7"
-            onPress={() => router.push("/(warden)/gate")}
-          />
-          <QuickAction
-            icon={MessageSquareWarning}
-            label="View Complaints"
-            sub={`${pendingComplaintsCount} open`}
-            iconColor={colors.warning}
-            iconBg="#FEF3C7"
-            onPress={() => router.push("/(warden)/complaints")}
-          />
-          <QuickAction
-            icon={Utensils}
-            label="Manage Students"
-            sub="View roster and profiles"
-            iconColor={colors.primary}
-            iconBg="#CCFBF1"
-            onPress={() => router.push("/(warden)/students")}
-          />
+          <View className="flex-row gap-3">
+            <WardenKpiCard
+              icon={Users}
+              label={t("warden.totalStudents")}
+              value={studentsQ.data?.length ?? 0}
+              loading={studentsQ.isLoading}
+              tone="muted"
+            />
+            <WardenKpiCard
+              icon={UserCheck}
+              label={t("warden.present")}
+              value={attendanceCounts.PRESENT}
+              loading={studentsQ.isLoading}
+              tone="success"
+            />
+          </View>
+          <View className="flex-row gap-3">
+            <WardenKpiCard
+              icon={UserX}
+              label={t("warden.absent")}
+              value={attendanceCounts.ABSENT}
+              loading={attendanceQ.isLoading}
+              tone="destructive"
+            />
+            <WardenKpiCard
+              icon={MessageSquareWarning}
+              label={t("warden.pendingComplaints")}
+              value={pendingComplaints.length}
+              loading={complaintsQ.isLoading}
+              tone="warning"
+              onPress={() => router.push("/(warden)/complaints")}
+            />
+          </View>
+          <View className="flex-row gap-3">
+            <WardenKpiCard
+              icon={DoorOpen}
+              label={t("warden.gatePending")}
+              value={gatePassesQ.data?.length ?? 0}
+              loading={gatePassesQ.isLoading}
+              tone="warning"
+              onPress={() => router.push("/(warden)/gate")}
+            />
+            <WardenKpiCard
+              icon={UserPlus}
+              label={t("warden.visitorsToday")}
+              value={visitorsToday.length}
+              loading={visitorsQ.isLoading}
+              tone="info"
+              onPress={() => router.push("/(warden)/gate")}
+            />
+          </View>
         </View>
-      </View>
 
-      {/* Recent Activity */}
-      <View className="px-4 mt-4">
-        <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-          Recent Activity
-        </Text>
-        <View className="rounded-2xl border border-border bg-card px-4 py-2">
-          {activityLoading && (
-            <View className="py-6 items-center">
+        <Pressable
+          onPress={() => router.push("/(warden)/mess")}
+          accessibilityRole="button"
+          accessibilityLabel={t("warden.manageMess")}
+          className="flex-row items-center justify-between gap-3 rounded-lg border border-border bg-card p-4"
+        >
+          <View className="flex-row items-center gap-3">
+            <View
+              className="h-9 w-9 items-center justify-center rounded-full"
+              style={{ backgroundColor: `${colors.primary}1A` }}
+            >
+              <Utensils size={16} color={colors.primary} strokeWidth={2} />
+            </View>
+            <View className="flex-1">
+              <Text className="text-sm font-medium text-foreground">{t("warden.manageMess")}</Text>
+              <Text className="text-xs text-muted-foreground">{t("warden.manageMessSub")}</Text>
+            </View>
+          </View>
+          <ChevronRight size={16} color={colors.mutedForeground} strokeWidth={2} />
+        </Pressable>
+
+        <KycApprovalQueueCard />
+
+        <WardenSectionCard
+          title={t("warden.recentActivity")}
+          actionLabel={recentActivity.length > 5 ? t("warden.seeAll") : undefined}
+          onAction={recentActivity.length > 5 ? () => router.push("/(warden)/activity") : undefined}
+        >
+          {activityLoading ? (
+            <View className="items-center py-6">
               <ActivityIndicator color={colors.primary} />
             </View>
-          )}
-          {!activityLoading && recentActivity.length === 0 && (
-            <View className="py-6 items-center">
-              <Text className="text-sm text-muted-foreground">No activity yet today.</Text>
-            </View>
-          )}
-          {!activityLoading && recentActivity.slice(0, 6).map((item, i) => (
-            <ActivityRow key={i} type={item.type} detail={item.detail} at={item.at} />
-          ))}
-        </View>
-      </View>
-    </ScrollView>
+          ) : null}
+          {!activityLoading && recentActivity.length === 0 ? (
+            <WardenEmptyState title={t("warden.noActivity")} />
+          ) : null}
+          {!activityLoading &&
+            recentActivity.slice(0, 5).map((item, i) => (
+              <ActivityRow key={`${item.at}-${i}`} type={item.type} detail={item.detail} at={item.at} />
+            ))}
+        </WardenSectionCard>
+      </ScrollView>
+    </WardenScreenChrome>
   );
 }

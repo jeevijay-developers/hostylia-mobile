@@ -61,6 +61,12 @@ async function fetchResolvedRole(): Promise<ResolvedRole> {
     }
   }
 
+  const intended = (user.user_metadata as { intended_role?: string } | undefined)
+    ?.intended_role;
+  if (intended === "STUDENT") {
+    return { role: "STUDENT", tenantId: null, userId: user.id };
+  }
+
   return { role: null, tenantId: null, userId: user.id };
 }
 

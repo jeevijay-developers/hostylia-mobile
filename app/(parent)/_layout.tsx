@@ -1,18 +1,18 @@
 /**
- * Parent tab shell — 6 tabs matching the web parent bottom nav.
- * Home · Attendance · Gate Pass · Payments · Complaints · Messages
+ * Parent tab shell — matches web BOTTOM_NAV.PARENT (latest):
+ * Home · Attendance · Gate Pass · Payments · Complaints
+ * Messages stays a header screen (web dropped it from the tab bar).
  */
 import { useState } from "react";
-import { Pressable, Text, View, Alert } from "react-native";
+import { Pressable, Alert, View } from "react-native";
 import { Tabs, useRouter } from "expo-router";
 import {
-  Bell,
   CalendarCheck,
-  DoorOpen,
   Home,
-  IndianRupee,
   MessageSquare,
-  TriangleAlert,
+  MessageSquareWarning,
+  Receipt,
+  Ticket,
   LogOut,
 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
@@ -104,18 +104,28 @@ export default function ParentLayout() {
             paddingTop: 6,
           },
           tabBarLabelStyle: {
-            fontSize: 9,
+            fontSize: 10,
             fontWeight: "500",
           },
           headerRight: () => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("common.signOut")}
-              className="mr-4 h-8 w-8 items-center justify-center rounded-full bg-muted"
-              onPress={handleSignOut}
-            >
-              <LogOut size={18} color={colors.mutedForeground} strokeWidth={1.8} />
-            </Pressable>
+            <View className="mr-4 flex-row items-center gap-1">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("parent.nav.messages")}
+                className="h-8 w-8 items-center justify-center rounded-full bg-muted"
+                onPress={() => router.push("/(parent)/messages")}
+              >
+                <MessageSquare size={18} color={colors.mutedForeground} strokeWidth={1.8} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("common.signOut")}
+                className="h-8 w-8 items-center justify-center rounded-full bg-muted"
+                onPress={handleSignOut}
+              >
+                <LogOut size={18} color={colors.mutedForeground} strokeWidth={1.8} />
+              </Pressable>
+            </View>
           ),
         }}
       >
@@ -138,28 +148,28 @@ export default function ParentLayout() {
           name="gate-pass"
           options={{
             title: t("parent.nav.gatePass"),
-            tabBarIcon: ({ focused }) => TabIcon(DoorOpen, focused),
+            tabBarIcon: ({ focused }) => TabIcon(Ticket, focused),
           }}
         />
         <Tabs.Screen
           name="payments"
           options={{
             title: t("parent.nav.payments"),
-            tabBarIcon: ({ focused }) => TabIcon(IndianRupee, focused),
+            tabBarIcon: ({ focused }) => TabIcon(Receipt, focused),
           }}
         />
         <Tabs.Screen
           name="complaints"
           options={{
             title: t("parent.nav.complaints"),
-            tabBarIcon: ({ focused }) => TabIcon(TriangleAlert, focused),
+            tabBarIcon: ({ focused }) => TabIcon(MessageSquareWarning, focused),
           }}
         />
         <Tabs.Screen
           name="messages"
           options={{
+            href: null,
             title: t("parent.nav.messages"),
-            tabBarIcon: ({ focused }) => TabIcon(MessageSquare, focused),
           }}
         />
       </Tabs>

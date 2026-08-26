@@ -20,7 +20,9 @@ import { supabase } from "@/lib/supabase";
 import { useStudentSelf, useMyPasses, useKycComplete, formatDateTime } from "@/lib/student-queries";
 import { sha256Hex, randomHex } from "@/lib/sha256";
 import { QrCode } from "@/components/QrCode";
-import { colors } from "@/theme/colors";
+import { StudentScreenHeader } from "@/components/student/StudentScreenHeader";
+import { useStudentTabBarInset } from "@/hooks/use-student-tab-bar-inset";
+import { useThemeColors } from "@/theme/use-theme-colors";
 
 // ---------------------------------------------------------------------------
 // Status badge
@@ -66,6 +68,7 @@ interface PassRow {
 
 function PassCard({ pass }: { pass: PassRow }) {
   const { t } = useTranslation();
+  const colors = useThemeColors();
   const scannable = pass.status === "APPROVED" || pass.status === "ACTIVE";
 
   // Generate a fresh token and update the hash in the DB (same approach as web's reissueGatePassQrToken).
@@ -150,6 +153,7 @@ function PassCard({ pass }: { pass: PassRow }) {
 
 function RequestForm({ studentId, student }: { studentId: string; student: { tenant_id: string; property_id: string; is_minor: boolean } }) {
   const { t } = useTranslation();
+  const colors = useThemeColors();
   const qc = useQueryClient();
   const [reason, setReason] = useState("");
   const [destination, setDestination] = useState("");
@@ -324,6 +328,8 @@ function RequestForm({ studentId, student }: { studentId: string; student: { ten
 
 export default function StudentGatePassScreen() {
   const { t } = useTranslation();
+  const colors = useThemeColors();
+  const tabBarInset = useStudentTabBarInset();
   const student = useStudentSelf();
   const s = student.data;
   const studentId = s?.id ?? null;
@@ -341,14 +347,13 @@ export default function StudentGatePassScreen() {
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerStyle={{ paddingVertical: 20, paddingBottom: 32 }}
+      contentContainerStyle={{ paddingBottom: tabBarInset }}
       showsVerticalScrollIndicator={false}
     >
-      {/* Page heading */}
-      <View className="px-4 mb-4">
-        <Text className="text-lg font-bold text-foreground">{t("student.gatePassTitle")}</Text>
-        <Text className="text-sm text-muted-foreground mt-0.5">{t("student.gatePassDesc")}</Text>
-      </View>
+      <StudentScreenHeader
+        title={t("student.gatePassTitle")}
+        subtitle={t("student.gatePassDesc")}
+      />
 
       {/* KYC gate */}
       {!kycComplete && studentId ? (

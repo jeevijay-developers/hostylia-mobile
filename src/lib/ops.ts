@@ -105,11 +105,29 @@ export interface VisitorRow {
 
 export interface MessMenuRow {
   id: string;
+  tenant_id: string;
   property_id: string;
   menu_date: string;
   meal: string;
   title: string | null;
+  serve_time: string | null;
+  status: string;
   published_at: string | null;
+  mess_menu_items: MessMenuItemRow[];
+  mess_headcounts: MessHeadcountRow[];
+}
+
+export interface MessMenuItemRow {
+  id: string;
+  item_name: string;
+  display_order: number;
+}
+
+export interface MessHeadcountRow {
+  id: string;
+  expected_count: number;
+  actual_count: number | null;
+  recorded_at: string | null;
 }
 
 // --- Hooks ---
@@ -246,12 +264,14 @@ export function useMessMenusForDate(propertyId: string | null, date: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("mess_menus")
-        .select("id, property_id, menu_date, meal, title, published_at")
+        .select(
+          "id, tenant_id, property_id, menu_date, meal, title, serve_time, status, published_at, mess_menu_items(id, item_name, display_order), mess_headcounts(id, expected_count, actual_count, recorded_at)",
+        )
         .eq("property_id", propertyId!)
         .eq("menu_date", date)
         .order("meal");
       if (error) throw error;
-      return (data ?? []) as MessMenuRow[];
+      return (data ?? []) as unknown as MessMenuRow[];
     },
   });
 }

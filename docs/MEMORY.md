@@ -9,10 +9,10 @@ Update this file after meaningful work. It is the running status of the Expo app
 | Pass | Status | Notes |
 | --- | --- | --- |
 | Docs (ARCHITECTURE, PRODUCT, RULES, SCHEMA, MEMORY) | **complete** | First pass written 2026-08-21 |
-| Expo skeleton (Router shells, NativeWind, Query, Supabase SecureStore, i18n) | **complete** | Compiles: `bun run typecheck` OK; web export bundle OK |
-| Student features | **complete (live data)** | All 5 tabs wired to Supabase; agreement gate; QR; see session log 2026-08-22 |
-| Parent features | not started | Empty shell only |
-| Warden features | **complete** | 5-tab shell: Brief, Students, Attendance, Complaints, Gate — real data, QR camera scan, realtime |
+| Expo skeleton (Router shells, Uniwind/Tailwind v4, Query, Supabase SecureStore, i18n) | **complete** | NativeWind removed; Uniwind + HeroUI Native |
+| Student features | **complete (live data)** | All 5 tabs wired to Supabase; agreement gate; QR |
+| Parent features | partial | Shell + some screens; labels match web |
+| Warden features | **redesigned (2026-08-25)** | Headerless shell, raised Attendance tab, light/dark/system theme, Brief→Reports supporting routes |
 
 **Sibling web app:** `D:\Projects\Hostylia\hostylia-residence-hub` (read-only reference for this pass).
 
@@ -27,17 +27,58 @@ Update this file after meaningful work. It is the running status of the Expo app
 | M1 | One Expo app; Student + Parent + Warden role shells after login | Mobile-first roles; Admin stays web |
 | M2 | Separate git repo at `hostylia-mobile`, not inside Lovable web tree | Avoid Lovable/force-push conflicts; clear boundary |
 | M3 | Expo + Expo Router + TypeScript; bun preferred | Native workflow; match web package manager habit |
-| M4 | NativeWind v4 + Hostylia semantic tokens; Reanimated + Gesture Handler only | Brand parity; no Moti/Lottie v1 |
+| M4 | Uniwind + Tailwind v4 + HeroUI Native + Hostylia semantic tokens; Reanimated + Gesture Handler | Brand parity; HeroUI for form/UI primitives |
 | M5 | TanStack Query; online-only; FlashList for long lists | Snappy revisits without offline complexity |
 | M6 | Auth: phone OTP + email/password; SecureStore session | Match web Auth; secure persistence |
 | M7 | No service-role in app; no TanStack Start server fns | Security + platform fit |
 | M8 | Notifications v1 = in-app only | Defer OS push |
 | M9 | Build order Student → Parent → Warden | Highest daily usage first |
 | M10 | Thin SCHEMA.md pointing at web DB-SCHEMA.md | Single schema source of truth |
+| M11 | Warden mobile chrome: profile avatar only (top-right); raised center Attendance; theme on Profile | Matches layout reference without adopting reference yellow |
 
 ---
 
 ## Session log
+
+### 2026-08-26 — Student profile-edit: keyboard, calendar DOB, year select
+
+Rewrote `app/(student)/profile-edit.tsx` on HeroUI Native (`TextField`, `Select`, `RadioGroup`, `Dialog`, `Button`, `Card`). HeroUI Native has no Calendar — `DateCalendar` is the web Calendar anatomy (header, prev/next, day grid) built from `Button` + `Typography`. DOB is a dialog calendar (YYYY-MM-DD, age 10–80). Academic year is a dialog `Select` of `YYYY-YY` values so it is never a text field under the keyboard. Focused text fields scroll above the keyboard (`KeyboardAvoidingView` + `useKeyboardFieldScroll` + extra scroll padding).
+
+---
+
+### 2026-08-26 — Student profile matches light-mode reference
+
+Rebuilt `app/(student)/profile.tsx` to the Hostylia profile mock: identity card with completion ring + camera, Edit Profile, personal details grid, Stay Details, language segmented control, logout. Completion is filled/11 (name, phone, email, gender, DOB, admission, institute, course, year, allocation, photo). Photo uploads to public `avatars` bucket (`{userId}/…`) and writes `students.photo_path` + `profiles.avatar_path`. Added `expo-image` + `expo-image-picker`.
+
+---
+
+### 2026-08-26 — Phone OTP `7000000009` student data linked
+
+**Cause of empty app:** Auth user `072fc9a3-1624-4d54-9be7-38b6014c051e` (`otp.917000000009@dev.hostylia.local`, hardcoded OTP stub) had no `students.profile_id` match. Seed student `e1f850cb-…` (`+917000000009`) was pointed at a different profile (`fde03480-…`, Accountant on another tenant).
+
+**Supabase data applied:**
+- Relinked student `e1f850cb-6ab3-4c47-bec5-b3a7aa3e76c7` → auth user `072fc9a3-…`; name set to `Dev Student`.
+- ACTIVE `tenant_memberships` + STUDENT `role_assignments` on Durga / Rj Group.
+- Added PAID July invoice `INV-SEED-082605-PAID` and SIGNED agreement so the gate does not block.
+
+Already present for this student: Room 906 / Bed B5, ISSUED August invoice ₹8,500, APPROVED gate pass Jaipur, HIGH complaint, KYC Aadhaar, today’s mess menus, property notices.
+
+**Verify:** Pull-to-refresh or restart the app on the phone logged in as `7000000009` / OTP `123456`.
+
+---
+
+### 2026-08-25 — Warden mobile redesign
+
+**What changed:**
+- **Shell:** `app/(warden)/_layout.tsx` headerless; custom `WardenTabBar` with raised Attendance; `WardenProfileButton` → Profile route.
+- **Theme:** `global.css` light/dark `@variant`; `src/theme/preference.ts` + SecureStore; `ThemeBootstrap` in root; `useThemeColors` for native props; Profile Light/Dark/System selector. Hostylia teal primary kept (not marketing gold / reference yellow).
+- **Primary tabs:** Brief (KPIs, mess row, KYC queue, attention items, shortcuts), Students, Attendance (filters + dirty save), Complaints (filters + permission-gated transitions), Gate (Approvals/Scan/Visitors/Activity).
+- **Supporting:** profile, profile-edit, change-password, mess, notices, activity, reports, enhanced student-detail + KYC.
+- **Shared:** `src/components/warden/*`, `useWardenPermissions` in `staff-scope.ts`, en/hi keys.
+
+**QA:** `bun run typecheck` clean. Device visual pass (light/dark/system + raised tab overlap) still recommended on emulator.
+
+**Next step:** Parent portal polish; device QA of Warden themes/safe areas.
 
 ### 2026-08-22 — Student portal fully wired to live Supabase data
 
@@ -69,6 +110,10 @@ Update this file after meaningful work. It is the running status of the Expo app
 - `FlashList` `estimatedItemSize` prop missing in v2.0.2 types — affects pre-existing warden screens too.
 
 **Next step:** Wire Parent portal (attendance, gate-pass approval, payments, complaints). Then Warden daily-brief real data.
+
+### 2026-08-22 — Parent tab labels match web
+
+English `en.json` was missing `parent.nav.*` (Hindi already had them), so the tab bar showed raw keys like `parent.nav.attendance`. Added the same labels as the web bottom nav: Home, Attendance, Gate Pass, Payments, Complaints. Latest web `BOTTOM_NAV.PARENT` no longer includes Messages — that screen is header-only on mobile.
 
 ---
 
@@ -281,3 +326,15 @@ reverse` rules also need to be re-applied after each emulator restart.
 6. Parent: child switcher + `can_*` flags + real status.
 7. Warden daily brief: camera scan + attendance batch mark.
 8. EAS Build setup for dev/preview/production profiles.
+
+---
+
+### 2026-08-25 — HeroUI Native + Uniwind + OTP screen redesign
+
+**What changed:**
+- Migrated styling from NativeWind → **Uniwind + Tailwind CSS v4** (`metro.config.js` `withUniwindConfig`, babel without NativeWind preset, `global.css` `@import` + `@theme` tokens).
+- Installed **`heroui-native`**, `uniwind`, `tailwind-variants`, `tailwind-merge`; removed `nativewind` + `tailwind.config.js`.
+- Root `app/_layout.tsx`: `HeroUINativeProvider` under existing `GestureHandlerRootView`; `SafeAreaListener` → `Uniwind.updateInsets`.
+- **`app/otp.tsx`** rebuilt to mock layout: back link, “Verify OTP”, bold phone, HeroUI `InputOTP` (6 slots), blue Resend, orange pill Verify CTA, change number; keeps `123456` dev stub.
+
+**Run:** `bun start` then Android/iOS. Clear Metro cache once after the Uniwind migration (`bunx expo start -c`).

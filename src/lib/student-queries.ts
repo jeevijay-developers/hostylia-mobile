@@ -25,6 +25,13 @@ export interface StudentSelf {
   admission_number: string;
   status: string;
   is_minor: boolean;
+  gender: string | null;
+  date_of_birth: string | null;
+  academic_institute: string | null;
+  course_name: string | null;
+  academic_year: string | null;
+  photo_path: string | null;
+  property_name: string | null;
   allocation: {
     id: string;
     bed_id: string | null;
@@ -54,7 +61,7 @@ export function useStudentSelf() {
       const { data: s } = await supabase
         .from("students")
         .select(
-          "id, tenant_id, property_id, full_name, phone, email, admission_number, status, is_minor",
+          "id, tenant_id, property_id, full_name, phone, email, admission_number, status, is_minor, gender, date_of_birth, academic_institute, course_name, academic_year, photo_path, properties(name)",
         )
         .eq("profile_id", u.user.id)
         .is("deleted_at", null)
@@ -75,7 +82,28 @@ export function useStudentSelf() {
         .limit(1)
         .maybeSingle();
 
-      return { ...(s as unknown as Omit<StudentSelf, "allocation">), allocation: (alloc as StudentSelf["allocation"]) ?? null };
+      const row = s as typeof s & {
+        properties?: { name?: string } | null;
+        photo_path?: string | null;
+      };
+      const { properties: _properties, ...studentFields } = row;
+
+      let photoPath = row.photo_path ?? null;
+      if (!photoPath) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("avatar_path")
+          .eq("id", u.user.id)
+          .maybeSingle();
+        photoPath = profile?.avatar_path ?? null;
+      }
+
+      return {
+        ...(studentFields as unknown as Omit<StudentSelf, "allocation" | "property_name" | "photo_path">),
+        photo_path: photoPath,
+        property_name: row.properties?.name ?? null,
+        allocation: (alloc as StudentSelf["allocation"]) ?? null,
+      };
     },
   });
 }
@@ -115,7 +143,7 @@ export function useMessMenusToday(propertyId: string | null | undefined) {
     queryFn: async () => {
       const { data } = await supabase
         .from("mess_menus")
-        .select("id, meal, title, status, mess_menu_items(item_name, sort_order)")
+        .select("id, meal, title, status, mess_menu_items(item_name, display_order)")
         .eq("property_id", propertyId!)
         .eq("menu_date", today)
         .eq("status", "PUBLISHED")
@@ -259,11 +287,10 @@ export function usePropertyNotices(propertyId: string | null | undefined) {
     queryFn: async () => {
       const { data } = await supabase
         .from("notices")
-        .select("id, title, body, is_pinned, created_at")
+        .select("id, title, body, created_at")
         .eq("property_id", propertyId!)
         .eq("status", "PUBLISHED")
         .is("deleted_at", null)
-        .order("is_pinned", { ascending: false })
         .order("created_at", { ascending: false })
         .limit(5);
       return data ?? [];

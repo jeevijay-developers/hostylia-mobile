@@ -1,43 +1,28 @@
 /**
  * Student tab layout — mirrors the web's student.tsx agreement gate.
- * If the student's latest agreement is not SIGNED, all tab content is
- * replaced by a click-wrap accept UI. Tabs are restored once signed.
+ * Headerless shell: floating rounded tab bar with raised Gate Pass center action.
+ * Profile lives inline beside each screen's heading/greeting.
  */
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
-import { Tabs, useRouter } from "expo-router";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  DoorOpen,
-  Home,
-  IndianRupee,
-  MessageSquare,
-  ShieldCheck,
-  UserCircle,
-  UtensilsCrossed,
-} from "lucide-react-native";
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
+import { Tabs } from "expo-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ShieldCheck } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
 import { BrandLockup } from "@/components/BrandLockup";
+import { StudentTabBar } from "@/components/student/StudentTabBar";
 import { supabase } from "@/lib/supabase";
 import { useResolvedRole } from "@/lib/user-role";
 import { fnv1a } from "@/lib/sha256";
-import { colors } from "@/theme/colors";
-
-const TAB_ICON_SIZE = 22;
-
-function TabIcon(
-  Icon: React.ComponentType<{ size: number; color: string; strokeWidth?: number }>,
-  focused: boolean,
-) {
-  return (
-    <Icon
-      size={TAB_ICON_SIZE}
-      color={focused ? colors.primary : colors.mutedForeground}
-      strokeWidth={focused ? 2.2 : 1.8}
-    />
-  );
-}
+import { useThemeColors } from "@/theme/use-theme-colors";
 
 // Must match web AgreementViewer exactly — same text → same hash.
 const AGREEMENT_TEXT = `HOSTYLIA STANDARD BOARDING AGREEMENT (v1)
@@ -54,8 +39,14 @@ interface AgreementGateProps {
   onAccepted: () => void;
 }
 
-function AgreementGate({ studentId: _studentId, agreementId, templateVersion, onAccepted }: AgreementGateProps) {
+function AgreementGate({
+  studentId: _studentId,
+  agreementId,
+  templateVersion,
+  onAccepted,
+}: AgreementGateProps) {
   const { t } = useTranslation();
+  const colors = useThemeColors();
   const [checked, setChecked] = useState(false);
   const docHash = fnv1a(AGREEMENT_TEXT);
 
@@ -78,13 +69,17 @@ function AgreementGate({ studentId: _studentId, agreementId, templateVersion, on
         .eq("id", agreementId);
       if (error) throw new Error(error.message);
 
-      // Advance allocation to PENDING_PAYMENT (SECURITY DEFINER RPC — student can call)
-      const { error: advErr } = await supabase.rpc("advance_allocation_after_signing", {
-        p_agreement_id: agreementId,
-      });
+      const { error: advErr } = await supabase.rpc(
+        "advance_allocation_after_signing",
+        {
+          p_agreement_id: agreementId,
+        },
+      );
       if (advErr) {
-        // Non-fatal — allocation might already be in the right state
-        console.warn("[AgreementGate] advance_allocation RPC error:", advErr.message);
+        console.warn(
+          "[AgreementGate] advance_allocation RPC error:",
+          advErr.message,
+        );
       }
     },
     onSuccess: onAccepted,
@@ -96,21 +91,19 @@ function AgreementGate({ studentId: _studentId, agreementId, templateVersion, on
       contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
       showsVerticalScrollIndicator={false}
     >
-      {/* Header */}
       <View className="mb-6 items-center">
         <BrandLockup variant="lockup" height={28} isDecorative />
       </View>
 
-      <Text className="text-xl font-bold text-foreground mb-1">
+      <Text className="mb-1 text-xl font-bold text-foreground">
         {t("student.agreementGateTitle")}
       </Text>
-      <Text className="text-sm text-muted-foreground mb-6">
+      <Text className="mb-6 text-sm text-muted-foreground">
         {t("student.agreementGateDesc")}
       </Text>
 
-      {/* Agreement card */}
-      <View className="rounded-2xl border border-border bg-card overflow-hidden mb-5">
-        <View className="flex-row items-center justify-between px-4 pt-4 pb-3 border-b border-border">
+      <View className="mb-5 overflow-hidden rounded-2xl border border-border bg-card">
+        <View className="flex-row items-center justify-between border-b border-border px-4 pb-3 pt-4">
           <Text className="text-sm font-semibold text-foreground">
             {t("student.agreementTitle")}
           </Text>
@@ -119,37 +112,39 @@ function AgreementGate({ studentId: _studentId, agreementId, templateVersion, on
           ) : null}
         </View>
         <View className="p-4">
-          <Text className="text-xs leading-5 text-muted-foreground font-mono">
+          <Text className="font-mono text-xs leading-5 text-muted-foreground">
             {AGREEMENT_TEXT}
           </Text>
         </View>
       </View>
 
-      {/* Checkbox row */}
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked }}
-        className="flex-row items-start gap-3 mb-5"
+        className="mb-5 flex-row items-start gap-3"
         onPress={() => setChecked((v) => !v)}
       >
         <View
-          className={`mt-0.5 h-5 w-5 rounded border-2 items-center justify-center ${
+          className={`mt-0.5 h-5 w-5 items-center justify-center rounded border-2 ${
             checked ? "border-primary bg-primary" : "border-border bg-card"
           }`}
         >
           {checked ? (
-            <ShieldCheck size={12} color={colors.primaryForeground} strokeWidth={2.5} />
+            <ShieldCheck
+              size={12}
+              color={colors.primaryForeground}
+              strokeWidth={2.5}
+            />
           ) : null}
         </View>
-        <Text className="flex-1 text-sm text-foreground leading-5">
+        <Text className="flex-1 text-sm leading-5 text-foreground">
           {t("student.agreementCheck")}
         </Text>
       </Pressable>
 
-      {/* Accept button */}
       <Pressable
         accessibilityRole="button"
-        className={`rounded-xl py-4 items-center ${
+        className={`items-center rounded-xl py-4 ${
           checked && !accept.isPending
             ? "bg-primary active:opacity-80"
             : "bg-muted"
@@ -172,7 +167,9 @@ function AgreementGate({ studentId: _studentId, agreementId, templateVersion, on
 
       {accept.isError ? (
         <Text className="mt-3 text-center text-xs text-destructive">
-          {accept.error instanceof Error ? accept.error.message : "Failed to accept agreement."}
+          {accept.error instanceof Error
+            ? accept.error.message
+            : "Failed to accept agreement."}
         </Text>
       ) : null}
     </ScrollView>
@@ -181,12 +178,12 @@ function AgreementGate({ studentId: _studentId, agreementId, templateVersion, on
 
 export default function StudentLayout() {
   const { t } = useTranslation();
-  const router = useRouter();
   const qc = useQueryClient();
+  const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
   const { data: resolved } = useResolvedRole();
   const userId = resolved?.userId ?? null;
 
-  // Agreement gate query — matches web's "student-agreement-gate" key.
   const gateQ = useQuery({
     queryKey: ["student-agreement-gate", userId],
     enabled: !!userId,
@@ -199,7 +196,14 @@ export default function StudentLayout() {
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
-      if (!student) return { studentId: null as string | null, pending: false, agreementId: null as string | null, templateVersion: null as string | null };
+      if (!student) {
+        return {
+          studentId: null as string | null,
+          pending: false,
+          agreementId: null as string | null,
+          templateVersion: null as string | null,
+        };
+      }
 
       const { data: agreement } = await supabase
         .from("agreements")
@@ -214,12 +218,13 @@ export default function StudentLayout() {
         studentId: student.id,
         pending,
         agreementId: agreement?.id ?? null,
-        templateVersion: (agreement as { template_version?: string } | null)?.template_version ?? null,
+        templateVersion:
+          (agreement as { template_version?: string } | null)
+            ?.template_version ?? null,
       };
     },
   });
 
-  // Loading state
   if (gateQ.isLoading) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
@@ -228,96 +233,33 @@ export default function StudentLayout() {
     );
   }
 
-  // Agreement gate — block all tabs until signed
   if (gateQ.data?.pending && gateQ.data.studentId && gateQ.data.agreementId) {
     return (
       <AgreementGate
         studentId={gateQ.data.studentId}
         agreementId={gateQ.data.agreementId}
         templateVersion={gateQ.data.templateVersion}
-        onAccepted={() => qc.invalidateQueries({ queryKey: ["student-agreement-gate", userId] })}
+        onAccepted={() =>
+          qc.invalidateQueries({ queryKey: ["student-agreement-gate", userId] })
+        }
       />
     );
   }
 
-  // Normal tab shell
   return (
-    <Tabs
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.card },
-        headerShadowVisible: false,
-        headerTintColor: colors.foreground,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.mutedForeground,
-        tabBarStyle: {
-          backgroundColor: colors.card,
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
-          height: 60,
-          paddingBottom: 8,
-          paddingTop: 6,
-        },
-        tabBarLabelStyle: {
-          fontSize: 10,
-          fontWeight: "500",
-        },
-        headerRight: () => (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("student.profile")}
-            className="mr-4 h-8 w-8 items-center justify-center rounded-full bg-muted"
-            onPress={() => router.push("/(student)/profile")}
-          >
-            <UserCircle size={22} color={colors.primary} strokeWidth={1.8} />
-          </Pressable>
-        ),
-      }}
-    >
-      <Tabs.Screen
-        name="home"
-        options={{
-          title: t("student.home"),
-          tabBarIcon: ({ focused }) => TabIcon(Home, focused),
-          headerTitle: () => (
-            <BrandLockup variant="lockup" height={24} isDecorative />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="fees"
-        options={{
-          title: t("student.fees"),
-          tabBarIcon: ({ focused }) => TabIcon(IndianRupee, focused),
-        }}
-      />
-      <Tabs.Screen
-        name="gate-pass"
-        options={{
-          title: t("student.gatePass"),
-          tabBarIcon: ({ focused }) => TabIcon(DoorOpen, focused),
-        }}
-      />
-      <Tabs.Screen
-        name="mess"
-        options={{
-          title: t("student.mess"),
-          tabBarIcon: ({ focused }) => TabIcon(UtensilsCrossed, focused),
-        }}
-      />
-      <Tabs.Screen
-        name="complaints"
-        options={{
-          title: t("student.complaints"),
-          tabBarIcon: ({ focused }) => TabIcon(MessageSquare, focused),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          href: null,
-          title: t("student.profile"),
-        }}
-      />
-    </Tabs>
+    <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
+      <Tabs
+        tabBar={(props) => <StudentTabBar {...props} />}
+        screenOptions={{ headerShown: false }}
+      >
+        <Tabs.Screen name="home" options={{ title: t("student.home") }} />
+        <Tabs.Screen name="fees" options={{ title: t("student.fees") }} />
+        <Tabs.Screen name="gate-pass" options={{ title: t("student.gatePass") }} />
+        <Tabs.Screen name="mess" options={{ title: t("student.mess") }} />
+        <Tabs.Screen name="complaints" options={{ title: t("student.complaints") }} />
+        <Tabs.Screen name="profile" options={{ href: null, title: t("student.profile") }} />
+        <Tabs.Screen name="profile-edit" options={{ href: null, title: t("student.profileEdit") }} />
+      </Tabs>
+    </View>
   );
 }

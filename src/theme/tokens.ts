@@ -1,8 +1,8 @@
 /**
- * Theme notes — CSS variables live in /global.css (NativeWind).
+ * Theme notes — CSS variables live in /global.css (Uniwind light/dark @variant).
  * Prefer semantic classes: bg-background, text-primary, bg-success, etc.
- * Brand teal/cyan: brand accents only, never status fills.
+ * Native-only colors: useThemeColors(). Brand teal/cyan: accents only, never status fills.
  */
 export const themeNotes = {
-  source: "Mapped from hostylia-residence-hub/src/styles.css light mode",
+  source: "Mapped from hostylia-residence-hub light ops palette + Hostylia dark surfaces",
 } as const;

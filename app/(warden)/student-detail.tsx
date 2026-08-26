@@ -2,19 +2,32 @@
  * Warden Student Detail — profile fields the warden can view.
  * Reached from students.tsx via router.push.
  */
-import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { useQuery } from "@tanstack/react-query";
-import { BedDouble, CalendarDays, Hash, Home } from "lucide-react-native";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { BedDouble, CalendarDays, FileCheck2, Hash, Home, ShieldCheck } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 
+import { WardenBackHeader } from "@/components/warden/WardenBackHeader";
+import { useWardenPermissions } from "@/lib/staff-scope";
 import { supabase } from "@/lib/supabase";
-import { colors } from "@/theme/colors";
+import { useResolvedRole } from "@/lib/user-role";
+import { useThemeColors } from "@/theme/use-theme-colors";
 
 interface StudentDetail {
   id: string;
   full_name: string;
   admission_number: string;
   phone: string | null;
+  email: string | null;
+  date_of_birth: string | null;
+  gender: string | null;
+  academic_institute: string | null;
+  course_name: string | null;
+  academic_year: string | null;
+  is_minor: boolean;
+  profile_id: string | null;
   status: string;
   created_at: string;
   allocations: Array<{
@@ -27,6 +40,20 @@ interface StudentDetail {
   }>;
 }
 
+interface StudentDocument {
+  id: string;
+  document_type: string;
+  original_filename: string;
+  verification_status: string;
+  rejection_reason: string | null;
+  created_at: string;
+}
+
+interface StudentGuardian {
+  is_primary: boolean;
+  guardians: { phone: string | null } | null;
+}
+
 function useStudentDetail(studentId: string | null) {
   return useQuery({
     queryKey: ["student-detail", studentId],
@@ -35,12 +62,46 @@ function useStudentDetail(studentId: string | null) {
       const { data, error } = await supabase
         .from("students")
         .select(
-          "id, full_name, admission_number, phone, status, created_at, allocations(id, status, start_date, beds(code), rooms(room_number, floor_id), blocks(name))",
+          "id, full_name, admission_number, phone, email, date_of_birth, gender, academic_institute, course_name, academic_year, is_minor, profile_id, status, created_at, allocations(id, status, start_date, beds(code), rooms(room_number, floor_id), blocks(name))",
         )
         .eq("id", studentId!)
         .maybeSingle();
       if (error) throw error;
       return data as unknown as StudentDetail | null;
+    },
+  });
+}
+
+function useStudentDocuments(studentId: string | null) {
+  return useQuery({
+    queryKey: ["student-docs", studentId],
+    enabled: !!studentId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("documents")
+        .select("id, document_type, original_filename, verification_status, rejection_reason, created_at")
+        .eq("owner_type", "STUDENT")
+        .eq("owner_id", studentId!)
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as StudentDocument[];
+    },
+  });
+}
+
+function useStudentGuardians(studentId: string | null) {
+  return useQuery({
+    queryKey: ["student-guardians-summary", studentId],
+    enabled: !!studentId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("student_guardians")
+        .select("is_primary, guardians(phone)")
+        .eq("student_id", studentId!)
+        .is("unlinked_at", null);
+      if (error) return [];
+      return (data ?? []) as unknown as StudentGuardian[];
     },
   });
 }
@@ -58,11 +119,12 @@ function InfoRow({ label, value }: { label: string; value: string | null | undef
 }
 
 function StatusBadge({ status }: { status: string }) {
+  const colors = useThemeColors();
   const isActive = status === "ACTIVE";
   return (
     <View
       className="self-start rounded-full px-3 py-1"
-      style={{ backgroundColor: isActive ? "#DCFCE7" : "#FEF3C7" }}
+      style={{ backgroundColor: isActive ? colors.successSoft : colors.warningSoft }}
     >
       <Text style={{ color: isActive ? colors.success : colors.warning, fontSize: 12, fontWeight: "600" }}>
         {status}
@@ -71,19 +133,161 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+function DocumentRow({
+  document,
+  canReview,
+  userId,
+}: {
+  document: StudentDocument;
+  canReview: boolean;
+  userId: string | null;
+}) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const qc = useQueryClient();
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const isPending = document.verification_status === "PENDING";
+  const statusColor =
+    document.verification_status === "VERIFIED"
+      ? colors.success
+      : document.verification_status === "REJECTED"
+        ? colors.destructive
+        : colors.warning;
+  const statusBackground =
+    document.verification_status === "VERIFIED"
+      ? colors.successSoft
+      : document.verification_status === "REJECTED"
+        ? colors.destructiveSoft
+        : colors.warningSoft;
+
+  const invalidate = () => {
+    void qc.invalidateQueries({ queryKey: ["student-docs"] });
+    void qc.invalidateQueries({ queryKey: ["kyc-pending-queue"] });
+  };
+
+  const review = useMutation({
+    mutationFn: async (decision: "VERIFIED" | "REJECTED") => {
+      if (decision === "REJECTED" && !reason.trim()) {
+        throw new Error(t("warden.kyc.reasonRequired"));
+      }
+      const { error } = await supabase
+        .from("documents")
+        .update({
+          verification_status: decision,
+          verified_by: userId,
+          verified_at: new Date().toISOString(),
+          rejection_reason: decision === "REJECTED" ? reason.trim() : null,
+        })
+        .eq("id", document.id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      setRejecting(false);
+      setReason("");
+      invalidate();
+    },
+    onError: (error) =>
+      Alert.alert(t("common.error"), error instanceof Error ? error.message : t("common.errorGeneric")),
+  });
+
+  return (
+    <View className="mb-3 rounded-xl border border-border bg-background p-3">
+      <View className="flex-row items-start gap-3">
+        <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+          <FileCheck2 size={18} color={colors.primary} strokeWidth={1.8} />
+        </View>
+        <View className="min-w-0 flex-1">
+          <Text className="text-sm font-semibold text-foreground" numberOfLines={1}>
+            {document.document_type.replace(/_/g, " ")}
+          </Text>
+          <Text className="mt-0.5 text-xs text-muted-foreground" numberOfLines={1}>
+            {document.original_filename}
+          </Text>
+          <View className="mt-2 self-start rounded-full px-2.5 py-1" style={{ backgroundColor: statusBackground }}>
+            <Text style={{ color: statusColor, fontSize: 11, fontWeight: "600" }}>
+              {document.verification_status}
+            </Text>
+          </View>
+          {document.rejection_reason ? (
+            <Text className="mt-2 text-xs text-destructive">
+              {t("warden.studentDetail.rejectionReason", { reason: document.rejection_reason })}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+
+      {canReview && isPending ? (
+        rejecting ? (
+          <View className="mt-3 gap-2">
+            <TextInput
+              value={reason}
+              onChangeText={setReason}
+              placeholder={t("warden.kyc.reasonPlaceholder")}
+              placeholderTextColor={colors.mutedForeground}
+              className="min-h-11 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+            />
+            <View className="flex-row gap-2">
+              <Pressable
+                onPress={() => setRejecting(false)}
+                className="min-h-11 flex-1 items-center justify-center rounded-xl border border-border"
+              >
+                <Text className="text-sm text-muted-foreground">{t("common.cancel")}</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => review.mutate("REJECTED")}
+                disabled={review.isPending}
+                className="min-h-11 flex-1 items-center justify-center rounded-xl bg-destructive"
+              >
+                <Text className="text-sm font-semibold text-destructive-foreground">{t("warden.kyc.reject")}</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          <View className="mt-3 flex-row gap-2">
+            <Pressable
+              onPress={() => review.mutate("VERIFIED")}
+              disabled={review.isPending}
+              className="min-h-11 flex-1 items-center justify-center rounded-xl bg-success"
+            >
+              <Text className="text-sm font-semibold text-success-foreground">{t("warden.kyc.approve")}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setRejecting(true)}
+              className="min-h-11 flex-1 items-center justify-center rounded-xl border border-border"
+            >
+              <Text className="text-sm font-medium text-destructive">{t("warden.kyc.reject")}</Text>
+            </Pressable>
+          </View>
+        )
+      ) : null}
+    </View>
+  );
+}
+
 export default function StudentDetailScreen() {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
   const params = useLocalSearchParams<{ id: string; name: string }>();
   const studentId = params.id ?? null;
-  const { data, isLoading, error, refetch } = useStudentDetail(studentId);
+  const { data, isLoading, error } = useStudentDetail(studentId);
+  const documentsQ = useStudentDocuments(studentId);
+  const guardiansQ = useStudentGuardians(studentId);
+  const permissions = useWardenPermissions();
+  const roleQ = useResolvedRole();
+  const canEditStudents = permissions.can("students_edit");
+  const canEditAllocations = permissions.can("allocations_edit");
 
   const activeAlloc = data?.allocations?.find((a) => a.status === "ACTIVE");
 
   return (
-    <ScrollView
-      className="flex-1 bg-background"
-      contentContainerStyle={{ paddingBottom: 32 }}
-      showsVerticalScrollIndicator={false}
-    >
+    <View className="flex-1 bg-background">
+      <WardenBackHeader title={params.name || t("warden.studentDetail.title")} />
+      <ScrollView
+        className="flex-1 bg-background"
+        contentContainerStyle={{ paddingBottom: 40 }}
+        showsVerticalScrollIndicator={false}
+      >
       {isLoading && (
         <View className="flex-1 items-center justify-center py-20">
           <ActivityIndicator color={colors.primary} />
@@ -112,25 +316,72 @@ export default function StudentDetailScreen() {
             </View>
           </View>
 
-          {/* Contact details */}
+          {/* Contact and academic details */}
           <View className="mx-4 mt-4 rounded-2xl border border-border bg-card px-5">
             <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pt-4 pb-1">
-              Contact
+              {t("warden.studentDetail.contact")}
             </Text>
-            <InfoRow label="Phone" value={data.phone} />
+            <InfoRow label={t("warden.studentDetail.phone")} value={data.phone} />
+            <InfoRow label={t("warden.studentDetail.email")} value={data.email} />
+            <InfoRow label={t("warden.studentDetail.dateOfBirth")} value={data.date_of_birth} />
+            <InfoRow label={t("warden.studentDetail.gender")} value={data.gender} />
             <View className="flex-row justify-between py-3 border-b border-border">
-              <Text className="text-sm text-muted-foreground">Enrolled</Text>
+              <Text className="text-sm text-muted-foreground">{t("warden.studentDetail.enrolled")}</Text>
               <Text className="text-sm font-medium text-foreground">
                 {new Date(data.created_at).toLocaleDateString("en-IN")}
               </Text>
             </View>
           </View>
 
+          <View className="mx-4 mt-4 rounded-2xl border border-border bg-card px-5">
+            <Text className="pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {t("warden.studentDetail.academics")}
+            </Text>
+            <InfoRow label={t("warden.studentDetail.institute")} value={data.academic_institute} />
+            <InfoRow label={t("warden.studentDetail.course")} value={data.course_name} />
+            <InfoRow label={t("warden.studentDetail.academicYear")} value={data.academic_year} />
+            <InfoRow
+              label={t("warden.studentDetail.minor")}
+              value={data.is_minor ? t("warden.studentDetail.yes") : t("warden.studentDetail.no")}
+            />
+            <InfoRow label={t("warden.studentDetail.profileId")} value={data.profile_id} />
+          </View>
+
+          {(guardiansQ.data ?? []).length > 0 ? (
+            <View className="mx-4 mt-4 rounded-2xl border border-border bg-card px-5">
+              <Text className="pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {t("warden.studentDetail.guardians")}
+              </Text>
+              {(guardiansQ.data ?? []).map((guardian, index) => (
+                <InfoRow
+                  key={`${guardian.guardians?.phone ?? "guardian"}-${index}`}
+                  label={
+                    guardian.is_primary
+                      ? t("warden.studentDetail.primaryGuardian")
+                      : t("warden.studentDetail.guardian")
+                  }
+                  value={guardian.guardians?.phone}
+                />
+              ))}
+            </View>
+          ) : null}
+
+          {canEditStudents ? (
+            <View className="mx-4 mt-4 rounded-2xl border border-info/30 bg-info/10 p-4">
+              <Text className="text-sm font-semibold text-foreground">
+                {t("warden.studentDetail.editOnWeb")}
+              </Text>
+              <Text className="mt-1 text-xs text-muted-foreground">
+                {t("warden.studentDetail.editOnWebHint")}
+              </Text>
+            </View>
+          ) : null}
+
           {/* Allocation */}
-          {activeAlloc ? (
+          {canEditAllocations && activeAlloc ? (
             <View className="mx-4 mt-4 rounded-2xl border border-border bg-card px-5">
               <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pt-4 pb-1">
-                Current Allocation
+                {t("warden.studentDetail.currentStay")}
               </Text>
               <View className="flex-row items-center gap-3 py-3 border-b border-border">
                 <View className="h-8 w-8 items-center justify-center rounded-xl bg-primary/10">
@@ -138,11 +389,11 @@ export default function StudentDetailScreen() {
                 </View>
                 <View>
                   <Text className="text-sm font-medium text-foreground">
-                    Room {activeAlloc.rooms?.room_number ?? "—"}
+                    {t("warden.studentDetail.room")} {activeAlloc.rooms?.room_number ?? "—"}
                     {activeAlloc.blocks?.name ? `, ${activeAlloc.blocks.name}` : ""}
                   </Text>
                   <Text className="text-xs text-muted-foreground">
-                    Bed {activeAlloc.beds?.code ?? "—"}
+                    {t("warden.studentDetail.bed")} {activeAlloc.beds?.code ?? "—"}
                   </Text>
                 </View>
               </View>
@@ -152,7 +403,7 @@ export default function StudentDetailScreen() {
                     <CalendarDays size={14} color={colors.info} strokeWidth={1.8} />
                   </View>
                   <View>
-                    <Text className="text-sm text-muted-foreground">Start date</Text>
+                    <Text className="text-sm text-muted-foreground">{t("warden.studentDetail.startDate")}</Text>
                     <Text className="text-sm font-medium text-foreground">
                       {new Date(activeAlloc.start_date).toLocaleDateString("en-IN")}
                     </Text>
@@ -164,39 +415,73 @@ export default function StudentDetailScreen() {
                   <BedDouble size={14} color={colors.success} strokeWidth={1.8} />
                 </View>
                 <View>
-                  <Text className="text-sm text-muted-foreground">Status</Text>
+                  <Text className="text-sm text-muted-foreground">{t("warden.studentDetail.status")}</Text>
                   <Text className="text-sm font-semibold" style={{ color: colors.success }}>
                     {activeAlloc.status}
                   </Text>
                 </View>
               </View>
             </View>
-          ) : (
+          ) : canEditAllocations ? (
             <View className="mx-4 mt-4 rounded-2xl border border-border bg-card p-5">
-              <Text className="text-sm text-muted-foreground text-center">No active allocation.</Text>
+              <Text className="text-sm text-muted-foreground text-center">
+                {t("warden.studentDetail.noAllocation")}
+              </Text>
             </View>
-          )}
+          ) : null}
 
           {/* All allocations */}
-          {(data.allocations?.length ?? 0) > 1 && (
+          {canEditAllocations && (data.allocations?.length ?? 0) > 1 && (
             <View className="mx-4 mt-4 rounded-2xl border border-border bg-card px-5">
               <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pt-4 pb-1">
-                Allocation History
+                {t("warden.studentDetail.allocationHistory")}
               </Text>
               {data.allocations
                 .filter((a) => a.status !== "ACTIVE")
                 .map((a) => (
                   <View key={a.id} className="flex-row justify-between py-3 border-b border-border last:border-b-0">
                     <Text className="text-xs text-muted-foreground">
-                      Room {a.rooms?.room_number ?? "—"}{a.blocks?.name ? `, ${a.blocks.name}` : ""}
+                      {t("warden.studentDetail.room")} {a.rooms?.room_number ?? "—"}{a.blocks?.name ? `, ${a.blocks.name}` : ""}
                     </Text>
                     <Text className="text-xs text-muted-foreground">{a.status}</Text>
                   </View>
                 ))}
             </View>
           )}
+
+          <View className="mx-4 mt-4 rounded-2xl border border-border bg-card p-4">
+            <View className="mb-3 flex-row items-center gap-2">
+              <ShieldCheck size={18} color={colors.primary} strokeWidth={1.8} />
+              <View className="flex-1">
+                <Text className="text-base font-semibold text-foreground">{t("warden.studentDetail.kycTitle")}</Text>
+                <Text className="text-xs text-muted-foreground">{t("warden.studentDetail.kycSubtitle")}</Text>
+              </View>
+            </View>
+            {documentsQ.isLoading ? (
+              <ActivityIndicator color={colors.primary} style={{ marginVertical: 16 }} />
+            ) : null}
+            {documentsQ.error ? (
+              <Text className="py-4 text-center text-sm text-destructive">
+                {(documentsQ.error as Error).message}
+              </Text>
+            ) : null}
+            {!documentsQ.isLoading && !documentsQ.error && (documentsQ.data ?? []).length === 0 ? (
+              <Text className="py-4 text-center text-sm text-muted-foreground">
+                {t("warden.studentDetail.noDocuments")}
+              </Text>
+            ) : null}
+            {(documentsQ.data ?? []).map((document) => (
+              <DocumentRow
+                key={document.id}
+                document={document}
+                canReview={canEditStudents}
+                userId={roleQ.data?.userId ?? null}
+              />
+            ))}
+          </View>
         </>
       )}
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }

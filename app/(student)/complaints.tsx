@@ -25,7 +25,9 @@ import {
   useKycComplete,
   formatDate,
 } from "@/lib/student-queries";
-import { colors } from "@/theme/colors";
+import { StudentScreenHeader } from "@/components/student/StudentScreenHeader";
+import { useStudentTabBarInset } from "@/hooks/use-student-tab-bar-inset";
+import { useThemeColors } from "@/theme/use-theme-colors";
 
 // ---------------------------------------------------------------------------
 // Status badge
@@ -42,7 +44,9 @@ const STATUS_TONE: Record<string, string> = {
 function StatusBadge({ status }: { status: string }) {
   return (
     <View className="rounded-full border border-border px-2 py-0.5">
-      <Text className={`text-xs font-medium ${STATUS_TONE[status] ?? "text-muted-foreground"}`}>
+      <Text
+        className={`text-xs font-medium ${STATUS_TONE[status] ?? "text-muted-foreground"}`}
+      >
         {status.replace("_", " ")}
       </Text>
     </View>
@@ -55,26 +59,42 @@ function StatusBadge({ status }: { status: string }) {
 
 function CommentsPanel({ complaintId }: { complaintId: string }) {
   const { t } = useTranslation();
+  const colors = useThemeColors();
   const comments = useComplaintComments(complaintId);
   const rows = comments.data ?? [];
 
   if (comments.isLoading) {
-    return <ActivityIndicator size="small" color={colors.primary} style={{ marginTop: 8 }} />;
+    return (
+      <ActivityIndicator
+        size="small"
+        color={colors.primary}
+        style={{ marginTop: 8 }}
+      />
+    );
   }
 
   if (rows.length === 0) {
     return (
-      <Text className="text-xs text-muted-foreground mt-2">{t("student.complaintsNoComments")}</Text>
+      <Text className="text-xs text-muted-foreground mt-2">
+        {t("student.complaintsNoComments")}
+      </Text>
     );
   }
 
   return (
     <View className="gap-2 mt-2">
       {rows.map((c) => (
-        <View key={c.id} className="rounded-xl bg-muted/40 border border-border p-3">
+        <View
+          key={c.id}
+          className="rounded-xl bg-muted/40 border border-border p-3"
+        >
           <View className="flex-row items-center justify-between mb-1">
-            <Text className="text-xs font-medium text-foreground">{c.authorName}</Text>
-            <Text className="text-xs text-muted-foreground">{formatDate(c.created_at)}</Text>
+            <Text className="text-xs font-medium text-foreground">
+              {c.authorName}
+            </Text>
+            <Text className="text-xs text-muted-foreground">
+              {formatDate(c.created_at)}
+            </Text>
           </View>
           <Text className="text-sm text-foreground leading-5">{c.body}</Text>
         </View>
@@ -101,6 +121,7 @@ interface Complaint {
 
 function ComplaintCard({ complaint }: { complaint: Complaint }) {
   const { t } = useTranslation();
+  const colors = useThemeColors();
   const [open, setOpen] = useState(false);
   const comments = useComplaintComments(open ? complaint.id : null);
   const commentCount = comments.data?.length ?? 0;
@@ -111,7 +132,10 @@ function ComplaintCard({ complaint }: { complaint: Complaint }) {
       <View className="px-4 pt-4 pb-3 border-b border-border">
         <View className="flex-row items-start justify-between gap-2">
           <View className="flex-1">
-            <Text className="text-sm font-semibold text-foreground" numberOfLines={2}>
+            <Text
+              className="text-sm font-semibold text-foreground"
+              numberOfLines={2}
+            >
               {complaint.title}
             </Text>
             <Text className="text-xs text-muted-foreground mt-0.5">
@@ -125,10 +149,15 @@ function ComplaintCard({ complaint }: { complaint: Complaint }) {
 
       {/* Description */}
       <View className="px-4 py-3">
-        <Text className="text-sm text-muted-foreground leading-5" numberOfLines={3}>
+        <Text
+          className="text-sm text-muted-foreground leading-5"
+          numberOfLines={3}
+        >
           {complaint.description}
         </Text>
-        <Text className="text-xs text-muted-foreground mt-1.5">{formatDate(complaint.created_at)}</Text>
+        <Text className="text-xs text-muted-foreground mt-1.5">
+          {formatDate(complaint.created_at)}
+        </Text>
       </View>
 
       {/* Comments toggle */}
@@ -174,12 +203,17 @@ interface StudentData {
   } | null;
 }
 
-function NewComplaintForm({ student, kycComplete, onSubmitted }: {
+function NewComplaintForm({
+  student,
+  kycComplete,
+  onSubmitted,
+}: {
   student: StudentData;
   kycComplete: boolean;
   onSubmitted: () => void;
 }) {
   const { t } = useTranslation();
+  const colors = useThemeColors();
   const qc = useQueryClient();
   const categories = useComplaintCategories(student.property_id);
 
@@ -191,7 +225,8 @@ function NewComplaintForm({ student, kycComplete, onSubmitted }: {
 
   const submit = useMutation({
     mutationFn: async () => {
-      if (!title.trim() || !description.trim()) throw new Error("Title and description required");
+      if (!title.trim() || !description.trim())
+        throw new Error("Title and description required");
       const { error } = await supabase.from("complaints").insert({
         tenant_id: student.tenant_id,
         property_id: student.property_id,
@@ -209,7 +244,10 @@ function NewComplaintForm({ student, kycComplete, onSubmitted }: {
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
-      setCategoryId(""); setTitle(""); setDescription(""); setPriority("MEDIUM");
+      setCategoryId("");
+      setTitle("");
+      setDescription("");
+      setPriority("MEDIUM");
       setExpanded(false);
       void qc.invalidateQueries({ queryKey: ["complaints"] });
       onSubmitted();
@@ -223,7 +261,9 @@ function NewComplaintForm({ student, kycComplete, onSubmitted }: {
         className="mx-4 mb-5 rounded-2xl border border-border bg-card px-4 py-4 flex-row items-center gap-2 active:opacity-70"
         onPress={() => setExpanded(true)}
       >
-        <Text className="flex-1 text-sm font-medium text-primary">{t("student.complaintsNew")}</Text>
+        <Text className="flex-1 text-sm font-medium text-primary">
+          {t("student.complaintsNew")}
+        </Text>
         <ChevronDown size={16} color={colors.primary} strokeWidth={1.8} />
       </Pressable>
     );
@@ -236,7 +276,9 @@ function NewComplaintForm({ student, kycComplete, onSubmitted }: {
         className="flex-row items-center justify-between px-4 pt-4 pb-3 border-b border-border active:opacity-70"
         onPress={() => setExpanded(false)}
       >
-        <Text className="text-sm font-semibold text-foreground">{t("student.complaintsNew")}</Text>
+        <Text className="text-sm font-semibold text-foreground">
+          {t("student.complaintsNew")}
+        </Text>
         <ChevronDown
           size={16}
           color={colors.primary}
@@ -248,7 +290,9 @@ function NewComplaintForm({ student, kycComplete, onSubmitted }: {
       <View className="p-4 gap-3">
         {/* Category picker */}
         <View>
-          <Text className="text-xs text-muted-foreground mb-1">{t("student.complaintsCategory")}</Text>
+          <Text className="text-xs text-muted-foreground mb-1">
+            {t("student.complaintsCategory")}
+          </Text>
           <View className="flex-row flex-wrap gap-1.5">
             {(categories.data ?? []).map((c) => (
               <Pressable
@@ -290,9 +334,11 @@ function NewComplaintForm({ student, kycComplete, onSubmitted }: {
 
         {/* Description */}
         <View>
-          <Text className="text-xs text-muted-foreground mb-1">{t("student.complaintsDesc2")} *</Text>
+          <Text className="text-xs text-muted-foreground mb-1">
+            {t("student.complaintsDesc2")} *
+          </Text>
           <TextInput
-            className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground min-h-[96px]"
+            className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground min-h-24"
             placeholder="Provide as much detail as possible"
             placeholderTextColor={colors.mutedForeground}
             value={description}
@@ -305,14 +351,18 @@ function NewComplaintForm({ student, kycComplete, onSubmitted }: {
 
         {/* Priority */}
         <View>
-          <Text className="text-xs text-muted-foreground mb-1">{t("student.complaintsPriority")}</Text>
+          <Text className="text-xs text-muted-foreground mb-1">
+            {t("student.complaintsPriority")}
+          </Text>
           <View className="flex-row gap-1.5">
             {PRIORITIES.map((p) => (
               <Pressable
                 key={p}
                 accessibilityRole="button"
                 className={`flex-1 rounded-lg border py-1.5 items-center ${
-                  priority === p ? "border-primary bg-primary/10" : "border-border bg-background"
+                  priority === p
+                    ? "border-primary bg-primary/10"
+                    : "border-border bg-background"
                 }`}
                 onPress={() => setPriority(p)}
               >
@@ -328,30 +378,42 @@ function NewComplaintForm({ student, kycComplete, onSubmitted }: {
 
         {/* Allocation context */}
         <Text className="text-xs text-muted-foreground">
-          {student.allocation ? t("student.complaintsRoomTag") : t("student.complaintsNoAlloc")}
+          {student.allocation
+            ? t("student.complaintsRoomTag")
+            : t("student.complaintsNoAlloc")}
         </Text>
 
         {/* KYC gate */}
         {!kycComplete ? (
           <View className="rounded-xl border border-destructive/20 bg-destructive/5 p-3">
             <Text className="text-xs text-destructive">
-              {t("student.kycBannerTitle")} — Complete your KYC to submit a complaint.
+              {t("student.kycBannerTitle")} — Complete your KYC to submit a
+              complaint.
             </Text>
           </View>
         ) : null}
 
         {submit.isError ? (
           <Text className="text-xs text-destructive">
-            {submit.error instanceof Error ? submit.error.message : "Failed to submit."}
+            {submit.error instanceof Error
+              ? submit.error.message
+              : "Failed to submit."}
           </Text>
         ) : null}
 
         <Pressable
           accessibilityRole="button"
           className={`rounded-xl py-3.5 items-center ${
-            kycComplete && !submit.isPending ? "bg-primary active:opacity-80" : "bg-muted"
+            kycComplete && !submit.isPending
+              ? "bg-primary active:opacity-80"
+              : "bg-muted"
           }`}
-          disabled={!kycComplete || submit.isPending || !title.trim() || !description.trim()}
+          disabled={
+            !kycComplete ||
+            submit.isPending ||
+            !title.trim() ||
+            !description.trim()
+          }
           onPress={() => submit.mutate()}
         >
           {submit.isPending ? (
@@ -359,10 +421,14 @@ function NewComplaintForm({ student, kycComplete, onSubmitted }: {
           ) : (
             <Text
               className={`text-sm font-semibold ${
-                kycComplete ? "text-primary-foreground" : "text-muted-foreground"
+                kycComplete
+                  ? "text-primary-foreground"
+                  : "text-muted-foreground"
               }`}
             >
-              {submit.isPending ? t("student.complaintsSubmitting") : t("student.complaintsSubmit")}
+              {submit.isPending
+                ? t("student.complaintsSubmitting")
+                : t("student.complaintsSubmit")}
             </Text>
           )}
         </Pressable>
@@ -377,6 +443,8 @@ function NewComplaintForm({ student, kycComplete, onSubmitted }: {
 
 export default function StudentComplaintsScreen() {
   const { t } = useTranslation();
+  const colors = useThemeColors();
+  const tabBarInset = useStudentTabBarInset();
   const student = useStudentSelf();
   const s = student.data;
   const studentId = s?.id ?? null;
@@ -395,14 +463,13 @@ export default function StudentComplaintsScreen() {
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerStyle={{ paddingVertical: 20, paddingBottom: 32 }}
+      contentContainerStyle={{ paddingBottom: tabBarInset }}
       showsVerticalScrollIndicator={false}
     >
-      {/* Page heading */}
-      <View className="px-4 mb-4">
-        <Text className="text-lg font-bold text-foreground">{t("student.complaintsTitle")}</Text>
-        <Text className="text-sm text-muted-foreground mt-0.5">{t("student.complaintsDesc")}</Text>
-      </View>
+      <StudentScreenHeader
+        title={t("student.complaintsTitle")}
+        subtitle={t("student.complaintsDesc")}
+      />
 
       {/* New complaint form */}
       {s ? (
@@ -415,7 +482,9 @@ export default function StudentComplaintsScreen() {
 
       {/* Your complaints */}
       <View className="px-4 mb-3">
-        <Text className="text-sm font-semibold text-foreground">{t("student.complaintsYours")}</Text>
+        <Text className="text-sm font-semibold text-foreground">
+          {t("student.complaintsYours")}
+        </Text>
       </View>
 
       {complaints.isLoading ? (
@@ -424,7 +493,9 @@ export default function StudentComplaintsScreen() {
         </View>
       ) : (complaints.data ?? []).length === 0 ? (
         <View className="mx-4 rounded-2xl border border-border bg-card p-8 items-center">
-          <Text className="text-sm text-muted-foreground">{t("student.complaintsEmpty")}</Text>
+          <Text className="text-sm text-muted-foreground">
+            {t("student.complaintsEmpty")}
+          </Text>
         </View>
       ) : (
         (complaints.data ?? []).map((c) => (

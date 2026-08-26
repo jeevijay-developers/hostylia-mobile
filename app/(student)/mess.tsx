@@ -15,13 +15,16 @@ import {
   useMyMessFeedback,
   useKycComplete,
 } from "@/lib/student-queries";
-import { colors } from "@/theme/colors";
+import { StudentScreenHeader } from "@/components/student/StudentScreenHeader";
+import { useStudentTabBarInset } from "@/hooks/use-student-tab-bar-inset";
+import { useThemeColors } from "@/theme/use-theme-colors";
 
 // ---------------------------------------------------------------------------
 // Star rating row
 // ---------------------------------------------------------------------------
 
 function StarRating({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const colors = useThemeColors();
   return (
     <View className="flex-row gap-1">
       {[1, 2, 3, 4, 5].map((n) => (
@@ -49,7 +52,7 @@ function StarRating({ value, onChange }: { value: number; onChange: (n: number) 
 
 interface MenuItem {
   item_name: string;
-  sort_order: number | null;
+  display_order: number | null;
 }
 
 interface MessMenu {
@@ -70,6 +73,7 @@ interface MenuCardProps {
 
 function MenuCard({ menu, submittedRating, student, kycComplete, onSubmitted }: MenuCardProps) {
   const { t } = useTranslation();
+  const colors = useThemeColors();
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
 
@@ -94,7 +98,7 @@ function MenuCard({ menu, submittedRating, student, kycComplete, onSubmitted }: 
 
   const items = (menu.mess_menu_items ?? [])
     .slice()
-    .sort((a, b) => (a.sort_order ?? 99) - (b.sort_order ?? 99));
+    .sort((a, b) => (a.display_order ?? 99) - (b.display_order ?? 99));
 
   return (
     <View className="mx-4 mb-4 rounded-2xl border border-border bg-card overflow-hidden">
@@ -125,7 +129,7 @@ function MenuCard({ menu, submittedRating, student, kycComplete, onSubmitted }: 
           <Text className="text-xs font-medium text-muted-foreground">{t("student.messRate")}</Text>
           <StarRating value={rating} onChange={setRating} />
           <TextInput
-            className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground min-h-[64px]"
+            className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground min-h-16"
             placeholder={t("student.messComment")}
             placeholderTextColor={colors.mutedForeground}
             value={comment}
@@ -175,6 +179,8 @@ function MenuCard({ menu, submittedRating, student, kycComplete, onSubmitted }: 
 
 export default function StudentMessScreen() {
   const { t } = useTranslation();
+  const colors = useThemeColors();
+  const tabBarInset = useStudentTabBarInset();
   const qc = useQueryClient();
   const student = useStudentSelf();
   const s = student.data;
@@ -198,14 +204,13 @@ export default function StudentMessScreen() {
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerStyle={{ paddingVertical: 20, paddingBottom: 32 }}
+      contentContainerStyle={{ paddingBottom: tabBarInset }}
       showsVerticalScrollIndicator={false}
     >
-      {/* Page heading */}
-      <View className="px-4 mb-4">
-        <Text className="text-lg font-bold text-foreground">{t("student.messTitle")}</Text>
-        <Text className="text-sm text-muted-foreground mt-0.5">{t("student.messDesc")}</Text>
-      </View>
+      <StudentScreenHeader
+        title={t("student.messTitle")}
+        subtitle={t("student.messDesc")}
+      />
 
       {menuList.length === 0 ? (
         <View className="mx-4 rounded-2xl border border-border bg-card p-10 items-center">
