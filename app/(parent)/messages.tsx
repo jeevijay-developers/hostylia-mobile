@@ -245,7 +245,7 @@ function ThreadView({
         />
         <TouchableOpacity
           className={`h-10 w-10 items-center justify-center rounded-full ${
-            body.trim() ? "bg-primary" : "bg-muted"
+            body.trim() ? "bg-primary" : "bg-default"
           }`}
           onPress={() => send.mutate()}
           disabled={!body.trim() || send.isPending}

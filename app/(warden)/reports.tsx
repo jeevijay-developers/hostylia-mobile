@@ -105,7 +105,7 @@ export default function WardenReportsScreen() {
               </Text>
               <View className="flex-row flex-wrap gap-2">
                 {(["PRESENT", "ABSENT", "LATE", "ON_LEAVE"] as const).map((status) => (
-                  <View key={status} className="min-w-[45%] flex-1 rounded-xl bg-muted p-3">
+                  <View key={status} className="min-w-[45%] flex-1 rounded-xl bg-default p-3">
                     <Text className="text-xs text-muted-foreground">{status.replace("_", " ")}</Text>
                     <Text className="mt-1 text-xl font-bold text-foreground">{attendance[status]}</Text>
                   </View>

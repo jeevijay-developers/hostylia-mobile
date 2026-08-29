@@ -1,6 +1,7 @@
 import { type Href, type useRouter } from "expo-router";
 
 import { destinationForRole } from "@/lib/role-redirect";
+import { studentTab } from "@/lib/routes";
 import { supabase } from "@/lib/supabase";
 import type { AppRole } from "@/lib/user-role";
 
@@ -78,7 +79,7 @@ export async function resolveAndGo(router: AppRouter): Promise<void> {
   const intended = (user.user_metadata as { intended_role?: string } | undefined)
     ?.intended_role;
   if (intended === INTENDED_STUDENT_ROLE) {
-    router.replace("/(student)/home");
+    router.replace(studentTab.home);
     return;
   }
 

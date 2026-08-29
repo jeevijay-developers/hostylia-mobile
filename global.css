@@ -3,9 +3,13 @@
 @import 'heroui-native/styles';
 
 /*
-  Hostylia semantic tokens — Uniwind light/dark variants.
-  Preserve Hostylia ops palette (teal primary). Dark mode uses navy surfaces
-  with the same primary/status semantics — not marketing gold.
+  Hostylia + HeroUI Native token bridge.
+
+  CRITICAL: HeroUI uses `--muted` / `--color-muted` as SECONDARY TEXT
+  (Typography color="muted", Label, Description, placeholders).
+  Hostylia historically used `--color-muted` as a soft BACKGROUND (shadcn).
+  Soft fills now live on `--default` / `bg-default`. Do not put a surface
+  color into `--color-muted` or dark-mode body copy disappears.
 */
 @theme {
   --radius: 0.75rem;
@@ -17,6 +21,7 @@
 @layer theme {
   :root {
     @variant light {
+      /* Hostylia brand */
       --color-background: #f6f8f8;
       --color-foreground: #0a141e;
       --color-card: #ffffff;
@@ -25,10 +30,12 @@
       --color-primary-foreground: #ffffff;
       --color-secondary: #00609c;
       --color-secondary-foreground: #ffffff;
-      --color-muted: #f0f3f3;
+      /* Secondary TEXT (readable on light surfaces) — not a fill */
+      --color-muted: #51606b;
       --color-muted-foreground: #51606b;
-      --color-accent: #dfebeb;
-      --color-accent-foreground: #0a141e;
+      /* Brand accent (HeroUI primary buttons / focus) = Hostylia primary */
+      --color-accent: #00696f;
+      --color-accent-foreground: #ffffff;
       --color-destructive: #dc2626;
       --color-destructive-foreground: #ffffff;
       --color-border: #dce4e7;
@@ -49,6 +56,49 @@
       --color-bed-occupied: #15803d;
       --color-bed-maintenance: #b45309;
       --color-bed-blocked: #dc2626;
+
+      /* Soft fill surfaces (use bg-default, not bg-muted) */
+      --color-default: #f0f3f3;
+      --color-default-foreground: #0a141e;
+      --color-surface: #ffffff;
+      --color-surface-foreground: #0a141e;
+      --color-surface-secondary: #f0f3f3;
+      --color-surface-secondary-foreground: #0a141e;
+      --color-surface-tertiary: #e8eeee;
+      --color-surface-tertiary-foreground: #0a141e;
+
+      /* HeroUI primitives */
+      --background: #f6f8f8;
+      --foreground: #0a141e;
+      --surface: #ffffff;
+      --surface-foreground: #0a141e;
+      --surface-secondary: #f0f3f3;
+      --surface-secondary-foreground: #0a141e;
+      --surface-tertiary: #e8eeee;
+      --surface-tertiary-foreground: #0a141e;
+      --overlay: #ffffff;
+      --overlay-foreground: #0a141e;
+      --muted: #51606b;
+      --default: #f0f3f3;
+      --default-foreground: #0a141e;
+      --accent: #00696f;
+      --accent-foreground: #ffffff;
+      --field-background: #ffffff;
+      --field-foreground: #0a141e;
+      --field-placeholder: #51606b;
+      --field-border: #dce4e7;
+      --success: #15803d;
+      --success-foreground: #ffffff;
+      --warning: #b45309;
+      --warning-foreground: #ffffff;
+      --danger: #dc2626;
+      --danger-foreground: #ffffff;
+      --segment: #ffffff;
+      --segment-foreground: #0a141e;
+      --border: #dce4e7;
+      --separator: #dce4e7;
+      --focus: #00696f;
+      --link: #00696f;
     }
 
     @variant dark {
@@ -60,10 +110,12 @@
       --color-primary-foreground: #070b18;
       --color-secondary: #0e6ba8;
       --color-secondary-foreground: #ffffff;
-      --color-muted: #0f1730;
+      /* Secondary TEXT (readable on navy cards) — never a dark fill */
+      --color-muted: #b8c0cc;
       --color-muted-foreground: #b8c0cc;
-      --color-accent: #17223f;
-      --color-accent-foreground: #e9eef7;
+      /* Brand accent (HeroUI primary) = Hostylia gold */
+      --color-accent: #d9a441;
+      --color-accent-foreground: #070b18;
       --color-destructive: #f87171;
       --color-destructive-foreground: #070b18;
       --color-border: #263247;
@@ -84,6 +136,49 @@
       --color-bed-occupied: #34d399;
       --color-bed-maintenance: #fbbf24;
       --color-bed-blocked: #f87171;
+
+      /* Soft fill surfaces (use bg-default, not bg-muted) */
+      --color-default: #0f1730;
+      --color-default-foreground: #e9eef7;
+      --color-surface: #111b3d;
+      --color-surface-foreground: #e9eef7;
+      --color-surface-secondary: #0f1730;
+      --color-surface-secondary-foreground: #e9eef7;
+      --color-surface-tertiary: #17223f;
+      --color-surface-tertiary-foreground: #e9eef7;
+
+      /* HeroUI primitives */
+      --background: #070b18;
+      --foreground: #e9eef7;
+      --surface: #111b3d;
+      --surface-foreground: #e9eef7;
+      --surface-secondary: #0f1730;
+      --surface-secondary-foreground: #e9eef7;
+      --surface-tertiary: #17223f;
+      --surface-tertiary-foreground: #e9eef7;
+      --overlay: #111b3d;
+      --overlay-foreground: #e9eef7;
+      --muted: #b8c0cc;
+      --default: #0f1730;
+      --default-foreground: #e9eef7;
+      --accent: #d9a441;
+      --accent-foreground: #070b18;
+      --field-background: #0f1730;
+      --field-foreground: #e9eef7;
+      --field-placeholder: #b8c0cc;
+      --field-border: #263247;
+      --success: #34d399;
+      --success-foreground: #070b18;
+      --warning: #fbbf24;
+      --warning-foreground: #070b18;
+      --danger: #f87171;
+      --danger-foreground: #070b18;
+      --segment: #17223f;
+      --segment-foreground: #e9eef7;
+      --border: #263247;
+      --separator: #263247;
+      --focus: #d9a441;
+      --link: #d9a441;
     }
   }
 }

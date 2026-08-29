@@ -253,7 +253,7 @@ export function useStudentInvoices(studentId: string | null | undefined) {
       const { data, error } = await supabase
         .from("invoices")
         .select(
-          "id, invoice_number, issue_date, due_date, status, total_paise, balance_paise",
+          "id, invoice_number, issue_date, due_date, status, total_paise, paid_paise, balance_paise, currency",
         )
         .eq("student_id", studentId!)
         .is("deleted_at", null)
@@ -279,21 +279,47 @@ export function useMyMessFeedback(studentId: string | null | undefined) {
   });
 }
 
-/** Notices for a property, ordered by pinned + created_at. */
-export function usePropertyNotices(propertyId: string | null | undefined) {
+/** Notices for a property, newest first. Home uses a small limit; list uses more. */
+export function usePropertyNotices(
+  propertyId: string | null | undefined,
+  options?: { limit?: number },
+) {
+  const limit = options?.limit ?? 5;
   return useQuery({
-    queryKey: ["property-notices", propertyId],
+    queryKey: ["property-notices", propertyId, limit],
     enabled: !!propertyId,
     queryFn: async () => {
-      const { data } = await supabase
+      let q = supabase
         .from("notices")
         .select("id, title, body, created_at")
         .eq("property_id", propertyId!)
         .eq("status", "PUBLISHED")
         .is("deleted_at", null)
-        .order("created_at", { ascending: false })
-        .limit(5);
+        .order("created_at", { ascending: false });
+      if (limit > 0) {
+        q = q.limit(limit);
+      }
+      const { data } = await q;
       return data ?? [];
+    },
+  });
+}
+
+/** Single published notice by id (detail screen). */
+export function usePropertyNotice(noticeId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["property-notice", noticeId],
+    enabled: !!noticeId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("notices")
+        .select("id, title, body, created_at")
+        .eq("id", noticeId!)
+        .eq("status", "PUBLISHED")
+        .is("deleted_at", null)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return data;
     },
   });
 }

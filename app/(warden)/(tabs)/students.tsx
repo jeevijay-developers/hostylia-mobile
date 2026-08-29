@@ -113,7 +113,7 @@ export default function WardenStudentsScreen() {
       </View>
 
       {!studentsQ.isLoading && (
-        <View className="flex-row items-center gap-1.5 px-4 py-2 bg-muted border-b border-border">
+        <View className="flex-row items-center gap-1.5 px-4 py-2 bg-default border-b border-border">
           <Users size={12} color={colors.mutedForeground} strokeWidth={1.8} />
           <Text className="text-xs text-muted-foreground">
             {t("warden.studentsScreen.count", { count: filtered.length })}

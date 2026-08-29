@@ -40,6 +40,28 @@ Update this file after meaningful work. It is the running status of the Expo app
 
 ## Session log
 
+### 2026-08-27 — Complaints toast + fees pay/receipt
+
+- Collapsed “New Complaint” row now uses Pressable + Typography (ghost Button labels were blank in dark mode).
+- Success toast via HeroUI `useToast` after complaint submit.
+- Fees: Razorpay WebView checkout (`createStudentRazorpayOrder` → Edge `razorpay-create-order`), paid invoices get Download receipt (signed storage URL or shared text fallback). Env: `EXPO_PUBLIC_RAZORPAY_KEY_ID` (public test key only).
+
+---
+
+### 2026-08-27 — Dark-mode text contrast (HeroUI muted clash)
+
+HeroUI `Typography color="muted"` / Label / Description read `--color-muted` as **text**. Hostylia had stored a dark surface fill there (`#0f1730`), so secondary copy vanished on navy cards. Fixed: `--color-muted` is now readable secondary text (`#b8c0cc` dark / `#51606b` light); soft fills use `--default` / `bg-default` (migrated former `bg-muted`).
+
+---
+
+### 2026-08-27 — HeroUI accent + student screens + tab bar
+
+- Mapped HeroUI `--accent` to Hostylia brand primary (teal light / gold dark) in `global.css` so edit-profile Buttons are no longer default blue.
+- Migrated student profile, home, fees, gate-pass, mess, complaints (+ shared header) to HeroUI Native (`Card`, `Button`, `Chip`, `TextField`, `Alert`, `Typography`, `Spinner`).
+- Removed the focused-tab highlight dot from `StudentTabBar`.
+
+---
+
 ### 2026-08-26 — Student profile-edit: keyboard, calendar DOB, year select
 
 Rewrote `app/(student)/profile-edit.tsx` on HeroUI Native (`TextField`, `Select`, `RadioGroup`, `Dialog`, `Button`, `Card`). HeroUI Native has no Calendar — `DateCalendar` is the web Calendar anatomy (header, prev/next, day grid) built from `Button` + `Typography`. DOB is a dialog calendar (YYYY-MM-DD, age 10–80). Academic year is a dialog `Select` of `YYYY-YY` values so it is never a text field under the keyboard. Focused text fields scroll above the keyboard (`KeyboardAvoidingView` + `useKeyboardFieldScroll` + extra scroll padding).

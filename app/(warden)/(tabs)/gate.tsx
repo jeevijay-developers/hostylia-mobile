@@ -487,7 +487,7 @@ function QrCameraScanner({
       </Modal>
 
       {/* Manual fallback */}
-      <View className="rounded-2xl border border-border bg-muted/40 p-4 gap-3">
+      <View className="rounded-2xl border border-border bg-default/40 p-4 gap-3">
         <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Or enter manually
         </Text>

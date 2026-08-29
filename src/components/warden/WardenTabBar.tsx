@@ -48,11 +48,6 @@ export function WardenTabBar({ state, descriptors, navigation }: BottomTabBarPro
       style={{
         overflow: "visible",
         paddingBottom: Math.max(insets.bottom, 8),
-        shadowColor: colors.foreground,
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        shadowOffset: { width: 0, height: -4 },
-        elevation: 8,
       }}
     >
       <View
@@ -105,11 +100,6 @@ export function WardenTabBar({ state, descriptors, navigation }: BottomTabBarPro
                     backgroundColor: colors.primary,
                     borderWidth: 6,
                     borderColor: colors.card,
-                    shadowColor: colors.primary,
-                    shadowOpacity: focused ? 0.4 : 0.3,
-                    shadowRadius: focused ? 10 : 8,
-                    shadowOffset: { width: 0, height: 4 },
-                    elevation: 6,
                   }}
                   hitSlop={8}
                 >

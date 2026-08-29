@@ -264,7 +264,7 @@ export default function ParentPaymentsScreen() {
             ))}
           </View>
 
-          <View className="mx-4 mt-4 rounded-xl border border-border bg-muted/40 px-4 py-3">
+          <View className="mx-4 mt-4 rounded-xl border border-border bg-default/40 px-4 py-3">
             <Text className="text-xs text-center text-muted-foreground">
               {t("parent.payments.payNote")}
             </Text>

@@ -219,7 +219,7 @@ function ComplaintDetailModal({
 
           {/* Meta */}
           <View className="flex-row gap-2 mb-4 flex-wrap">
-            <View className="rounded-full bg-muted px-2.5 py-1">
+            <View className="rounded-full bg-default px-2.5 py-1">
               <Text className="text-xs text-muted-foreground">
                 {complaint.complaint_categories?.name ?? t("warden.complaintsScreen.uncategorised")}
               </Text>
@@ -364,7 +364,7 @@ function ComplaintDetailModal({
 
 function CommentRow({ comment }: { comment: ComplaintCommentWithAuthor }) {
   return (
-    <View className="mb-3 rounded-xl bg-muted p-3">
+    <View className="mb-3 rounded-xl bg-default p-3">
       <View className="flex-row items-center justify-between mb-1">
         <Text className="text-xs font-semibold text-foreground">
           {comment.profiles?.full_name ?? "Staff"}
@@ -531,7 +531,7 @@ export default function WardenComplaintsScreen() {
 
       {/* Count */}
       {!complaintsQ.isLoading && (
-        <View className="flex-row items-center gap-1.5 px-4 py-2 bg-muted border-b border-border">
+        <View className="flex-row items-center gap-1.5 px-4 py-2 bg-default border-b border-border">
           <MessageSquareWarning size={12} color={colors.mutedForeground} strokeWidth={1.8} />
           <Text className="text-xs text-muted-foreground">
             {t("warden.complaintsScreen.count", { count: list.length })}

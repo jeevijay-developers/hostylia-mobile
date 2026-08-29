@@ -1,4 +1,5 @@
 import type { ImagePickerAsset } from "expo-image-picker";
+import { decode } from "base64-arraybuffer";
 
 import type { StudentSelf } from "@/lib/student-queries";
 import { supabase } from "@/lib/supabase";
@@ -41,6 +42,18 @@ export function avatarPublicUrl(path: string | null | undefined): string | null 
   return supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
 }
 
+async function imageAssetToArrayBuffer(asset: ImagePickerAsset): Promise<ArrayBuffer> {
+  if (asset.base64) {
+    return decode(asset.base64);
+  }
+
+  const response = await fetch(asset.uri);
+  if (!response.ok) {
+    throw new Error("Could not read the selected photo.");
+  }
+  return response.arrayBuffer();
+}
+
 export async function uploadStudentAvatar(params: {
   userId: string;
   studentId: string;
@@ -50,28 +63,34 @@ export async function uploadStudentAvatar(params: {
   const ext = mime.includes("png") ? "png" : mime.includes("webp") ? "webp" : "jpg";
   const path = `${params.userId}/${Date.now()}.${ext}`;
 
-  const response = await fetch(params.asset.uri);
-  if (!response.ok) throw new Error("Could not read the selected photo.");
-  const body = await response.arrayBuffer();
+  const body = await imageAssetToArrayBuffer(params.asset);
+  if (body.byteLength === 0) {
+    throw new Error("The selected photo is empty. Try another image.");
+  }
 
   const { error: uploadError } = await supabase.storage.from("avatars").upload(path, body, {
     contentType: mime,
     upsert: true,
+    cacheControl: "3600",
   });
-  if (uploadError) throw new Error(uploadError.message);
-
-  const { error: studentError } = await supabase
-    .from("students")
-    .update({ photo_path: path })
-    .eq("id", params.studentId);
-  if (studentError) throw new Error(studentError.message);
+  if (uploadError) {
+    throw new Error(uploadError.message);
+  }
 
   const { error: profileError } = await supabase
     .from("profiles")
     .update({ avatar_path: path })
     .eq("id", params.userId);
   if (profileError) {
-    console.warn("[student avatar] profile sync:", profileError.message);
+    throw new Error(profileError.message);
+  }
+
+  const { error: studentError } = await supabase
+    .from("students")
+    .update({ photo_path: path })
+    .eq("id", params.studentId);
+  if (studentError) {
+    console.warn("[student avatar] students.photo_path sync:", studentError.message);
   }
 
   return path;

@@ -2,7 +2,6 @@
  * Student profile edit — HeroUI Native fields, calendar DOB, academic-year select.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
 import {
   Button,
   Card,
@@ -30,8 +29,10 @@ import {
 } from "react-native";
 
 import { DateCalendar } from "@/components/student/DateCalendar";
+import { BlurredDialogOverlay } from "@/components/ui/BlurredOverlays";
 import { useKeyboardFieldScroll } from "@/hooks/use-keyboard-field-scroll";
 import { useStudentTabBarInset } from "@/hooks/use-student-tab-bar-inset";
+import { goBackOrReplace } from "@/lib/navigation";
 import { phoneLooksValid, toE164Phone } from "@/lib/phone";
 import {
   isAcademicYear,
@@ -72,7 +73,6 @@ function emailLooksValid(value: string): boolean {
 
 export default function StudentProfileEditScreen() {
   const { t, i18n } = useTranslation();
-  const router = useRouter();
   const colors = useThemeColors();
   const queryClient = useQueryClient();
   const tabBarInset = useStudentTabBarInset();
@@ -212,7 +212,7 @@ export default function StudentProfileEditScreen() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["student-self"] });
-      router.back();
+      goBackOrReplace("/(student)/profile");
     },
     onError: (error) => {
       // Field errors already render inline; keep a fallback for network failures.
@@ -244,7 +244,7 @@ export default function StudentProfileEditScreen() {
           isIconOnly
           variant="ghost"
           size="md"
-          onPress={() => router.back()}
+          onPress={() => goBackOrReplace("/(student)/profile")}
           accessibilityLabel={t("common.back")}
         >
           <ChevronLeft size={24} color={colors.foreground} strokeWidth={2} />
@@ -358,7 +358,7 @@ export default function StudentProfileEditScreen() {
                       </Button>
                     </Dialog.Trigger>
                     <Dialog.Portal>
-                      <Dialog.Overlay />
+                      <BlurredDialogOverlay />
                       <Dialog.Content className="w-[92%] max-w-90 gap-4">
                         <Dialog.Close />
                         <Dialog.Title>{t("student.profileDob")}</Dialog.Title>
@@ -432,7 +432,7 @@ export default function StudentProfileEditScreen() {
                       <Select.TriggerIndicator />
                     </Select.Trigger>
                     <Select.Portal>
-                      <Select.Overlay />
+                      <Select.Overlay className="bg-backdrop/50" />
                       <Select.Content presentation="dialog">
                         <Select.Close />
                         <Select.ListLabel>

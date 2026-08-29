@@ -1,4 +1,5 @@
-import { Text, View } from "react-native";
+import { Typography } from "heroui-native";
+import { View } from "react-native";
 
 import { StudentProfileButton } from "@/components/student/StudentProfileButton";
 import { fontDisplay } from "@/theme/fonts";
@@ -9,18 +10,20 @@ interface StudentScreenHeaderProps {
 }
 
 /** Shared Fees / Gate Pass / Mess / Complaints page chrome. */
-export function StudentScreenHeader({ title, subtitle }: StudentScreenHeaderProps) {
+export function StudentScreenHeader({
+  title,
+  subtitle,
+}: StudentScreenHeaderProps) {
   return (
     <View className="mb-4 flex-row items-start justify-between gap-3 px-4 pt-2">
       <View className="min-w-0 flex-1">
-        <Text
-          className="text-2xl font-bold text-foreground"
-          style={{ fontFamily: fontDisplay }}
-        >
+        <Typography type="h2" style={{ fontFamily: fontDisplay }}>
           {title}
-        </Text>
+        </Typography>
         {subtitle ? (
-          <Text className="mt-0.5 text-sm text-muted-foreground">{subtitle}</Text>
+          <Typography type="body-sm" color="muted" className="mt-0.5">
+            {subtitle}
+          </Typography>
         ) : null}
       </View>
       <StudentProfileButton />

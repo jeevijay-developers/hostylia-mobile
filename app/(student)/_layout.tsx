@@ -1,7 +1,6 @@
 /**
- * Student tab layout — mirrors the web's student.tsx agreement gate.
- * Headerless shell: floating rounded tab bar with raised Gate Pass center action.
- * Profile lives inline beside each screen's heading/greeting.
+ * Student shell — agreement gate, then Stack over tabs so profile / notices /
+ * detail screens push above tabs and back returns to the prior screen.
  */
 import { useState } from "react";
 import {
@@ -11,14 +10,13 @@ import {
   Text,
   View,
 } from "react-native";
-import { Tabs } from "expo-router";
+import { Stack } from "expo-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ShieldCheck } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
 import { BrandLockup } from "@/components/BrandLockup";
-import { StudentTabBar } from "@/components/student/StudentTabBar";
 import { supabase } from "@/lib/supabase";
 import { useResolvedRole } from "@/lib/user-role";
 import { fnv1a } from "@/lib/sha256";
@@ -147,7 +145,7 @@ function AgreementGate({
         className={`items-center rounded-xl py-4 ${
           checked && !accept.isPending
             ? "bg-primary active:opacity-80"
-            : "bg-muted"
+            : "bg-default"
         }`}
         disabled={!checked || accept.isPending}
         onPress={() => accept.mutate()}
@@ -248,18 +246,22 @@ export default function StudentLayout() {
 
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
-      <Tabs
-        tabBar={(props) => <StudentTabBar {...props} />}
-        screenOptions={{ headerShown: false }}
-      >
-        <Tabs.Screen name="home" options={{ title: t("student.home") }} />
-        <Tabs.Screen name="fees" options={{ title: t("student.fees") }} />
-        <Tabs.Screen name="gate-pass" options={{ title: t("student.gatePass") }} />
-        <Tabs.Screen name="mess" options={{ title: t("student.mess") }} />
-        <Tabs.Screen name="complaints" options={{ title: t("student.complaints") }} />
-        <Tabs.Screen name="profile" options={{ href: null, title: t("student.profile") }} />
-        <Tabs.Screen name="profile-edit" options={{ href: null, title: t("student.profileEdit") }} />
-      </Tabs>
+      <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="profile" options={{ title: t("student.profile") }} />
+        <Stack.Screen
+          name="profile-edit"
+          options={{ title: t("student.profileEdit") }}
+        />
+        <Stack.Screen
+          name="notices"
+          options={{ title: t("student.noticesScreenTitle") }}
+        />
+        <Stack.Screen
+          name="notice-detail"
+          options={{ title: t("student.noticeDetailTitle") }}
+        />
+      </Stack>
     </View>
   );
 }

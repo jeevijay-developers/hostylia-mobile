@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { WardenBackHeader } from "@/components/warden/WardenBackHeader";
+import { goBackOrReplace } from "@/lib/navigation";
 import { supabase } from "@/lib/supabase";
 import { useThemeColors } from "@/theme/use-theme-colors";
 
@@ -37,7 +37,6 @@ function PasswordField({
 
 export default function WardenChangePasswordScreen() {
   const { t } = useTranslation();
-  const router = useRouter();
   const colors = useThemeColors();
   const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
@@ -61,7 +60,7 @@ export default function WardenChangePasswordScreen() {
     },
     onSuccess: () => {
       Alert.alert(t("warden.password.updated"), t("warden.password.updatedMessage"), [
-        { text: t("common.save"), onPress: () => router.back() },
+        { text: t("common.save"), onPress: () => goBackOrReplace("/(warden)/profile") },
       ]);
     },
     onError: (error) => Alert.alert(t("common.error"), error instanceof Error ? error.message : t("common.errorGeneric")),

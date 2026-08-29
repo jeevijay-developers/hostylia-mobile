@@ -10,10 +10,11 @@ export const lightColors = {
   cardForeground: "#0A141E",
   primary: "#00696F",
   primaryForeground: "#FFFFFF",
-  muted: "#F0F3F3",
+  muted: "#F0F3F3", // soft surface fill (JS style=); CSS text muted is mutedForeground
   mutedForeground: "#51606B",
-  accent: "#DFEBEB",
-  accentForeground: "#0A141E",
+  /* Matches HeroUI `--accent` / Hostylia brand primary (teal). */
+  accent: "#00696F",
+  accentForeground: "#FFFFFF",
   border: "#DCE4E7",
   destructive: "#DC2626",
   success: "#15803D",
@@ -34,10 +35,11 @@ export const darkColors = {
   cardForeground: "#E9EEF7",
   primary: "#D9A441",
   primaryForeground: "#070B18",
-  muted: "#0F1730",
+  muted: "#0F1730", // soft surface fill (JS style=); CSS text muted is mutedForeground
   mutedForeground: "#B8C0CC",
-  accent: "#17223F",
-  accentForeground: "#E9EEF7",
+  /* Matches HeroUI `--accent` / Hostylia brand primary (gold). */
+  accent: "#D9A441",
+  accentForeground: "#070B18",
   border: "#263247",
   destructive: "#F87171",
   success: "#34D399",

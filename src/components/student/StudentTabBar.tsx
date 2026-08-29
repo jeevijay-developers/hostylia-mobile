@@ -59,13 +59,6 @@ export function StudentTabBar({ state, descriptors, navigation }: BottomTabBarPr
       <View
         accessibilityRole="tablist"
         className="overflow-visible rounded-3xl border border-border bg-card"
-        style={{
-          shadowColor: colors.foreground,
-          shadowOpacity: 0.12,
-          shadowRadius: 16,
-          shadowOffset: { width: 0, height: 6 },
-          elevation: 10,
-        }}
       >
         <View
           className="relative flex-row items-stretch"
@@ -117,11 +110,6 @@ export function StudentTabBar({ state, descriptors, navigation }: BottomTabBarPr
                       backgroundColor: colors.primary,
                       borderWidth: 5,
                       borderColor: colors.card,
-                      shadowColor: colors.primary,
-                      shadowOpacity: focused ? 0.4 : 0.28,
-                      shadowRadius: focused ? 10 : 8,
-                      shadowOffset: { width: 0, height: 4 },
-                      elevation: 6,
                     }}
                     hitSlop={8}
                   >
@@ -157,15 +145,7 @@ export function StudentTabBar({ state, descriptors, navigation }: BottomTabBarPr
                 className="items-center justify-center gap-1 px-0.5"
                 style={{ flex: TAB_FLEX, minHeight: 44 }}
               >
-                <View className="relative">
-                  <meta.Icon size={ICON_SIZE} color={tint} strokeWidth={focused ? 2.2 : 1.8} />
-                  {focused ? (
-                    <View
-                      className="absolute -top-1 left-1/2 h-1 w-1 rounded-full"
-                      style={{ backgroundColor: colors.primary, marginLeft: -2 }}
-                    />
-                  ) : null}
-                </View>
+                <meta.Icon size={ICON_SIZE} color={tint} strokeWidth={focused ? 2.2 : 1.8} />
                 <Text
                   className={`w-full text-center text-[10px] font-medium ${
                     focused ? "text-primary" : "text-muted-foreground"

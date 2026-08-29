@@ -34,7 +34,7 @@ function MetaRow({
 }) {
   return (
     <View className="flex-row items-center gap-3">
-      <View className="h-8 w-8 items-center justify-center rounded-lg bg-muted">
+      <View className="h-8 w-8 items-center justify-center rounded-lg bg-default">
         {icon}
       </View>
       <View className="flex-1">
@@ -49,7 +49,7 @@ function StatusBadge({ status }: { status: string }) {
   const isActive = status === "ACTIVE";
   return (
     <View
-      className={`rounded-full px-2.5 py-0.5 ${isActive ? "bg-success/10" : "bg-muted"}`}
+      className={`rounded-full px-2.5 py-0.5 ${isActive ? "bg-success/10" : "bg-default"}`}
     >
       <Text
         className={`text-xs font-medium ${isActive ? "text-success" : "text-muted-foreground"}`}
@@ -80,7 +80,7 @@ function FeesSummary({ studentId, canPayFees }: { studentId: string; canPayFees:
   if (!canPayFees) return null;
   if (q.isLoading) {
     return (
-      <View className="mt-3 rounded-xl border border-border bg-muted/30 p-3">
+      <View className="mt-3 rounded-xl border border-border bg-default/30 p-3">
         <ActivityIndicator size="small" color={colors.primary} />
       </View>
     );

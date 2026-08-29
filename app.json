@@ -45,7 +45,8 @@
           "cameraPermission": "Allow Hostylia to take a profile photo.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true

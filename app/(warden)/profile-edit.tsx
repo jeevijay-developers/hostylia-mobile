@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { WardenBackHeader } from "@/components/warden/WardenBackHeader";
+import { goBackOrReplace } from "@/lib/navigation";
 import { supabase } from "@/lib/supabase";
 import { useResolvedRole } from "@/lib/user-role";
 import { useThemeColors } from "@/theme/use-theme-colors";
@@ -83,7 +83,6 @@ function Chips({ values, value, onChange }: { values: string[]; value: string; o
 
 export default function WardenProfileEditScreen() {
   const { t } = useTranslation();
-  const router = useRouter();
   const colors = useThemeColors();
   const queryClient = useQueryClient();
   const roleQ = useResolvedRole();
@@ -146,7 +145,7 @@ export default function WardenProfileEditScreen() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["warden-profile", userId] });
-      router.back();
+      goBackOrReplace("/(warden)/profile");
     },
     onError: (error) => Alert.alert(t("common.error"), error instanceof Error ? error.message : t("common.errorGeneric")),
   });

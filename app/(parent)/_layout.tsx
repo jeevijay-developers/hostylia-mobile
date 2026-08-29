@@ -112,7 +112,7 @@ export default function ParentLayout() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t("parent.nav.messages")}
-                className="h-8 w-8 items-center justify-center rounded-full bg-muted"
+                className="h-8 w-8 items-center justify-center rounded-full bg-default"
                 onPress={() => router.push("/(parent)/messages")}
               >
                 <MessageSquare size={18} color={colors.mutedForeground} strokeWidth={1.8} />
@@ -120,7 +120,7 @@ export default function ParentLayout() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t("common.signOut")}
-                className="h-8 w-8 items-center justify-center rounded-full bg-muted"
+                className="h-8 w-8 items-center justify-center rounded-full bg-default"
                 onPress={handleSignOut}
               >
                 <LogOut size={18} color={colors.mutedForeground} strokeWidth={1.8} />

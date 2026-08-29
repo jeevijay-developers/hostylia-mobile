@@ -117,7 +117,7 @@ function MonthSummary({
         {stats.map((st) => (
           <View
             key={st.label}
-            className="flex-1 min-w-[80px] rounded-xl border border-border bg-muted/30 p-2.5"
+            className="flex-1 min-w-[80px] rounded-xl border border-border bg-default/30 p-2.5"
           >
             <Text className="text-xs text-muted-foreground">{st.label}</Text>
             <Text
@@ -216,7 +216,7 @@ function AttendanceRow({ record }: { record: AttendanceRecord }) {
         </View>
       </TouchableOpacity>
       {hasReason && open && (
-        <View className="mx-4 mb-3 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2">
+        <View className="mx-4 mb-3 rounded-lg border border-dashed border-border bg-default/30 px-3 py-2">
           <Text className="text-xs text-muted-foreground">
             {record.notes?.trim() || t("parent.attendance.noReason")}
           </Text>

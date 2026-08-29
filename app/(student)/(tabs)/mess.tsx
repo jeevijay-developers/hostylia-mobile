@@ -1,27 +1,35 @@
 /**
  * Student Mess — today's PUBLISHED menus + star-rating feedback.
- * Feedback is gated behind KYC (same as web).
+ * HeroUI Card / Button / TextField / Chip / Alert / Spinner.
  */
-import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
+import {
+  Alert,
+  Button,
+  Card,
+  Chip,
+  Input,
+  Label,
+  Spinner,
+  TextField,
+  Typography,
+} from "heroui-native";
 import { Star } from "lucide-react-native";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, View } from "react-native";
 
-import { supabase } from "@/lib/supabase";
+import { StudentScreenHeader } from "@/components/student/StudentScreenHeader";
+import { StudentListScreenSkeleton } from "@/components/student/StudentSkeletons";
+import { useStudentTabBarInset } from "@/hooks/use-student-tab-bar-inset";
 import {
   useStudentSelf,
   useMessMenusToday,
   useMyMessFeedback,
   useKycComplete,
 } from "@/lib/student-queries";
-import { StudentScreenHeader } from "@/components/student/StudentScreenHeader";
-import { useStudentTabBarInset } from "@/hooks/use-student-tab-bar-inset";
+import { supabase } from "@/lib/supabase";
 import { useThemeColors } from "@/theme/use-theme-colors";
-
-// ---------------------------------------------------------------------------
-// Star rating row
-// ---------------------------------------------------------------------------
 
 function StarRating({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   const colors = useThemeColors();
@@ -36,8 +44,8 @@ function StarRating({ value, onChange }: { value: number; onChange: (n: number) 
         >
           <Star
             size={24}
-            color={n <= value ? "#f59e0b" : colors.border}
-            fill={n <= value ? "#f59e0b" : "transparent"}
+            color={n <= value ? colors.warning : colors.border}
+            fill={n <= value ? colors.warning : "transparent"}
             strokeWidth={1.8}
           />
         </Pressable>
@@ -45,10 +53,6 @@ function StarRating({ value, onChange }: { value: number; onChange: (n: number) 
     </View>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Menu card with optional feedback form
-// ---------------------------------------------------------------------------
 
 interface MenuItem {
   item_name: string;
@@ -73,7 +77,6 @@ interface MenuCardProps {
 
 function MenuCard({ menu, submittedRating, student, kycComplete, onSubmitted }: MenuCardProps) {
   const { t } = useTranslation();
-  const colors = useThemeColors();
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
 
@@ -101,85 +104,78 @@ function MenuCard({ menu, submittedRating, student, kycComplete, onSubmitted }: 
     .sort((a, b) => (a.display_order ?? 99) - (b.display_order ?? 99));
 
   return (
-    <View className="mx-4 mb-4 rounded-2xl border border-border bg-card overflow-hidden">
-      {/* Meal header */}
-      <View className="flex-row items-center justify-between px-4 pt-4 pb-3 border-b border-border">
+    <Card className="mx-4 mb-4 overflow-hidden">
+      <Card.Header className="flex-row items-center justify-between border-b border-border px-4 pb-3 pt-4">
         <View className="flex-1">
-          <Text className="text-sm font-semibold text-foreground">
-            {menu.meal}{menu.title ? ` — ${menu.title}` : ""}
-          </Text>
+          <Typography type="body-sm" weight="semibold">
+            {menu.meal}
+            {menu.title ? ` — ${menu.title}` : ""}
+          </Typography>
           {items.length > 0 ? (
-            <Text className="text-xs text-muted-foreground mt-1" numberOfLines={2}>
+            <Typography type="body-xs" color="muted" className="mt-1" numberOfLines={2}>
               {items.map((i) => i.item_name).join(", ")}
-            </Text>
+            </Typography>
           ) : null}
         </View>
         {submittedRating !== undefined ? (
-          <View className="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5">
-            <Text className="text-xs font-medium text-amber-700">
-              {t("student.messRated", { rating: submittedRating })}
-            </Text>
-          </View>
+          <Chip size="sm" variant="soft" color="warning">
+            <Chip.Label>{t("student.messRated", { rating: submittedRating })}</Chip.Label>
+          </Chip>
         ) : null}
-      </View>
+      </Card.Header>
 
-      {/* Feedback form — shown only when not yet rated */}
       {submittedRating === undefined ? (
-        <View className="p-4 gap-3">
-          <Text className="text-xs font-medium text-muted-foreground">{t("student.messRate")}</Text>
+        <Card.Body className="gap-3 p-4">
+          <Typography type="body-xs" weight="medium" color="muted">
+            {t("student.messRate")}
+          </Typography>
           <StarRating value={rating} onChange={setRating} />
-          <TextInput
-            className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground min-h-16"
-            placeholder={t("student.messComment")}
-            placeholderTextColor={colors.mutedForeground}
-            value={comment}
-            onChangeText={setComment}
-            multiline
-            maxLength={500}
-            textAlignVertical="top"
-          />
+          <TextField>
+            <Label>{t("student.messComment")}</Label>
+            <Input
+              value={comment}
+              onChangeText={setComment}
+              multiline
+              maxLength={500}
+              textAlignVertical="top"
+              className="min-h-16"
+            />
+          </TextField>
 
           {!kycComplete ? (
-            <View className="rounded-xl border border-destructive/20 bg-destructive/5 p-3">
-              <Text className="text-xs text-destructive">{t("student.kycBannerTitle")} — {t("student.kycBannerDesc")}</Text>
-            </View>
+            <Alert status="danger">
+              <Alert.Indicator />
+              <Alert.Content>
+                <Alert.Description>
+                  {t("student.kycBannerTitle")} — {t("student.kycBannerDesc")}
+                </Alert.Description>
+              </Alert.Content>
+            </Alert>
           ) : null}
 
           {submit.isError ? (
-            <Text className="text-xs text-destructive">
+            <Typography type="body-xs" className="text-danger">
               {submit.error instanceof Error ? submit.error.message : "Failed to submit."}
-            </Text>
+            </Typography>
           ) : null}
 
-          <Pressable
-            accessibilityRole="button"
-            className={`rounded-xl py-3 items-center ${
-              kycComplete && !submit.isPending ? "bg-primary active:opacity-80" : "bg-muted"
-            }`}
-            disabled={!kycComplete || submit.isPending}
+          <Button
             onPress={() => submit.mutate()}
+            isDisabled={!kycComplete || submit.isPending}
           >
-            {submit.isPending ? (
-              <ActivityIndicator size="small" color={colors.primaryForeground} />
-            ) : (
-              <Text className={`text-sm font-semibold ${kycComplete ? "text-primary-foreground" : "text-muted-foreground"}`}>
-                {submit.isPending ? t("student.messSubmitting") : t("student.messSubmitFeedback")}
-              </Text>
-            )}
-          </Pressable>
-        </View>
+            {submit.isPending ? <Spinner size="sm" /> : null}
+            <Button.Label>
+              {submit.isPending ? t("student.messSubmitting") : t("student.messSubmitFeedback")}
+            </Button.Label>
+          </Button>
+        </Card.Body>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
-// ---------------------------------------------------------------------------
-// Screen
-// ---------------------------------------------------------------------------
-
 export default function StudentMessScreen() {
   const { t } = useTranslation();
-  const colors = useThemeColors();
   const tabBarInset = useStudentTabBarInset();
   const qc = useQueryClient();
   const student = useStudentSelf();
@@ -192,11 +188,7 @@ export default function StudentMessScreen() {
   const { complete: kycComplete } = useKycComplete(studentId);
 
   if (student.isLoading || menus.isLoading) {
-    return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator color={colors.primary} size="large" />
-      </View>
-    );
+    return <StudentListScreenSkeleton rows={2} tall />;
   }
 
   const menuList = menus.data ?? [];
@@ -213,9 +205,13 @@ export default function StudentMessScreen() {
       />
 
       {menuList.length === 0 ? (
-        <View className="mx-4 rounded-2xl border border-border bg-card p-10 items-center">
-          <Text className="text-sm text-muted-foreground text-center">{t("student.messEmpty")}</Text>
-        </View>
+        <Card className="mx-4">
+          <Card.Body className="items-center p-10">
+            <Typography type="body-sm" color="muted" className="text-center">
+              {t("student.messEmpty")}
+            </Typography>
+          </Card.Body>
+        </Card>
       ) : (
         menuList.map((m) => (
           <MenuCard

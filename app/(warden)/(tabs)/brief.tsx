@@ -24,6 +24,7 @@ import { useWardenTabBarInset } from "@/hooks/use-warden-tab-bar-inset";
 import { useComplaints, PENDING_COMPLAINT_STATUSES } from "@/lib/complaint";
 import { useAttendance, useGatePasses, useStudentsInProperty, useVisitors } from "@/lib/ops";
 import { useMyStaffProperty } from "@/lib/staff-scope";
+import { wardenTab } from "@/lib/routes";
 import { useResolvedRole } from "@/lib/user-role";
 import { useRecentActivity } from "@/lib/warden-activity";
 import { useThemeColors } from "@/theme/use-theme-colors";
@@ -127,7 +128,7 @@ export default function WardenBriefScreen() {
               value={pendingComplaints.length}
               loading={complaintsQ.isLoading}
               tone="warning"
-              onPress={() => router.push("/(warden)/complaints")}
+              onPress={() => router.push(wardenTab.complaints)}
             />
           </View>
           <View className="flex-row gap-3">
@@ -137,7 +138,7 @@ export default function WardenBriefScreen() {
               value={gatePassesQ.data?.length ?? 0}
               loading={gatePassesQ.isLoading}
               tone="warning"
-              onPress={() => router.push("/(warden)/gate")}
+              onPress={() => router.push(wardenTab.gate)}
             />
             <WardenKpiCard
               icon={UserPlus}
@@ -145,7 +146,7 @@ export default function WardenBriefScreen() {
               value={visitorsToday.length}
               loading={visitorsQ.isLoading}
               tone="info"
-              onPress={() => router.push("/(warden)/gate")}
+              onPress={() => router.push(wardenTab.gate)}
             />
           </View>
         </View>

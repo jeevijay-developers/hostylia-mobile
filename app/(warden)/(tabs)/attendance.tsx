@@ -430,7 +430,7 @@ export default function WardenAttendanceScreen() {
           onPress={() => changeDate(addDays(date, -1))}
           accessibilityRole="button"
           accessibilityLabel={t("common.prev")}
-          className="h-11 w-11 items-center justify-center rounded-full bg-muted"
+          className="h-11 w-11 items-center justify-center rounded-full bg-default"
         >
           <ChevronLeft size={18} color={colors.foreground} strokeWidth={1.8} />
         </Pressable>
@@ -449,7 +449,7 @@ export default function WardenAttendanceScreen() {
           onPress={() => !isFuture && changeDate(addDays(date, 1))}
           accessibilityRole="button"
           accessibilityLabel={t("common.next")}
-          className="h-11 w-11 items-center justify-center rounded-full bg-muted"
+          className="h-11 w-11 items-center justify-center rounded-full bg-default"
           disabled={isToday}
         >
           <ChevronRight

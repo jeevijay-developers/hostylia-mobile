@@ -1,4 +1,4 @@
-import { ActivityIndicator, Image, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, G } from "react-native-svg";
 import { Camera } from "lucide-react-native";
 
@@ -13,6 +13,7 @@ interface AvatarCompletionRingProps {
   uri: string | null;
   initials: string;
   uploading?: boolean;
+  onPressAvatar: () => void;
   onPressCamera: () => void;
   cameraLabel: string;
   completionLabel: string;
@@ -23,6 +24,7 @@ export function AvatarCompletionRing({
   uri,
   initials,
   uploading,
+  onPressAvatar,
   onPressCamera,
   cameraLabel,
   completionLabel,
@@ -33,6 +35,7 @@ export function AvatarCompletionRing({
   const clamped = Math.min(100, Math.max(0, percent));
   const offset = circumference * (1 - clamped / 100);
   const inset = (SIZE - INNER) / 2;
+  const innerRadius = INNER / 2;
 
   return (
     <View
@@ -66,34 +69,45 @@ export function AvatarCompletionRing({
         </G>
       </Svg>
 
-      <View
-        className="items-center justify-center overflow-hidden bg-primary/10"
-        style={{
-          position: "absolute",
-          left: inset,
-          top: inset,
-          width: INNER,
-          height: INNER,
-          borderRadius: INNER / 2,
-          borderCurve: "continuous",
-        }}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={cameraLabel}
+        onPress={onPressAvatar}
+        disabled={uploading}
+        style={[
+          styles.avatar,
+          {
+            left: inset,
+            top: inset,
+            width: INNER,
+            height: INNER,
+            borderRadius: innerRadius,
+            backgroundColor: `${colors.primary}1A`,
+          },
+        ]}
       >
         {uri ? (
           <Image
             source={{ uri }}
-            style={{ width: INNER, height: INNER }}
+            style={{
+              width: INNER,
+              height: INNER,
+              borderRadius: innerRadius,
+            }}
             resizeMode="cover"
             accessibilityIgnoresInvertColors
           />
         ) : (
-          <Text className="text-2xl font-bold text-primary">{initials}</Text>
+          <View style={styles.initialsWrap}>
+            <Text className="text-2xl font-bold text-primary">{initials}</Text>
+          </View>
         )}
         {uploading ? (
-          <View className="absolute inset-0 items-center justify-center bg-background/55">
+          <View style={styles.uploadOverlay}>
             <ActivityIndicator color={colors.primary} />
           </View>
         ) : null}
-      </View>
+      </Pressable>
 
       <Pressable
         accessibilityRole="button"
@@ -116,3 +130,21 @@ export function AvatarCompletionRing({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  avatar: {
+    position: "absolute",
+    overflow: "hidden",
+  },
+  initialsWrap: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  uploadOverlay: {
+    ...StyleSheet.absoluteFill,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.25)",
+  },
+});
