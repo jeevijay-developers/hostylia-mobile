@@ -106,7 +106,7 @@ function QuickTile({
           accessibilityRole="button"
           accessibilityLabel={label}
           onPress={onPress}
-          className="active:opacity-80"
+          className="flex-1 active:opacity-80"
         >
           {body}
         </Pressable>

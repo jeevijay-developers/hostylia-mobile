@@ -71,6 +71,7 @@ export default function RootLayout() {
                 <Stack.Screen name="otp" />
                 <Stack.Screen name="signup" />
                 <Stack.Screen name="unsupported-role" />
+                <Stack.Screen name="+not-found" />
                 <Stack.Screen name="(student)" />
                 <Stack.Screen name="(parent)" />
                 <Stack.Screen name="(warden)" />

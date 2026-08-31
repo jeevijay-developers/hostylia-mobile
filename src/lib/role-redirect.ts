@@ -1,5 +1,5 @@
 import type { AppRole } from "@/lib/user-role";
-import { studentTab } from "@/lib/routes";
+import { studentTab, wardenTab } from "@/lib/routes";
 
 /**
  * Post-login destinations — parity with web RoleRedirect for mobile roles.
@@ -7,8 +7,8 @@ import { studentTab } from "@/lib/routes";
  */
 export type MobileHref =
   | typeof studentTab.home
+  | typeof wardenTab.brief
   | "/(parent)"
-  | "/(warden)"
   | "/login"
   | "/unsupported-role";
 
@@ -19,7 +19,7 @@ export function destinationForRole(role: AppRole): MobileHref {
     case "PARENT":
       return "/(parent)";
     case "WARDEN":
-      return "/(warden)";
+      return wardenTab.brief;
     case "SUPER_ADMIN":
     case "HOSTEL_ADMIN":
     case "ACCOUNTANT":

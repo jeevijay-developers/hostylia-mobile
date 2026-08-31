@@ -21,6 +21,12 @@
     "noData": "Nothing to show yet.",
     "optional": "(optional)"
   },
+  "notFound": {
+    "title": "Page not found",
+    "description": "This screen doesn't exist or may have moved. Head back to your dashboard or sign in again.",
+    "goHome": "Go to home",
+    "goBack": "Go back"
+  },
   "auth": {
     "title": "Welcome back",
     "subtitle": "Student · Parent · Warden access",
@@ -43,6 +49,11 @@
     "otpSentPrefix": "We sent a 6-digit code to ",
     "otpIncomplete": "Enter the 6-digit code.",
     "devOtpHint": "Dev mode: use code {{code}}",
+    "devTestAccountsTitle": "Dev test logins (OTP 123456 for all):",
+    "devTestAccount": {
+      "student": "Student — {{phone}}",
+      "warden": "Warden — {{phone}}"
+    },
     "resendOtp": "Resend OTP",
     "resendIn": "Resend OTP in {{seconds}}s",
     "backToHome": "Back to home",

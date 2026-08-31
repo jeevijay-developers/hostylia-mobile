@@ -122,10 +122,8 @@ export function RoomAllocationSheet({
         : "—")
     : "—";
 
-  if (!isOpen) return null;
-
   return (
-    <BottomSheet isOpen onOpenChange={onOpenChange}>
+    <BottomSheet isOpen={isOpen} onOpenChange={onOpenChange}>
       <BottomSheet.Portal>
         <BlurredBottomSheetOverlay />
         <BottomSheet.Content>

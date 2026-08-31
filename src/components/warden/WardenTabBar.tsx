@@ -13,7 +13,9 @@ import { useTranslation } from "react-i18next";
 import { useThemeColors } from "@/theme/use-theme-colors";
 
 const ICON_SIZE = 20;
-const CENTER_SIZE = 56;
+const CENTER_ICON_SIZE = 26;
+const CENTER_FAB_SIZE = 58;
+const TAB_LABEL_SIZE = 10;
 
 const TAB_META: Record<
   string,
@@ -31,7 +33,7 @@ const TAB_META: Record<
 
 const PRIMARY_ORDER = ["brief", "students", "attendance", "complaints", "gate"];
 
-/** Mirrors web `BottomNav` — fixed bar, raised center Attendance FAB, gold primary in dark mode. */
+/** Fixed bar with raised center Attendance action — equal width slots for every tab. */
 export function WardenTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
@@ -51,7 +53,7 @@ export function WardenTabBar({ state, descriptors, navigation }: BottomTabBarPro
       }}
     >
       <View
-        className="relative mx-auto h-16 max-w-md flex-row items-stretch"
+        className="relative h-[68px] w-full flex-row items-stretch"
         style={{ overflow: "visible" }}
       >
         {routes.map((route) => {
@@ -83,7 +85,7 @@ export function WardenTabBar({ state, descriptors, navigation }: BottomTabBarPro
             return (
               <View
                 key={route.key}
-                className="relative min-w-0 flex-1 items-center justify-center"
+                className="relative min-w-0 flex-1 items-center"
                 style={{ overflow: "visible" }}
               >
                 <Pressable
@@ -94,23 +96,34 @@ export function WardenTabBar({ state, descriptors, navigation }: BottomTabBarPro
                   onLongPress={onLongPress}
                   className="absolute items-center justify-center rounded-full"
                   style={{
-                    top: -24,
-                    width: CENTER_SIZE,
-                    height: CENTER_SIZE,
+                    top: -22,
+                    width: CENTER_FAB_SIZE,
+                    height: CENTER_FAB_SIZE,
                     backgroundColor: colors.primary,
-                    borderWidth: 6,
+                    borderWidth: 5,
                     borderColor: colors.card,
                   }}
                   hitSlop={8}
                 >
-                  <meta.Icon size={24} color={colors.primaryForeground} strokeWidth={2.2} />
+                  <meta.Icon
+                    size={CENTER_ICON_SIZE}
+                    color={colors.primaryForeground}
+                    strokeWidth={2.2}
+                  />
                 </Pressable>
-                <Text
-                  className="absolute bottom-1.5 w-full text-center text-[10px] font-medium text-muted-foreground"
-                  numberOfLines={1}
-                >
-                  {label}
-                </Text>
+                <View className="mt-auto w-full px-0.5 pb-1.5 pt-7">
+                  <Text
+                    className={`w-full text-center font-medium ${
+                      focused ? "text-primary" : "text-muted-foreground"
+                    }`}
+                    style={{ fontSize: TAB_LABEL_SIZE, lineHeight: TAB_LABEL_SIZE + 3 }}
+                    numberOfLines={2}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.85}
+                  >
+                    {label}
+                  </Text>
+                </View>
               </View>
             );
           }
@@ -125,10 +138,9 @@ export function WardenTabBar({ state, descriptors, navigation }: BottomTabBarPro
               accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
               onPress={onPress}
               onLongPress={onLongPress}
-              className="min-h-11 min-w-0 flex-1 items-center justify-center gap-1 px-1"
-              style={{ minWidth: 44 }}
+              className="min-w-0 flex-1 items-center justify-end px-0.5 pb-1.5 pt-2"
             >
-              <View className="relative">
+              <View className="relative mb-1">
                 <meta.Icon size={ICON_SIZE} color={tint} strokeWidth={focused ? 2.2 : 1.8} />
                 {focused ? (
                   <View
@@ -138,10 +150,13 @@ export function WardenTabBar({ state, descriptors, navigation }: BottomTabBarPro
                 ) : null}
               </View>
               <Text
-                className={`w-full text-center text-[10px] font-medium ${
+                className={`w-full text-center font-medium ${
                   focused ? "text-primary" : "text-muted-foreground"
                 }`}
-                numberOfLines={1}
+                style={{ fontSize: TAB_LABEL_SIZE, lineHeight: TAB_LABEL_SIZE + 3 }}
+                numberOfLines={2}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
               >
                 {label}
               </Text>

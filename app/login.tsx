@@ -18,7 +18,7 @@ import {
 } from "@/components/auth/AuthChrome";
 import { useKeyboardFieldScroll } from "@/hooks/use-keyboard-field-scroll";
 import { resolveAndGo } from "@/lib/auth-session";
-import { DEV_OTP_STUB_ENABLED } from "@/lib/dev-otp";
+import { DEV_HARDCODED_OTP, DEV_OTP_STUB_ENABLED, DEV_TEST_ACCOUNTS } from "@/lib/dev-otp";
 import { phoneLooksValid, toE164Phone } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
 
@@ -171,6 +171,35 @@ export default function LoginScreen() {
       </View>
 
       <AuthError message={error} />
+
+      {DEV_OTP_STUB_ENABLED ? (
+        <View
+          style={{
+            marginTop: 16,
+            borderRadius: 8,
+            borderWidth: 1,
+            borderColor: "rgba(47,111,237,0.2)",
+            backgroundColor: "rgba(47,111,237,0.06)",
+            paddingHorizontal: 12,
+            paddingVertical: 10,
+          }}
+        >
+          <Text style={{ fontSize: 13, color: "#2F6FED", lineHeight: 18 }}>
+            {t("auth.devTestAccountsTitle")}
+          </Text>
+          {DEV_TEST_ACCOUNTS.map((account) => (
+            <Text
+              key={account.phoneSuffix}
+              style={{ fontSize: 12, color: "#5A6478", lineHeight: 18, marginTop: 4 }}
+            >
+              {t(`auth.devTestAccount.${account.role.toLowerCase()}`, {
+                phone: account.displayPhone,
+                code: DEV_HARDCODED_OTP,
+              })}
+            </Text>
+          ))}
+        </View>
+      ) : null}
 
       <AuthFooterLink
         prompt={t("auth.noAccount")}

@@ -1,8 +1,8 @@
 import { type Href, useLocalSearchParams, useRouter } from "expo-router";
+import { Button, Spinner } from "heroui-native";
 import { ChevronLeft } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,7 +15,6 @@ import {
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { AuthError } from "@/components/auth/AuthChrome";
 import { resolveAndGo } from "@/lib/auth-session";
 import {
   DEV_HARDCODED_OTP,
@@ -25,14 +24,11 @@ import {
 } from "@/lib/dev-otp";
 import { phoneLooksValid, toE164Phone } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
+import { fontDisplay } from "@/theme/fonts";
+import { useThemeColors } from "@/theme/use-theme-colors";
 
 const RESEND_SECONDS = 30;
 const OTP_LENGTH = 6;
-const OTP_ORANGE = "#FF6A00";
-const OTP_LINK_BLUE = "#2F6FED";
-const OTP_INK = "#111111";
-const OTP_MUTED = "#8A8A86";
-const OTP_BORDER = "#D8D8D4";
 
 function paramToString(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -53,6 +49,7 @@ function formatDisplayPhone(e164: string): string {
 export default function OtpScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const colors = useThemeColors();
   const params = useLocalSearchParams<{ phone?: string | string[] }>();
   const hiddenInputRef = useRef<TextInput>(null);
   const verifyingRef = useRef(false);
@@ -65,6 +62,71 @@ export default function OtpScreen() {
   const [error, setError] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
   const [focused, setFocused] = useState(false);
+
+  const themed = useMemo(
+    () =>
+      StyleSheet.create({
+        safe: { flex: 1, backgroundColor: colors.background },
+        backText: { fontSize: 15, color: colors.mutedForeground, fontWeight: "500" },
+        title: {
+          fontSize: 28,
+          fontWeight: "700",
+          color: colors.foreground,
+          letterSpacing: -0.4,
+          marginBottom: 10,
+          fontFamily: fontDisplay,
+        },
+        subtitle: {
+          fontSize: 15,
+          color: colors.mutedForeground,
+          lineHeight: 22,
+          marginBottom: 12,
+        },
+        phoneBold: { color: colors.foreground, fontWeight: "700" },
+        hint: {
+          fontSize: 13,
+          color: colors.mutedForeground,
+          marginBottom: 20,
+          lineHeight: 18,
+          paddingHorizontal: 12,
+          paddingVertical: 10,
+          borderRadius: 8,
+          backgroundColor: colors.primarySoft,
+          overflow: "hidden",
+        },
+        otpBox: {
+          width: 48,
+          height: 52,
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: colors.border,
+          backgroundColor: colors.card,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        otpBoxActive: { borderColor: colors.accent, borderWidth: 2 },
+        otpBoxInvalid: { borderColor: colors.destructive },
+        otpDigit: {
+          fontSize: 22,
+          fontWeight: "700",
+          color: colors.foreground,
+        },
+        resendMuted: { fontSize: 14, color: colors.mutedForeground },
+        resendLink: { fontSize: 14, fontWeight: "600", color: colors.accent },
+        changeText: { fontSize: 14, fontWeight: "500", color: colors.mutedForeground },
+        errorBox: {
+          marginTop: 14,
+          borderRadius: 8,
+          borderWidth: 1,
+          borderColor: colors.destructive,
+          backgroundColor: colors.destructiveSoft,
+          paddingHorizontal: 12,
+          paddingVertical: 10,
+        },
+        errorText: { fontSize: 13, color: colors.destructive, lineHeight: 18 },
+      }),
+    [colors],
+  );
 
   useEffect(() => {
     if (!phoneLooksValid(phone)) {
@@ -164,7 +226,7 @@ export default function OtpScreen() {
   const verifyDisabled = busy || otp.length < OTP_LENGTH;
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+    <SafeAreaView style={themed.safe} edges={["top", "left", "right"]}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -184,19 +246,19 @@ export default function OtpScreen() {
             hitSlop={8}
             style={styles.backRow}
           >
-            <ChevronLeft size={20} color={OTP_MUTED} strokeWidth={2} />
-            <Text style={styles.backText}>{t("auth.backToHome")}</Text>
+            <ChevronLeft size={20} color={colors.mutedForeground} strokeWidth={2} />
+            <Text style={themed.backText}>{t("auth.backToHome")}</Text>
           </Pressable>
 
-          <Text style={styles.title}>{t("auth.otpTitle")}</Text>
+          <Text style={themed.title}>{t("auth.otpTitle")}</Text>
 
-          <Text style={styles.subtitle}>
+          <Text style={themed.subtitle}>
             {t("auth.otpSentPrefix")}
-            <Text style={styles.phoneBold}>{formatDisplayPhone(phone)}</Text>
+            <Text style={themed.phoneBold}>{formatDisplayPhone(phone)}</Text>
           </Text>
 
           {DEV_OTP_STUB_ENABLED ? (
-            <Text style={styles.hint}>
+            <Text style={themed.hint}>
               {t("auth.devOtpHint", { code: DEV_HARDCODED_OTP })}
             </Text>
           ) : null}
@@ -214,12 +276,12 @@ export default function OtpScreen() {
                   <View
                     key={index}
                     style={[
-                      styles.otpBox,
-                      isActive && styles.otpBoxActive,
-                      Boolean(error) && styles.otpBoxInvalid,
+                      themed.otpBox,
+                      isActive && themed.otpBoxActive,
+                      Boolean(error) && themed.otpBoxInvalid,
                     ]}
                   >
-                    <Text style={styles.otpDigit}>{digit}</Text>
+                    <Text style={themed.otpDigit}>{digit}</Text>
                   </View>
                 );
               })}
@@ -244,7 +306,7 @@ export default function OtpScreen() {
 
           <View style={styles.resendWrap}>
             {secondsLeft > 0 ? (
-              <Text style={styles.resendMuted}>
+              <Text style={themed.resendMuted}>
                 {t("auth.resendIn", { seconds: secondsLeft })}
               </Text>
             ) : (
@@ -254,37 +316,36 @@ export default function OtpScreen() {
                 disabled={busy}
                 hitSlop={6}
               >
-                <Text style={styles.resendLink}>{t("auth.resendOtp")}</Text>
+                <Text style={themed.resendLink}>{t("auth.resendOtp")}</Text>
               </Pressable>
             )}
           </View>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("auth.verifyOtp")}
-            disabled={verifyDisabled}
+          <Button
+            className="w-full rounded-full"
+            variant="primary"
             onPress={() => void onVerify()}
-            style={({ pressed }) => ({
-              opacity: pressed ? 0.88 : verifyDisabled ? 0.5 : 1,
-            })}
+            isDisabled={verifyDisabled}
           >
-            <View style={styles.verifyBtn}>
-              {busy ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.verifyLabel}>{t("auth.verifyOtp")}</Text>
-              )}
-            </View>
-          </Pressable>
+            {busy ? (
+              <Spinner size="sm" color={colors.accentForeground} />
+            ) : (
+              <Button.Label>{t("auth.verifyOtp")}</Button.Label>
+            )}
+          </Button>
 
-          <AuthError message={error} />
+          {error ? (
+            <View style={themed.errorBox} accessibilityRole="alert">
+              <Text style={themed.errorText}>{error}</Text>
+            </View>
+          ) : null}
 
           <Pressable
             accessibilityRole="button"
             onPress={() => router.replace("/login" as Href)}
             style={styles.changeWrap}
           >
-            <Text style={styles.changeText}>{t("auth.changePhone")}</Text>
+            <Text style={themed.changeText}>{t("auth.changePhone")}</Text>
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -293,7 +354,6 @@ export default function OtpScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#FFFFFF" },
   flex: { flex: 1 },
   content: {
     paddingHorizontal: 24,
@@ -308,27 +368,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     marginBottom: 28,
   },
-  backText: { fontSize: 15, color: OTP_MUTED, fontWeight: "500" },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: OTP_INK,
-    letterSpacing: -0.4,
-    marginBottom: 10,
-  },
-  subtitle: {
-    fontSize: 15,
-    color: OTP_MUTED,
-    lineHeight: 22,
-    marginBottom: 12,
-  },
-  phoneBold: { color: OTP_INK, fontWeight: "700" },
-  hint: {
-    fontSize: 13,
-    color: OTP_MUTED,
-    marginBottom: 20,
-    lineHeight: 18,
-  },
   otpWrap: {
     position: "relative",
     marginBottom: 12,
@@ -338,43 +377,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
   },
-  otpBox: {
-    width: 48,
-    height: 52,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: OTP_BORDER,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  otpBoxActive: { borderColor: OTP_INK },
-  otpBoxInvalid: { borderColor: "#DC2626" },
-  otpDigit: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: OTP_INK,
-  },
   hiddenInput: {
     ...StyleSheet.absoluteFill,
     opacity: 0.02,
     color: "transparent",
   },
   resendWrap: { marginBottom: 28, alignSelf: "flex-start" },
-  resendMuted: { fontSize: 14, color: OTP_MUTED },
-  resendLink: { fontSize: 14, fontWeight: "600", color: OTP_LINK_BLUE },
-  verifyBtn: {
-    height: 54,
-    borderRadius: 999,
-    backgroundColor: OTP_ORANGE,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  verifyLabel: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "700",
-  },
   changeWrap: { marginTop: 32, alignItems: "center", paddingVertical: 8 },
-  changeText: { fontSize: 14, fontWeight: "500", color: OTP_MUTED },
 });

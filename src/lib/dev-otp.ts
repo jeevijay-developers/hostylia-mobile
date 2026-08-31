@@ -1,8 +1,7 @@
 /**
  * Temporary phone-auth stub while Supabase SMS provider is not configured.
- * Accepts OTP `123456` and signs the user into a session as STUDENT.
- * Prefer anonymous auth (no email confirmation). Fall back to email password
- * when anonymous is disabled and email confirmation is off.
+ * Accepts OTP `123456` and signs into seeded dev accounts (student / warden)
+ * or creates a throwaway student session for other numbers.
  * Remove once phone OTP is live.
  */
 import { INTENDED_STUDENT_ROLE, syncProfileAfterAuth } from "@/lib/auth-session";
@@ -13,8 +12,48 @@ export const DEV_HARDCODED_OTP = "123456";
 /** Stub is on until real SMS provider is wired. */
 export const DEV_OTP_STUB_ENABLED = true;
 
+export type DevTestRole = "STUDENT" | "WARDEN";
+
+export interface DevTestAccount {
+  /** Match when E.164 digits end with this (10-digit Indian mobile). */
+  phoneSuffix: string;
+  /** Shown on the login screen in dev mode. */
+  displayPhone: string;
+  role: DevTestRole;
+  email: string;
+  fullName: string;
+}
+
+/** Seeded Supabase users with real tenant / role data for mobile QA. */
+export const DEV_TEST_ACCOUNTS: DevTestAccount[] = [
+  {
+    phoneSuffix: "7000000009",
+    displayPhone: "7000000009",
+    role: "STUDENT",
+    email: "otp.917000000009@dev.hostylia.local",
+    fullName: "Dev Student",
+  },
+  {
+    phoneSuffix: "9900110003",
+    displayPhone: "9900110003",
+    role: "WARDEN",
+    email: "warden.mobile.test@hostylia.local",
+    fullName: "Mobile Test Warden",
+  },
+];
+
+const STUB_PASSWORD = "HostyliaDevOtp123!";
+
 export function isDevHardcodedOtp(token: string): boolean {
   return DEV_OTP_STUB_ENABLED && token.trim() === DEV_HARDCODED_OTP;
+}
+
+export function matchDevTestAccount(phoneE164: string): DevTestAccount | null {
+  const digits = phoneE164.replace(/\D/g, "");
+  return (
+    DEV_TEST_ACCOUNTS.find((account) => digits.endsWith(account.phoneSuffix)) ??
+    null
+  );
 }
 
 function stubEmailForPhone(phoneE164: string): string {
@@ -22,13 +61,48 @@ function stubEmailForPhone(phoneE164: string): string {
   return `otp.${digits}@dev.hostylia.local`;
 }
 
-const STUB_PASSWORD = "HostyliaDevOtp123!";
+async function signInDevTestAccount(
+  account: DevTestAccount,
+  phoneE164: string,
+): Promise<void> {
+  const signIn = await supabase.auth.signInWithPassword({
+    email: account.email,
+    password: STUB_PASSWORD,
+  });
+
+  if (signIn.error || !signIn.data.session) {
+    throw new Error(
+      signIn.error?.message ??
+        `Dev ${account.role.toLowerCase()} sign-in failed for ${account.displayPhone}.`,
+    );
+  }
+
+  await supabase.auth.updateUser({
+    data: {
+      ...(account.role === "STUDENT"
+        ? { intended_role: INTENDED_STUDENT_ROLE }
+        : {}),
+      phone: phoneE164,
+    },
+  });
+
+  await syncProfileAfterAuth({
+    fullName: account.fullName,
+    phone: phoneE164,
+  });
+}
 
 /**
  * Creates or reuses a Supabase session for the phone number so the app can
- * navigate past the auth gate (student shell).
+ * navigate past the auth gate (student / warden / parent shells via resolveAndGo).
  */
 export async function enterAppWithDevOtp(phoneE164: string): Promise<void> {
+  const seeded = matchDevTestAccount(phoneE164);
+  if (seeded) {
+    await signInDevTestAccount(seeded, phoneE164);
+    return;
+  }
+
   // Anonymous first — works even when "Confirm email" is enabled.
   const anon = await supabase.auth.signInAnonymously({
     options: {
