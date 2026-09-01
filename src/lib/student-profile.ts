@@ -59,6 +59,27 @@ export async function uploadStudentAvatar(params: {
   studentId: string;
   asset: ImagePickerAsset;
 }): Promise<string> {
+  const path = await uploadProfileAvatar({
+    userId: params.userId,
+    asset: params.asset,
+  });
+
+  const { error: studentError } = await supabase
+    .from("students")
+    .update({ photo_path: path })
+    .eq("id", params.studentId);
+  if (studentError) {
+    console.warn("[student avatar] students.photo_path sync:", studentError.message);
+  }
+
+  return path;
+}
+
+/** Upload avatar to storage and set `profiles.avatar_path` (any role). */
+export async function uploadProfileAvatar(params: {
+  userId: string;
+  asset: ImagePickerAsset;
+}): Promise<string> {
   const mime = params.asset.mimeType ?? "image/jpeg";
   const ext = mime.includes("png") ? "png" : mime.includes("webp") ? "webp" : "jpg";
   const path = `${params.userId}/${Date.now()}.${ext}`;
@@ -83,14 +104,6 @@ export async function uploadStudentAvatar(params: {
     .eq("id", params.userId);
   if (profileError) {
     throw new Error(profileError.message);
-  }
-
-  const { error: studentError } = await supabase
-    .from("students")
-    .update({ photo_path: path })
-    .eq("id", params.studentId);
-  if (studentError) {
-    console.warn("[student avatar] students.photo_path sync:", studentError.message);
   }
 
   return path;

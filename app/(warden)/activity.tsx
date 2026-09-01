@@ -1,4 +1,4 @@
-import { ActivityIndicator, FlatList, Text, View } from "react-native";
+import { FlatList, Text, View } from "react-native";
 import { ClipboardList } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
@@ -6,6 +6,7 @@ import { WardenBackHeader } from "@/components/warden/WardenBackHeader";
 import { useMyStaffProperty } from "@/lib/staff-scope";
 import { useResolvedRole } from "@/lib/user-role";
 import { useRecentActivity } from "@/lib/warden-activity";
+import { WardenActivityFeedSkeleton } from "@/components/warden/WardenSkeletons";
 import { useThemeColors } from "@/theme/use-theme-colors";
 
 export default function WardenActivityScreen() {
@@ -19,7 +20,7 @@ export default function WardenActivityScreen() {
     <View className="flex-1 bg-background">
       <WardenBackHeader title={t("warden.activity.title")} />
       {isLoading || propertyQ.isLoading ? (
-        <View className="flex-1 items-center justify-center"><ActivityIndicator color={colors.primary} /></View>
+        <WardenActivityFeedSkeleton rows={6} />
       ) : (
         <FlatList
           data={items}

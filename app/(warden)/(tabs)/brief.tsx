@@ -2,7 +2,9 @@
  * Warden Daily Brief — mirrors web warden.daily-brief.tsx layout.
  */
 import { useMemo } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
+
+import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import {
@@ -27,6 +29,7 @@ import { useMyStaffProperty } from "@/lib/staff-scope";
 import { wardenTab } from "@/lib/routes";
 import { useResolvedRole } from "@/lib/user-role";
 import { useRecentActivity } from "@/lib/warden-activity";
+import { WardenActivityListSkeleton } from "@/components/warden/WardenSkeletons";
 import { useThemeColors } from "@/theme/use-theme-colors";
 
 function ActivityRow({ type, detail, at }: { type: string; detail: string; at: string }) {
@@ -92,13 +95,13 @@ export default function WardenBriefScreen() {
 
   return (
     <WardenScreenChrome>
-      <ScrollView
+      <KeyboardAwareScroll
         className="flex-1"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: tabBarInset, gap: 24 }}
-        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: tabBarInset, gap: 12 }}
+        bottomExtra={16}
       >
-        <View className="gap-3">
-          <View className="flex-row gap-3">
+        <View className="-mx-1.5 flex-row flex-wrap gap-y-3">
+          <View className="w-1/2 px-1.5">
             <WardenKpiCard
               icon={Users}
               label={t("warden.totalStudents")}
@@ -106,6 +109,8 @@ export default function WardenBriefScreen() {
               loading={studentsQ.isLoading}
               tone="muted"
             />
+          </View>
+          <View className="w-1/2 px-1.5">
             <WardenKpiCard
               icon={UserCheck}
               label={t("warden.present")}
@@ -114,7 +119,7 @@ export default function WardenBriefScreen() {
               tone="success"
             />
           </View>
-          <View className="flex-row gap-3">
+          <View className="w-1/2 px-1.5">
             <WardenKpiCard
               icon={UserX}
               label={t("warden.absent")}
@@ -122,6 +127,8 @@ export default function WardenBriefScreen() {
               loading={attendanceQ.isLoading}
               tone="destructive"
             />
+          </View>
+          <View className="w-1/2 px-1.5">
             <WardenKpiCard
               icon={MessageSquareWarning}
               label={t("warden.pendingComplaints")}
@@ -131,7 +138,7 @@ export default function WardenBriefScreen() {
               onPress={() => router.push(wardenTab.complaints)}
             />
           </View>
-          <View className="flex-row gap-3">
+          <View className="w-1/2 px-1.5">
             <WardenKpiCard
               icon={DoorOpen}
               label={t("warden.gatePending")}
@@ -140,6 +147,8 @@ export default function WardenBriefScreen() {
               tone="warning"
               onPress={() => router.push(wardenTab.gate)}
             />
+          </View>
+          <View className="w-1/2 px-1.5">
             <WardenKpiCard
               icon={UserPlus}
               label={t("warden.visitorsToday")}
@@ -155,21 +164,23 @@ export default function WardenBriefScreen() {
           onPress={() => router.push("/(warden)/mess")}
           accessibilityRole="button"
           accessibilityLabel={t("warden.manageMess")}
-          className="flex-row items-center justify-between gap-3 rounded-lg border border-border bg-card p-4"
+          className="flex-row items-center gap-3 rounded-lg border border-border bg-card px-3.5 py-3"
         >
-          <View className="flex-row items-center gap-3">
-            <View
-              className="h-9 w-9 items-center justify-center rounded-full"
-              style={{ backgroundColor: `${colors.primary}1A` }}
-            >
-              <Utensils size={16} color={colors.primary} strokeWidth={2} />
-            </View>
-            <View className="flex-1">
-              <Text className="text-sm font-medium text-foreground">{t("warden.manageMess")}</Text>
-              <Text className="text-xs text-muted-foreground">{t("warden.manageMessSub")}</Text>
-            </View>
+          <View
+            className="h-9 w-9 shrink-0 items-center justify-center rounded-full"
+            style={{ backgroundColor: `${colors.primary}1A` }}
+          >
+            <Utensils size={16} color={colors.primary} strokeWidth={2} />
           </View>
-          <ChevronRight size={16} color={colors.mutedForeground} strokeWidth={2} />
+          <View className="min-w-0 flex-1">
+            <Text className="text-sm font-medium text-foreground">{t("warden.manageMess")}</Text>
+            <Text className="text-xs text-muted-foreground" numberOfLines={2}>
+              {t("warden.manageMessSub")}
+            </Text>
+          </View>
+          <View className="shrink-0">
+            <ChevronRight size={16} color={colors.mutedForeground} strokeWidth={2} />
+          </View>
         </Pressable>
 
         <KycApprovalQueueCard />
@@ -180,9 +191,7 @@ export default function WardenBriefScreen() {
           onAction={recentActivity.length > 5 ? () => router.push("/(warden)/activity") : undefined}
         >
           {activityLoading ? (
-            <View className="items-center py-6">
-              <ActivityIndicator color={colors.primary} />
-            </View>
+            <WardenActivityListSkeleton rows={4} />
           ) : null}
           {!activityLoading && recentActivity.length === 0 ? (
             <WardenEmptyState title={t("warden.noActivity")} />
@@ -192,7 +201,7 @@ export default function WardenBriefScreen() {
               <ActivityRow key={`${item.at}-${i}`} type={item.type} detail={item.detail} at={item.at} />
             ))}
         </WardenSectionCard>
-      </ScrollView>
+      </KeyboardAwareScroll>
     </WardenScreenChrome>
   );
 }

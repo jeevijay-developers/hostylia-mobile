@@ -14,8 +14,9 @@ import { useThemeColors } from "@/theme/use-theme-colors";
 
 const ICON_SIZE = 20;
 const CENTER_SIZE = 56;
-/** Equal share of the pill for all 5 tabs (reserved center for Gate Pass FAB). */
 const TAB_FLEX = 1;
+const BAR_BORDER_RADIUS = 32;
+const CENTER_ROUTE = "gate-pass";
 
 const TAB_META: Record<
   string,
@@ -43,6 +44,32 @@ export function StudentTabBar({ state, descriptors, navigation }: BottomTabBarPr
     state.routes.find((r) => r.name === name),
   ).filter(Boolean) as typeof state.routes;
 
+  const centerRoute = routes.find((route) => route.name === CENTER_ROUTE);
+  const centerIndex = centerRoute
+    ? state.routes.findIndex((r) => r.key === centerRoute.key)
+    : -1;
+  const centerFocused = centerIndex === state.index;
+  const centerMeta = centerRoute ? TAB_META[centerRoute.name] : null;
+  const centerLabel = centerMeta ? t(centerMeta.labelKey) : "";
+  const centerOptions = centerRoute ? descriptors[centerRoute.key].options : null;
+
+  const onCenterPress = () => {
+    if (!centerRoute) return;
+    const event = navigation.emit({
+      type: "tabPress",
+      target: centerRoute.key,
+      canPreventDefault: true,
+    });
+    if (!centerFocused && !event.defaultPrevented) {
+      navigation.navigate(centerRoute.name, centerRoute.params);
+    }
+  };
+
+  const onCenterLongPress = () => {
+    if (!centerRoute) return;
+    navigation.emit({ type: "tabLongPress", target: centerRoute.key });
+  };
+
   return (
     <View
       pointerEvents="box-none"
@@ -56,110 +83,118 @@ export function StudentTabBar({ state, descriptors, navigation }: BottomTabBarPr
         overflow: "visible",
       }}
     >
-      <View
-        accessibilityRole="tablist"
-        className="overflow-visible rounded-3xl border border-border bg-card"
-      >
+      <View style={{ position: "relative", overflow: "visible" }}>
         <View
-          className="relative flex-row items-stretch"
-          style={{ height: 72, overflow: "visible", paddingBottom: 4 }}
+          accessibilityRole="tablist"
+          className="overflow-hidden border border-border bg-card"
+          style={{ borderRadius: BAR_BORDER_RADIUS }}
         >
-          {routes.map((route) => {
-            const meta = TAB_META[route.name];
-            if (!meta) return null;
+          <View
+            className="relative flex-row items-stretch"
+            style={{ height: 72, paddingBottom: 4 }}
+          >
+            {routes.map((route) => {
+              const meta = TAB_META[route.name];
+              if (!meta) return null;
 
-            const index = state.routes.findIndex((r) => r.key === route.key);
-            const focused = state.index === index;
-            const { options } = descriptors[route.key];
-            const label = t(meta.labelKey);
-            const isCenter = route.name === "gate-pass";
+              const index = state.routes.findIndex((r) => r.key === route.key);
+              const focused = state.index === index;
+              const { options } = descriptors[route.key];
+              const label = t(meta.labelKey);
+              const isCenter = route.name === CENTER_ROUTE;
 
-            const onPress = () => {
-              const event = navigation.emit({
-                type: "tabPress",
-                target: route.key,
-                canPreventDefault: true,
-              });
-              if (!focused && !event.defaultPrevented) {
-                navigation.navigate(route.name, route.params);
-              }
-            };
+              const onPress = () => {
+                const event = navigation.emit({
+                  type: "tabPress",
+                  target: route.key,
+                  canPreventDefault: true,
+                });
+                if (!focused && !event.defaultPrevented) {
+                  navigation.navigate(route.name, route.params);
+                }
+              };
 
-            const onLongPress = () => {
-              navigation.emit({ type: "tabLongPress", target: route.key });
-            };
+              const onLongPress = () => {
+                navigation.emit({ type: "tabLongPress", target: route.key });
+              };
 
-            if (isCenter) {
-              return (
-                <View
-                  key={route.key}
-                  className="relative items-center justify-center"
-                  style={{ flex: TAB_FLEX, overflow: "visible", zIndex: 2 }}
-                >
-                  <Pressable
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: focused }}
-                    accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
-                    onPress={onPress}
-                    onLongPress={onLongPress}
-                    className="absolute items-center justify-center rounded-full"
-                    style={{
-                      top: -22,
-                      width: CENTER_SIZE,
-                      height: CENTER_SIZE,
-                      backgroundColor: colors.primary,
-                      borderWidth: 5,
-                      borderColor: colors.card,
-                    }}
-                    hitSlop={8}
+              if (isCenter) {
+                return (
+                  <View
+                    key={route.key}
+                    className="items-center justify-center gap-1 px-0.5"
+                    style={{ flex: TAB_FLEX, minHeight: 44 }}
                   >
-                    <meta.Icon size={24} color={colors.primaryForeground} strokeWidth={2.2} />
-                  </Pressable>
+                    <View style={{ width: ICON_SIZE, height: ICON_SIZE }} />
+                    <Text
+                      className={`text-center text-[10px] font-medium ${
+                        focused ? "text-primary" : "text-muted-foreground"
+                      }`}
+                      numberOfLines={1}
+                      style={{
+                        width: "100%",
+                        paddingHorizontal: 2,
+                      }}
+                    >
+                      {label}
+                    </Text>
+                  </View>
+                );
+              }
+
+              const tint = focused ? colors.primary : colors.mutedForeground;
+
+              return (
+                <Pressable
+                  key={route.key}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: focused }}
+                  accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
+                  onPress={onPress}
+                  onLongPress={onLongPress}
+                  className="items-center justify-center gap-1 px-0.5"
+                  style={{ flex: TAB_FLEX, minHeight: 44 }}
+                >
+                  <meta.Icon size={ICON_SIZE} color={tint} strokeWidth={focused ? 2.2 : 1.8} />
                   <Text
-                    className={`absolute text-center text-[10px] font-medium ${
+                    className={`w-full text-center text-[10px] font-medium ${
                       focused ? "text-primary" : "text-muted-foreground"
                     }`}
                     numberOfLines={1}
-                    style={{
-                      bottom: 8,
-                      width: "100%",
-                      paddingHorizontal: 2,
-                    }}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
                   >
                     {label}
                   </Text>
-                </View>
+                </Pressable>
               );
-            }
-
-            const tint = focused ? colors.primary : colors.mutedForeground;
-
-            return (
-              <Pressable
-                key={route.key}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: focused }}
-                accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
-                onPress={onPress}
-                onLongPress={onLongPress}
-                className="items-center justify-center gap-1 px-0.5"
-                style={{ flex: TAB_FLEX, minHeight: 44 }}
-              >
-                <meta.Icon size={ICON_SIZE} color={tint} strokeWidth={focused ? 2.2 : 1.8} />
-                <Text
-                  className={`w-full text-center text-[10px] font-medium ${
-                    focused ? "text-primary" : "text-muted-foreground"
-                  }`}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.8}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
+            })}
+          </View>
         </View>
+
+        {centerRoute && centerMeta ? (
+          <Pressable
+            accessibilityRole="tab"
+            accessibilityState={{ selected: centerFocused }}
+            accessibilityLabel={centerOptions?.tabBarAccessibilityLabel ?? centerLabel}
+            onPress={onCenterPress}
+            onLongPress={onCenterLongPress}
+            className="absolute items-center justify-center rounded-full"
+            style={{
+              alignSelf: "center",
+              top: -22,
+              width: CENTER_SIZE,
+              height: CENTER_SIZE,
+              backgroundColor: colors.primary,
+              borderWidth: 5,
+              borderColor: colors.card,
+              zIndex: 2,
+            }}
+            hitSlop={8}
+          >
+            <centerMeta.Icon size={24} color={colors.primaryForeground} strokeWidth={2.2} />
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );

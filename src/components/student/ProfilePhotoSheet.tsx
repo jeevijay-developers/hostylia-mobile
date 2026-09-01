@@ -22,10 +22,8 @@ export function ProfilePhotoSheet({
   const { t } = useTranslation();
   const colors = useThemeColors();
 
-  if (!isOpen) return null;
-
   return (
-    <BottomSheet isOpen onOpenChange={onOpenChange}>
+    <BottomSheet isOpen={isOpen} onOpenChange={onOpenChange}>
       <BottomSheet.Portal>
         <BlurredBottomSheetOverlay />
         <BottomSheet.Content>

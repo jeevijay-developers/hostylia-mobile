@@ -36,6 +36,11 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "@/components/EmptyState";
+import {
+  KeyboardAwareField,
+  KeyboardAwareScroll,
+  KeyboardAwareView,
+} from "@/components/ui/KeyboardAwareScroll";
 import { WardenScreenChrome } from "@/components/warden/WardenScreenChrome";
 import { useResolvedRole } from "@/lib/user-role";
 import { useMyStaffProperty } from "@/lib/staff-scope";
@@ -54,6 +59,7 @@ import {
   checkVisitor,
   createVisitor,
 } from "@/lib/warden-mutations";
+import { WardenGateListSkeleton } from "@/components/warden/WardenSkeletons";
 import { useThemeColors } from "@/theme/use-theme-colors";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -491,24 +497,34 @@ function QrCameraScanner({
         <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Or enter manually
         </Text>
-        <TextInput
-          className="rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
-          placeholder="Pass ID (UUID)"
-          placeholderTextColor={colors.mutedForeground}
-          value={passId}
-          onChangeText={setPassId}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-        <TextInput
-          className="rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
-          placeholder="QR token"
-          placeholderTextColor={colors.mutedForeground}
-          value={token}
-          onChangeText={setToken}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
+        <KeyboardAwareField>
+          {({ onFocus }) => (
+            <TextInput
+              className="rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
+              placeholder="Pass ID (UUID)"
+              placeholderTextColor={colors.mutedForeground}
+              value={passId}
+              onChangeText={setPassId}
+              onFocus={onFocus}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          )}
+        </KeyboardAwareField>
+        <KeyboardAwareField>
+          {({ onFocus }) => (
+            <TextInput
+              className="rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
+              placeholder="QR token"
+              placeholderTextColor={colors.mutedForeground}
+              value={token}
+              onChangeText={setToken}
+              onFocus={onFocus}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          )}
+        </KeyboardAwareField>
         <Pressable
           onPress={() => { onManualScan(passId.trim(), token.trim()); setPassId(""); setToken(""); }}
           disabled={!passId.trim() || !token.trim()}
@@ -571,6 +587,7 @@ function RegisterVisitorModal({
 
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <KeyboardAwareView>
       <View className="flex-1 bg-background">
         <View className="flex-row items-center justify-between border-b border-border bg-card px-4 py-4">
           <Text className="text-base font-bold text-foreground">Register Visitor</Text>
@@ -579,10 +596,8 @@ function RegisterVisitorModal({
           </Pressable>
         </View>
 
-        <ScrollView
-          className="flex-1"
+        <KeyboardAwareScroll
           contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
-          keyboardShouldPersistTaps="handled"
         >
           {/* Host student picker */}
           <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
@@ -602,13 +617,18 @@ function RegisterVisitorModal({
             <>
               <View className="flex-row items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5 mb-2">
                 <Search size={14} color={colors.mutedForeground} strokeWidth={1.8} />
-                <TextInput
-                  className="flex-1 text-sm text-foreground"
-                  placeholder="Search students…"
-                  placeholderTextColor={colors.mutedForeground}
-                  value={hostSearch}
-                  onChangeText={setHostSearch}
-                />
+                <KeyboardAwareField className="flex-1">
+                  {({ onFocus }) => (
+                    <TextInput
+                      className="text-sm text-foreground"
+                      placeholder="Search students…"
+                      placeholderTextColor={colors.mutedForeground}
+                      value={hostSearch}
+                      onChangeText={setHostSearch}
+                      onFocus={onFocus}
+                    />
+                  )}
+                </KeyboardAwareField>
               </View>
               <View className="rounded-xl border border-border bg-card mb-4 overflow-hidden" style={{ maxHeight: 160 }}>
                 <FlatList
@@ -653,8 +673,9 @@ function RegisterVisitorModal({
               <Text className="text-sm font-semibold text-primary-foreground">Register Visitor</Text>
             )}
           </Pressable>
-        </ScrollView>
+        </KeyboardAwareScroll>
       </View>
+      </KeyboardAwareView>
     </Modal>
   );
 }
@@ -674,19 +695,24 @@ function FormField({
 }) {
   const colors = useThemeColors();
   return (
-    <View className="mb-4">
-      <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
-        {label}
-      </Text>
-      <TextInput
-        className="rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
-        placeholder={placeholder}
-        placeholderTextColor={colors.mutedForeground}
-        value={value}
-        onChangeText={onChange}
-        keyboardType={keyboardType ?? "default"}
-      />
-    </View>
+    <KeyboardAwareField className="mb-4">
+      {({ onFocus }) => (
+        <>
+          <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+            {label}
+          </Text>
+          <TextInput
+            className="rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
+            placeholder={placeholder}
+            placeholderTextColor={colors.mutedForeground}
+            value={value}
+            onChangeText={onChange}
+            onFocus={onFocus}
+            keyboardType={keyboardType ?? "default"}
+          />
+        </>
+      )}
+    </KeyboardAwareField>
   );
 }
 
@@ -861,11 +887,6 @@ export default function WardenGateScreen() {
 
   return (
     <WardenScreenChrome>
-      <View className="border-b border-border bg-background px-4 pb-3 pr-16 pt-3">
-        <Text className="text-2xl font-bold text-foreground">{t("warden.gateScreen.title")}</Text>
-        <Text className="mt-1 text-sm text-muted-foreground">{t("warden.gateScreen.subtitle")}</Text>
-      </View>
-
       {/* KPI strip */}
       <ScrollView
         horizontal
@@ -944,8 +965,8 @@ export default function WardenGateScreen() {
           </View>
 
           {filteredPassesQ.isLoading ? (
-            <View className="flex-1 items-center justify-center">
-              <ActivityIndicator color={colors.primary} />
+            <View className="flex-1 pt-3">
+              <WardenGateListSkeleton rows={4} />
             </View>
           ) : (
             <FlatList
@@ -991,10 +1012,8 @@ export default function WardenGateScreen() {
       )}
 
       {tab === "scan" && (
-        <ScrollView
-          className="flex-1"
+        <KeyboardAwareScroll
           contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
-          showsVerticalScrollIndicator={false}
         >
           {/* Direction toggle */}
           <View className="flex-row gap-2 mb-4">
@@ -1050,7 +1069,7 @@ export default function WardenGateScreen() {
           {!activeQ.isLoading && (activeQ.data ?? []).filter((p) => p.status === "ACTIVE").length === 0 && (
             <Text className="text-sm text-muted-foreground">No one is currently out.</Text>
           )}
-        </ScrollView>
+        </KeyboardAwareScroll>
       )}
 
       {tab === "visitors" && (
@@ -1100,8 +1119,8 @@ export default function WardenGateScreen() {
           </View>
 
           {visitorsQ.isLoading ? (
-            <View className="flex-1 items-center justify-center">
-              <ActivityIndicator color={colors.primary} />
+            <View className="flex-1 pt-3">
+              <WardenGateListSkeleton rows={4} />
             </View>
           ) : (
             <FlatList
@@ -1156,8 +1175,8 @@ export default function WardenGateScreen() {
           </ScrollView>
 
           {eventsQ.isLoading ? (
-            <View className="flex-1 items-center justify-center">
-              <ActivityIndicator color={colors.primary} />
+            <View className="flex-1 pt-3">
+              <WardenGateListSkeleton rows={5} />
             </View>
           ) : (
             <FlatList

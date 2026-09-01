@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { BedDouble, CheckCircle2, Clock3, Users } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
@@ -11,7 +11,7 @@ import { useAttendance, useStudentsInProperty } from "@/lib/ops";
 import { useMyStaffProperty, useWardenPermissions } from "@/lib/staff-scope";
 import { supabase } from "@/lib/supabase";
 import { useResolvedRole } from "@/lib/user-role";
-import { useThemeColors } from "@/theme/use-theme-colors";
+import { WardenReportsSkeleton } from "@/components/warden/WardenSkeletons";
 
 function ReportSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -24,7 +24,6 @@ function ReportSection({ title, children }: { title: string; children: React.Rea
 
 export default function WardenReportsScreen() {
   const { t } = useTranslation();
-  const colors = useThemeColors();
   const roleQ = useResolvedRole();
   const propertyQ = useMyStaffProperty(roleQ.data?.userId, undefined, roleQ.data?.tenantId);
   const propertyId = propertyQ.data ?? null;
@@ -84,7 +83,7 @@ export default function WardenReportsScreen() {
     <View className="flex-1 bg-background">
       <WardenBackHeader title={t("warden.reports.title")} />
       {loading ? (
-        <View className="flex-1 items-center justify-center"><ActivityIndicator color={colors.primary} /></View>
+        <WardenReportsSkeleton />
       ) : (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
           <View className="gap-4">

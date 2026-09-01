@@ -1,7 +1,7 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-/** Space reserved above the fixed bottom tab bar (incl. raised Attendance FAB). Matches web `pb-24`. */
+/** Bottom padding so scroll content clears the floating warden tab bar + raised Attendance FAB. */
 export function useWardenTabBarInset(extra = 0) {
   const insets = useSafeAreaInsets();
-  return 96 + Math.max(insets.bottom, 8) + extra;
+  return 108 + Math.max(insets.bottom, 10) + extra;
 }

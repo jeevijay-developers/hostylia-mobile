@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from "react-native";
+import type { Href } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 
 import { goBackOrReplace } from "@/lib/navigation";
@@ -9,9 +10,13 @@ import { useThemeColors } from "@/theme/use-theme-colors";
 export function WardenBackHeader({
   title,
   onBack,
+  fallbackHref = wardenTab.brief,
+  right,
 }: {
   title: string;
   onBack?: () => void;
+  fallbackHref?: Href;
+  right?: React.ReactNode;
 }) {
   const colors = useThemeColors();
 
@@ -20,15 +25,16 @@ export function WardenBackHeader({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Go back"
-        onPress={onBack ?? (() => goBackOrReplace(wardenTab.brief))}
+        onPress={onBack ?? (() => goBackOrReplace(fallbackHref))}
         className="h-11 w-11 items-center justify-center"
         hitSlop={8}
       >
         <ChevronLeft size={24} color={colors.foreground} strokeWidth={2} />
       </Pressable>
-      <Text className="flex-1 text-lg font-semibold text-foreground" numberOfLines={1}>
+      <Text className="min-w-0 flex-1 text-lg font-semibold text-foreground" numberOfLines={1}>
         {title}
       </Text>
+      {right ? <View className="shrink-0 pr-2">{right}</View> : null}
     </View>
   );
 }

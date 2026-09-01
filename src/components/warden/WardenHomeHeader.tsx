@@ -1,9 +1,10 @@
-import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import { Pressable, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { Bell } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
+import { useMyNotifications } from "@/lib/notifications";
 import { supabase } from "@/lib/supabase";
 import { useResolvedRole } from "@/lib/user-role";
 import { useThemeColors } from "@/theme/use-theme-colors";
@@ -37,6 +38,7 @@ export function WardenHomeHeader() {
   const colors = useThemeColors();
   const roleQ = useResolvedRole();
   const userId = roleQ.data?.userId ?? null;
+  const notificationsQ = useMyNotifications();
 
   const profileQ = useQuery({
     queryKey: ["warden-profile-initial", userId],
@@ -53,13 +55,33 @@ export function WardenHomeHeader() {
     },
   });
 
-  const initial = profileQ.data?.full_name?.trim().charAt(0).toUpperCase() ?? "W";
+  const initial =
+    profileQ.data?.full_name?.trim().charAt(0).toUpperCase() ?? "W";
+  const unreadCount = (notificationsQ.data ?? []).filter(
+    (n) => !n.read_at,
+  ).length;
 
   return (
     <View className="h-14 flex-row items-center justify-between border-b border-border/80 bg-background px-4">
-      <HeaderIconButton onPress={() => {}} label={t("warden.header.notifications")}>
-        <Bell size={20} color={colors.foreground} strokeWidth={1.8} />
-      </HeaderIconButton>
+      <View className="relative">
+        <HeaderIconButton
+          onPress={() => router.push("/(warden)/notifications")}
+          label={t("warden.header.notifications")}
+        >
+          <Bell size={20} color={colors.foreground} strokeWidth={1.8} />
+        </HeaderIconButton>
+        {unreadCount > 0 ? (
+          <View
+            pointerEvents="none"
+            className="absolute right-1 top-1 min-h-4 min-w-4 items-center justify-center rounded-full px-1"
+            style={{ backgroundColor: colors.destructive }}
+          >
+            <Text className="text-[10px] font-bold text-white">
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </Text>
+          </View>
+        ) : null}
+      </View>
 
       <Pressable
         onPress={() => router.push("/(warden)/profile")}
@@ -72,7 +94,10 @@ export function WardenHomeHeader() {
           className="h-9 w-9 items-center justify-center rounded-full"
           style={{ backgroundColor: colors.primary }}
         >
-          <Text className="text-sm font-semibold" style={{ color: colors.primaryForeground }}>
+          <Text
+            className="text-sm font-semibold"
+            style={{ color: colors.primaryForeground }}
+          >
             {initial}
           </Text>
         </View>

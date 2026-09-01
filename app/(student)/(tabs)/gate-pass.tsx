@@ -18,7 +18,7 @@ import {
 import { Send } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 
 import { QrCode } from "@/components/QrCode";
 import { StudentScreenHeader } from "@/components/student/StudentScreenHeader";
@@ -27,6 +27,10 @@ import {
   StudentCardListSkeleton,
   StudentListScreenSkeleton,
 } from "@/components/student/StudentSkeletons";
+import {
+  KeyboardAwareField,
+  KeyboardAwareScroll,
+} from "@/components/ui/KeyboardAwareScroll";
 import { useStudentTabBarInset } from "@/hooks/use-student-tab-bar-inset";
 import { sha256Hex, randomHex } from "@/lib/sha256";
 import {
@@ -207,68 +211,98 @@ function RequestForm({
         </Typography>
       </Card.Header>
       <Card.Body className="gap-3 p-4">
-        <TextField isRequired>
-          <Label>{t("student.gatePassReason")}</Label>
-          <Input
-            value={reason}
-            onChangeText={setReason}
-            maxLength={200}
-            placeholder={t("student.gatePassReasonHint")}
-          />
-        </TextField>
+        <KeyboardAwareField>
+          {({ onFocus }) => (
+            <TextField isRequired>
+              <Label>{t("student.gatePassReason")}</Label>
+              <Input
+                value={reason}
+                onChangeText={setReason}
+                onFocus={onFocus}
+                maxLength={200}
+                placeholder={t("student.gatePassReasonHint")}
+              />
+            </TextField>
+          )}
+        </KeyboardAwareField>
 
-        <TextField>
-          <Label>
-            {t("student.gatePassDest")} {t("common.optional")}
-          </Label>
-          <Input
-            value={destination}
-            onChangeText={setDestination}
-            maxLength={200}
-            placeholder="e.g. Home, Market"
-          />
-        </TextField>
+        <KeyboardAwareField>
+          {({ onFocus }) => (
+            <TextField>
+              <Label>
+                {t("student.gatePassDest")} {t("common.optional")}
+              </Label>
+              <Input
+                value={destination}
+                onChangeText={setDestination}
+                onFocus={onFocus}
+                maxLength={200}
+                placeholder="e.g. Home, Market"
+              />
+            </TextField>
+          )}
+        </KeyboardAwareField>
 
         <View className="flex-row gap-2">
-          <TextField className="flex-1">
-            <Label>{t("student.gatePassOutDate")}</Label>
-            <Input
-              value={outDate}
-              onChangeText={setOutDate}
-              placeholder="YYYY-MM-DD"
-              keyboardType="numbers-and-punctuation"
-            />
-          </TextField>
-          <TextField className="flex-1">
-            <Label>{t("student.gatePassOutTime")}</Label>
-            <Input
-              value={outTime}
-              onChangeText={setOutTime}
-              placeholder="HH:MM"
-              keyboardType="numbers-and-punctuation"
-            />
-          </TextField>
+          <KeyboardAwareField className="flex-1">
+            {({ onFocus }) => (
+              <TextField className="flex-1">
+                <Label>{t("student.gatePassOutDate")}</Label>
+                <Input
+                  value={outDate}
+                  onChangeText={setOutDate}
+                  onFocus={onFocus}
+                  placeholder="YYYY-MM-DD"
+                  keyboardType="numbers-and-punctuation"
+                />
+              </TextField>
+            )}
+          </KeyboardAwareField>
+          <KeyboardAwareField className="flex-1">
+            {({ onFocus }) => (
+              <TextField className="flex-1">
+                <Label>{t("student.gatePassOutTime")}</Label>
+                <Input
+                  value={outTime}
+                  onChangeText={setOutTime}
+                  onFocus={onFocus}
+                  placeholder="HH:MM"
+                  keyboardType="numbers-and-punctuation"
+                />
+              </TextField>
+            )}
+          </KeyboardAwareField>
         </View>
 
         <View className="flex-row gap-2">
-          <TextField className="flex-1">
-            <Label>{t("student.gatePassInDate")}</Label>
-            <Input
-              value={inDate}
-              onChangeText={setInDate}
-              placeholder="YYYY-MM-DD"
-              keyboardType="numbers-and-punctuation"
-            />
-          </TextField>
-          <TextField className="flex-1">
-            <Label>{t("student.gatePassInTime")}</Label>
-            <Input
-              value={inTime}
-              onChangeText={setInTime}
-              placeholder="HH:MM"
-              keyboardType="numbers-and-punctuation"
-            />
-          </TextField>
+          <KeyboardAwareField className="flex-1">
+            {({ onFocus }) => (
+              <TextField className="flex-1">
+                <Label>{t("student.gatePassInDate")}</Label>
+                <Input
+                  value={inDate}
+                  onChangeText={setInDate}
+                  onFocus={onFocus}
+                  placeholder="YYYY-MM-DD"
+                  keyboardType="numbers-and-punctuation"
+                />
+              </TextField>
+            )}
+          </KeyboardAwareField>
+          <KeyboardAwareField className="flex-1">
+            {({ onFocus }) => (
+              <TextField className="flex-1">
+                <Label>{t("student.gatePassInTime")}</Label>
+                <Input
+                  value={inTime}
+                  onChangeText={setInTime}
+                  onFocus={onFocus}
+                  placeholder="HH:MM"
+                  keyboardType="numbers-and-punctuation"
+                />
+              </TextField>
+            )}
+          </KeyboardAwareField>
         </View>
 
         {!canSubmit ? (
@@ -319,10 +353,10 @@ export default function StudentGatePassScreen() {
   }
 
   return (
-    <ScrollView
+    <KeyboardAwareScroll
       className="flex-1 bg-background"
       contentContainerStyle={{ paddingBottom: tabBarInset }}
-      showsVerticalScrollIndicator={false}
+      bottomExtra={16}
     >
       <StudentScreenHeader
         title={t("student.gatePassTitle")}
@@ -373,6 +407,6 @@ export default function StudentGatePassScreen() {
           <PassCard key={p.id} pass={p as PassRow} />
         ))
       )}
-    </ScrollView>
+    </KeyboardAwareScroll>
   );
 }

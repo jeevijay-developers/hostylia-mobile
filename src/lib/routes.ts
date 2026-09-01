@@ -17,6 +17,19 @@ export const studentStack = {
   noticeDetail: "/(student)/notice-detail",
 } as const satisfies Record<string, Href>;
 
+/** Warden stack screens sit above tabs on the parent Stack. */
+export const wardenStack = {
+  profile: "/(warden)/profile",
+  profileEdit: "/(warden)/profile-edit",
+  notifications: "/(warden)/notifications",
+  mess: "/(warden)/mess",
+  notices: "/(warden)/notices",
+  activity: "/(warden)/activity",
+  reports: "/(warden)/reports",
+  studentDetail: "/(warden)/student-detail",
+  studentEdit: "/(warden)/student-edit",
+} as const satisfies Record<string, Href>;
+
 /** Warden tab screens live under `(tabs)`. */
 export const wardenTab = {
   brief: "/(warden)/(tabs)/brief",

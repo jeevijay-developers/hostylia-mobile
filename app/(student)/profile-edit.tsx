@@ -160,7 +160,8 @@ export default function StudentProfileEditScreen() {
       setSubmitted(true);
       const s = student.data;
       if (!s) throw new Error(t("student.profileEditMissing"));
-      if (form.fullName.trim().length < 2) throw new Error(t("student.profileNameMin"));
+      if (form.fullName.trim().length < 2)
+        throw new Error(t("student.profileNameMin"));
       if (form.phone.trim() && !phoneLooksValid(form.phone)) {
         throw new Error(t("student.profilePhoneInvalid"));
       }
@@ -169,9 +170,12 @@ export default function StudentProfileEditScreen() {
       }
       if (form.dob.trim()) {
         const dobIssue = validateDob(form.dob);
-        if (dobIssue === "future") throw new Error(t("student.profileDobFuture"));
-        if (dobIssue === "tooYoung") throw new Error(t("student.profileDobTooYoung"));
-        if (dobIssue === "tooOld") throw new Error(t("student.profileDobTooOld"));
+        if (dobIssue === "future")
+          throw new Error(t("student.profileDobFuture"));
+        if (dobIssue === "tooYoung")
+          throw new Error(t("student.profileDobTooYoung"));
+        if (dobIssue === "tooOld")
+          throw new Error(t("student.profileDobTooOld"));
         if (dobIssue) throw new Error(t("student.profileDobInvalid"));
       }
       if (form.academicYear.trim() && !isAcademicYear(form.academicYear)) {
@@ -189,7 +193,10 @@ export default function StudentProfileEditScreen() {
         academic_year: form.academicYear.trim() || null,
       };
 
-      const { error } = await supabase.from("students").update(payload).eq("id", s.id);
+      const { error } = await supabase
+        .from("students")
+        .update(payload)
+        .eq("id", s.id);
       if (error) throw new Error(error.message);
 
       const { data: auth } = await supabase.auth.getUser();
@@ -206,7 +213,10 @@ export default function StudentProfileEditScreen() {
           })
           .eq("id", profileId);
         if (profileError) {
-          console.warn("[student profile-edit] profile sync:", profileError.message);
+          console.warn(
+            "[student profile-edit] profile sync:",
+            profileError.message,
+          );
         }
       }
     },
@@ -385,7 +395,9 @@ export default function StudentProfileEditScreen() {
                       </Dialog.Content>
                     </Dialog.Portal>
                   </Dialog>
-                  <FieldError isInvalid={Boolean(dobError)}>{dobError}</FieldError>
+                  <FieldError isInvalid={Boolean(dobError)}>
+                    {dobError}
+                  </FieldError>
                 </View>
 
                 <View ref={instituteRef} collapsable={false}>
@@ -427,12 +439,14 @@ export default function StudentProfileEditScreen() {
                   >
                     <Select.Trigger className="w-full">
                       <Select.Value
-                        placeholder={t("student.profileAcademicYearPlaceholder")}
+                        placeholder={t(
+                          "student.profileAcademicYearPlaceholder",
+                        )}
                       />
                       <Select.TriggerIndicator />
                     </Select.Trigger>
                     <Select.Portal>
-                      <Select.Overlay className="bg-backdrop/50" />
+                      <Select.Overlay className="bg-default-soft" />
                       <Select.Content presentation="dialog">
                         <Select.Close />
                         <Select.ListLabel>
@@ -448,8 +462,12 @@ export default function StudentProfileEditScreen() {
                       </Select.Content>
                     </Select.Portal>
                   </Select>
-                  <Description>{t("student.profileAcademicYearHint")}</Description>
-                  <FieldError isInvalid={Boolean(yearError)}>{yearError}</FieldError>
+                  <Description>
+                    {t("student.profileAcademicYearHint")}
+                  </Description>
+                  <FieldError isInvalid={Boolean(yearError)}>
+                    {yearError}
+                  </FieldError>
                 </View>
               </Card.Body>
             </Card>

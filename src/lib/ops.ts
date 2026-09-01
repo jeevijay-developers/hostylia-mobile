@@ -27,6 +27,9 @@ export interface StudentInProperty {
   admission_number: string;
   photo_path: string | null;
   status: string;
+  academic_institute: string | null;
+  course_name: string | null;
+  academic_year: string | null;
   allocations: Array<{
     status: string;
     room_id: string | null;
@@ -157,7 +160,7 @@ export function useStudentsInProperty(propertyId: string | null) {
       const { data, error } = await supabase
         .from("students")
         .select(
-          "id, full_name, admission_number, photo_path, status, allocations(status, room_id, block_id, beds(code), rooms(room_number), blocks(name))",
+          "id, full_name, admission_number, photo_path, status, academic_institute, course_name, academic_year, allocations(status, room_id, block_id, beds(code), rooms(room_number), blocks(name))",
         )
         .eq("property_id", propertyId!)
         .eq("status", "ACTIVE")

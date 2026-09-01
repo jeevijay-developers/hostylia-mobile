@@ -4,10 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShieldCheck } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
+import { KeyboardAwareField } from "@/components/ui/KeyboardAwareScroll";
 import { WardenSectionCard } from "@/components/warden/ui";
 import { WardenTowerMark } from "@/components/warden/WardenTowerMark";
 import { supabase } from "@/lib/supabase";
 import { useResolvedRole } from "@/lib/user-role";
+import { WardenKycQueueSkeleton } from "@/components/warden/WardenSkeletons";
 import { useThemeColors } from "@/theme/use-theme-colors";
 
 interface PendingKycDoc {
@@ -72,7 +74,7 @@ export function KycApprovalQueueCard() {
       titleAccessory={<ShieldCheck size={16} color={colors.primary} strokeWidth={2} />}
     >
       {kycQ.isLoading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginVertical: 16 }} />
+        <WardenKycQueueSkeleton rows={2} />
       ) : null}
       {!kycQ.isLoading && (kycQ.data ?? []).length === 0 ? (
         <KycEmptyState title={t("warden.kyc.empty")} />
@@ -150,13 +152,18 @@ function KycQueueRow({ doc }: { doc: PendingKycDoc }) {
 
       {rejecting ? (
         <View className="mt-2 gap-2">
-          <TextInput
-            value={reason}
-            onChangeText={setReason}
-            placeholder={t("warden.kyc.reasonPlaceholder")}
-            placeholderTextColor={colors.mutedForeground}
-            className="min-h-11 rounded-lg border border-border bg-card px-3 text-sm text-foreground"
-          />
+          <KeyboardAwareField>
+            {({ onFocus }) => (
+              <TextInput
+                value={reason}
+                onChangeText={setReason}
+                onFocus={onFocus}
+                placeholder={t("warden.kyc.reasonPlaceholder")}
+                placeholderTextColor={colors.mutedForeground}
+                className="min-h-11 rounded-lg border border-border bg-card px-3 text-sm text-foreground"
+              />
+            )}
+          </KeyboardAwareField>
           <View className="flex-row gap-2">
             <Pressable
               onPress={() => setRejecting(false)}

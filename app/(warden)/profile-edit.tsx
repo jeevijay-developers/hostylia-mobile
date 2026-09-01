@@ -1,9 +1,14 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import {
+  KeyboardAwareField,
+  KeyboardAwareScroll,
+} from "@/components/ui/KeyboardAwareScroll";
 import { WardenBackHeader } from "@/components/warden/WardenBackHeader";
+import { WardenProfileEditSkeleton } from "@/components/warden/WardenSkeletons";
 import { goBackOrReplace } from "@/lib/navigation";
 import { supabase } from "@/lib/supabase";
 import { useResolvedRole } from "@/lib/user-role";
@@ -26,8 +31,19 @@ type Fields = {
 };
 
 const empty: Fields = {
-  fullName: "", phone: "", email: "", emergencyName: "", emergencyNumber: "",
-  alternatePhone: "", dob: "", gender: "", bloodGroup: "", line1: "", city: "", state: "", pincode: "",
+  fullName: "",
+  phone: "",
+  email: "",
+  emergencyName: "",
+  emergencyNumber: "",
+  alternatePhone: "",
+  dob: "",
+  gender: "",
+  bloodGroup: "",
+  line1: "",
+  city: "",
+  state: "",
+  pincode: "",
 };
 
 function FormField({
@@ -45,22 +61,35 @@ function FormField({
 }) {
   const colors = useThemeColors();
   return (
-    <View className="gap-1.5">
-      <Text className="text-xs font-medium text-muted-foreground">{label}</Text>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        keyboardType={keyboardType}
-        autoCapitalize={autoCapitalize}
-        placeholder={label}
-        placeholderTextColor={colors.mutedForeground}
-        className="min-h-11 rounded-xl border border-border bg-background px-3 text-sm text-foreground"
-      />
-    </View>
+    <KeyboardAwareField>
+      {({ onFocus }) => (
+        <View className="gap-1.5">
+          <Text className="text-xs font-medium text-muted-foreground">{label}</Text>
+          <TextInput
+            value={value}
+            onChangeText={onChangeText}
+            keyboardType={keyboardType}
+            autoCapitalize={autoCapitalize}
+            placeholder={label}
+            placeholderTextColor={colors.mutedForeground}
+            onFocus={onFocus}
+            className="min-h-11 rounded-xl border border-border bg-background px-3 text-sm text-foreground"
+          />
+        </View>
+      )}
+    </KeyboardAwareField>
   );
 }
 
-function Chips({ values, value, onChange }: { values: string[]; value: string; onChange: (value: string) => void }) {
+function Chips({
+  values,
+  value,
+  onChange,
+}: {
+  values: string[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
   return (
     <View className="flex-row flex-wrap gap-2">
       {values.map((item) => {
@@ -73,7 +102,9 @@ function Chips({ values, value, onChange }: { values: string[]; value: string; o
               active ? "border-primary bg-primary/10" : "border-border bg-background"
             }`}
           >
-            <Text className={`text-xs font-medium ${active ? "text-primary" : "text-foreground"}`}>{item}</Text>
+            <Text className={`text-xs font-medium ${active ? "text-primary" : "text-foreground"}`}>
+              {item}
+            </Text>
           </Pressable>
         );
       })}
@@ -88,7 +119,8 @@ export default function WardenProfileEditScreen() {
   const roleQ = useResolvedRole();
   const userId = roleQ.data?.userId ?? null;
   const [form, setForm] = useState(empty);
-  const set = (key: keyof Fields) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
+  const set = (key: keyof Fields) => (value: string) =>
+    setForm((current) => ({ ...current, [key]: value }));
 
   const profileQ = useQuery({
     queryKey: ["warden-profile", userId],
@@ -103,7 +135,9 @@ export default function WardenProfileEditScreen() {
   useEffect(() => {
     const profile = profileQ.data;
     if (!profile) return;
-    const address = (profile.address ?? {}) as Partial<Record<"line1" | "city" | "state" | "pincode", string>>;
+    const address = (profile.address ?? {}) as Partial<
+      Record<"line1" | "city" | "state" | "pincode", string>
+    >;
     setForm({
       fullName: profile.full_name ?? "",
       phone: profile.phone ?? "",
@@ -125,7 +159,12 @@ export default function WardenProfileEditScreen() {
     mutationFn: async () => {
       if (!userId) throw new Error(t("warden.profile.notAuthenticated"));
       if (form.fullName.trim().length < 2) throw new Error(t("warden.profile.nameMin"));
-      const address = { line1: form.line1.trim(), city: form.city.trim(), state: form.state.trim(), pincode: form.pincode.trim() };
+      const address = {
+        line1: form.line1.trim(),
+        city: form.city.trim(),
+        state: form.state.trim(),
+        pincode: form.pincode.trim(),
+      };
       const { error } = await supabase
         .from("profiles")
         .update({
@@ -147,45 +186,108 @@ export default function WardenProfileEditScreen() {
       void queryClient.invalidateQueries({ queryKey: ["warden-profile", userId] });
       goBackOrReplace("/(warden)/profile");
     },
-    onError: (error) => Alert.alert(t("common.error"), error instanceof Error ? error.message : t("common.errorGeneric")),
+    onError: (error) =>
+      Alert.alert(
+        t("common.error"),
+        error instanceof Error ? error.message : t("common.errorGeneric"),
+      ),
   });
 
   return (
     <View className="flex-1 bg-background">
       <WardenBackHeader title={t("warden.profile.edit")} />
       {profileQ.isLoading ? (
-        <View className="flex-1 items-center justify-center"><ActivityIndicator color={colors.primary} /></View>
+        <WardenProfileEditSkeleton />
       ) : (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+        <KeyboardAwareScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
           <View className="gap-4 rounded-2xl border border-border bg-card p-4">
-            <FormField label={t("warden.profile.fullName")} value={form.fullName} onChangeText={set("fullName")} autoCapitalize="words" />
-            <FormField label={t("warden.profile.phone")} value={form.phone} onChangeText={set("phone")} keyboardType="phone-pad" />
-            <FormField label={t("warden.profile.email")} value={form.email} onChangeText={set("email")} keyboardType="email-address" autoCapitalize="none" />
-            <FormField label={t("warden.profile.emergencyName")} value={form.emergencyName} onChangeText={set("emergencyName")} autoCapitalize="words" />
-            <FormField label={t("warden.profile.emergencyNumber")} value={form.emergencyNumber} onChangeText={set("emergencyNumber")} keyboardType="phone-pad" />
-            <FormField label={t("warden.profile.alternatePhone")} value={form.alternatePhone} onChangeText={set("alternatePhone")} keyboardType="phone-pad" />
-            <FormField label={t("warden.profile.dobHint")} value={form.dob} onChangeText={set("dob")} autoCapitalize="none" />
+            <FormField
+              label={t("warden.profile.fullName")}
+              value={form.fullName}
+              onChangeText={set("fullName")}
+              autoCapitalize="words"
+            />
+            <FormField
+              label={t("warden.profile.phone")}
+              value={form.phone}
+              onChangeText={set("phone")}
+              keyboardType="phone-pad"
+            />
+            <FormField
+              label={t("warden.profile.email")}
+              value={form.email}
+              onChangeText={set("email")}
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
+            <FormField
+              label={t("warden.profile.emergencyName")}
+              value={form.emergencyName}
+              onChangeText={set("emergencyName")}
+              autoCapitalize="words"
+            />
+            <FormField
+              label={t("warden.profile.emergencyNumber")}
+              value={form.emergencyNumber}
+              onChangeText={set("emergencyNumber")}
+              keyboardType="phone-pad"
+            />
+            <FormField
+              label={t("warden.profile.alternatePhone")}
+              value={form.alternatePhone}
+              onChangeText={set("alternatePhone")}
+              keyboardType="phone-pad"
+            />
+            <FormField
+              label={t("warden.profile.dobHint")}
+              value={form.dob}
+              onChangeText={set("dob")}
+              autoCapitalize="none"
+            />
             <View className="gap-2">
-              <Text className="text-xs font-medium text-muted-foreground">{t("warden.profile.gender")}</Text>
+              <Text className="text-xs font-medium text-muted-foreground">
+                {t("warden.profile.gender")}
+              </Text>
               <Chips values={["MALE", "FEMALE", "OTHER"]} value={form.gender} onChange={set("gender")} />
             </View>
             <View className="gap-2">
-              <Text className="text-xs font-medium text-muted-foreground">{t("warden.profile.bloodGroup")}</Text>
-              <Chips values={["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]} value={form.bloodGroup} onChange={set("bloodGroup")} />
+              <Text className="text-xs font-medium text-muted-foreground">
+                {t("warden.profile.bloodGroup")}
+              </Text>
+              <Chips
+                values={["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]}
+                value={form.bloodGroup}
+                onChange={set("bloodGroup")}
+              />
             </View>
-            <FormField label={t("warden.profile.addressLine")} value={form.line1} onChangeText={set("line1")} />
+            <FormField
+              label={t("warden.profile.addressLine")}
+              value={form.line1}
+              onChangeText={set("line1")}
+            />
             <FormField label={t("warden.profile.city")} value={form.city} onChangeText={set("city")} />
             <FormField label={t("warden.profile.state")} value={form.state} onChangeText={set("state")} />
-            <FormField label={t("warden.profile.pincode")} value={form.pincode} onChangeText={set("pincode")} keyboardType="numeric" />
+            <FormField
+              label={t("warden.profile.pincode")}
+              value={form.pincode}
+              onChangeText={set("pincode")}
+              keyboardType="numeric"
+            />
           </View>
           <Pressable
             onPress={() => save.mutate()}
             disabled={save.isPending}
             className="mt-4 min-h-11 items-center justify-center rounded-xl bg-primary px-4"
           >
-            {save.isPending ? <ActivityIndicator color={colors.primaryForeground} /> : <Text className="text-sm font-semibold text-primary-foreground">{t("warden.profile.saveChanges")}</Text>}
+            {save.isPending ? (
+              <ActivityIndicator color={colors.primaryForeground} />
+            ) : (
+              <Text className="text-sm font-semibold text-primary-foreground">
+                {t("warden.profile.saveChanges")}
+              </Text>
+            )}
           </Pressable>
-        </ScrollView>
+        </KeyboardAwareScroll>
       )}
     </View>
   );

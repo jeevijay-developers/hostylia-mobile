@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import {
+  KeyboardAwareField,
+  KeyboardAwareScroll,
+} from "@/components/ui/KeyboardAwareScroll";
 import { WardenBackHeader } from "@/components/warden/WardenBackHeader";
 import { goBackOrReplace } from "@/lib/navigation";
 import { supabase } from "@/lib/supabase";
@@ -19,19 +23,24 @@ function PasswordField({
 }) {
   const colors = useThemeColors();
   return (
-    <View className="gap-1.5">
-      <Text className="text-xs font-medium text-muted-foreground">{label}</Text>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        secureTextEntry
-        autoCapitalize="none"
-        autoCorrect={false}
-        placeholder={label}
-        placeholderTextColor={colors.mutedForeground}
-        className="min-h-11 rounded-xl border border-border bg-background px-3 text-sm text-foreground"
-      />
-    </View>
+    <KeyboardAwareField>
+      {({ onFocus }) => (
+        <View className="gap-1.5">
+          <Text className="text-xs font-medium text-muted-foreground">{label}</Text>
+          <TextInput
+            value={value}
+            onChangeText={onChangeText}
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder={label}
+            placeholderTextColor={colors.mutedForeground}
+            onFocus={onFocus}
+            className="min-h-11 rounded-xl border border-border bg-background px-3 text-sm text-foreground"
+          />
+        </View>
+      )}
+    </KeyboardAwareField>
   );
 }
 
@@ -52,7 +61,10 @@ export default function WardenChangePasswordScreen() {
       const email = data.session.user.email;
       if (email) {
         if (!currentPassword) throw new Error(t("warden.password.currentRequired"));
-        const { error: signInError } = await supabase.auth.signInWithPassword({ email, password: currentPassword });
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password: currentPassword,
+        });
         if (signInError) throw new Error(t("warden.password.currentIncorrect"));
       }
       const { error } = await supabase.auth.updateUser({ password });
@@ -63,32 +75,52 @@ export default function WardenChangePasswordScreen() {
         { text: t("common.save"), onPress: () => goBackOrReplace("/(warden)/profile") },
       ]);
     },
-    onError: (error) => Alert.alert(t("common.error"), error instanceof Error ? error.message : t("common.errorGeneric")),
+    onError: (error) =>
+      Alert.alert(
+        t("common.error"),
+        error instanceof Error ? error.message : t("common.errorGeneric"),
+      ),
   });
 
   return (
     <View className="flex-1 bg-background">
       <WardenBackHeader title={t("warden.profile.changePassword")} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16 }}>
+      <KeyboardAwareScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <View className="gap-4 rounded-2xl border border-border bg-card p-4">
           <Text className="text-sm text-muted-foreground">{t("warden.password.description")}</Text>
-          <PasswordField label={t("warden.password.current")} value={currentPassword} onChangeText={setCurrentPassword} />
-          <PasswordField label={t("warden.password.new")} value={password} onChangeText={setPassword} />
-          <PasswordField label={t("warden.password.confirm")} value={confirmPassword} onChangeText={setConfirmPassword} />
+          <PasswordField
+            label={t("warden.password.current")}
+            value={currentPassword}
+            onChangeText={setCurrentPassword}
+          />
+          <PasswordField
+            label={t("warden.password.new")}
+            value={password}
+            onChangeText={setPassword}
+          />
+          <PasswordField
+            label={t("warden.password.confirm")}
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+          />
         </View>
         <Pressable
           onPress={() => changePassword.mutate()}
           disabled={changePassword.isPending || !password || !confirmPassword}
           className="mt-4 min-h-11 items-center justify-center rounded-xl bg-primary"
-          style={{ opacity: changePassword.isPending || !password || !confirmPassword ? 0.55 : 1 }}
+          style={{
+            opacity: changePassword.isPending || !password || !confirmPassword ? 0.55 : 1,
+          }}
         >
           {changePassword.isPending ? (
             <ActivityIndicator color={colors.primaryForeground} />
           ) : (
-            <Text className="text-sm font-semibold text-primary-foreground">{t("warden.profile.changePassword")}</Text>
+            <Text className="text-sm font-semibold text-primary-foreground">
+              {t("warden.profile.changePassword")}
+            </Text>
           )}
         </Pressable>
-      </ScrollView>
+      </KeyboardAwareScroll>
     </View>
   );
 }

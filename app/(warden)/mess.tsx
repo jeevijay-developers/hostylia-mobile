@@ -1,14 +1,27 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { ChevronLeft, ChevronRight, Clock, Trash2 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
+import {
+  KeyboardAwareField,
+  KeyboardAwareScroll,
+} from "@/components/ui/KeyboardAwareScroll";
+import { TimePickerSheet, displayTimeLabel } from "@/components/ui/TimePickerSheet";
 import { WardenBackHeader } from "@/components/warden/WardenBackHeader";
 import { useMessMenusForDate, useStudentsInProperty, type MessMenuRow } from "@/lib/ops";
 import { useMyStaffProperty, useWardenPermissions } from "@/lib/staff-scope";
 import { supabase } from "@/lib/supabase";
 import { useResolvedRole } from "@/lib/user-role";
+import { WardenMessScreenSkeleton } from "@/components/warden/WardenSkeletons";
 import { useThemeColors } from "@/theme/use-theme-colors";
 
 const MEALS = ["BREAKFAST", "LUNCH", "SNACKS", "DINNER"] as const;
@@ -93,7 +106,11 @@ function MenuCard({
           </Text>
           <View className="mt-1 flex-row items-center gap-1.5">
             <Clock size={13} color={colors.mutedForeground} />
-            <Text className="text-xs text-muted-foreground">{menu.serve_time?.slice(0, 5) || t("warden.mess.timeNotSet")}</Text>
+            <Text className="text-xs text-muted-foreground">
+              {menu.serve_time
+                ? displayTimeLabel(menu.serve_time.slice(0, 5), t("warden.mess.timeNotSet"))
+                : t("warden.mess.timeNotSet")}
+            </Text>
           </View>
         </View>
         {editable ? (
@@ -117,24 +134,34 @@ function MenuCard({
       <View className="border-t border-border pt-3">
         <Text className="mb-2 text-xs font-semibold text-foreground">{t("warden.mess.headcount")}</Text>
         <View className="flex-row gap-2">
-          <TextInput
-            value={expected}
-            onChangeText={setExpected}
-            editable={editable}
-            keyboardType="numeric"
-            placeholder={t("warden.mess.expected")}
-            placeholderTextColor={colors.mutedForeground}
-            className="min-h-11 flex-1 rounded-xl border border-border bg-background px-3 text-foreground"
-          />
-          <TextInput
-            value={actual}
-            onChangeText={setActual}
-            editable={editable}
-            keyboardType="numeric"
-            placeholder={t("warden.mess.actual")}
-            placeholderTextColor={colors.mutedForeground}
-            className="min-h-11 flex-1 rounded-xl border border-border bg-background px-3 text-foreground"
-          />
+          <KeyboardAwareField className="flex-1">
+            {({ onFocus }) => (
+              <TextInput
+                value={expected}
+                onChangeText={setExpected}
+                onFocus={onFocus}
+                editable={editable}
+                keyboardType="numeric"
+                placeholder={t("warden.mess.expected")}
+                placeholderTextColor={colors.mutedForeground}
+                className="min-h-11 rounded-xl border border-border bg-background px-3 text-foreground"
+              />
+            )}
+          </KeyboardAwareField>
+          <KeyboardAwareField className="flex-1">
+            {({ onFocus }) => (
+              <TextInput
+                value={actual}
+                onChangeText={setActual}
+                onFocus={onFocus}
+                editable={editable}
+                keyboardType="numeric"
+                placeholder={t("warden.mess.actual")}
+                placeholderTextColor={colors.mutedForeground}
+                className="min-h-11 rounded-xl border border-border bg-background px-3 text-foreground"
+              />
+            )}
+          </KeyboardAwareField>
           {editable ? (
             <Pressable onPress={() => saveHeadcount.mutate()} className="min-h-11 items-center justify-center rounded-xl bg-primary px-4">
               {saveHeadcount.isPending ? <ActivityIndicator color={colors.primaryForeground} /> : <Text className="text-sm font-semibold text-primary-foreground">{t("common.save")}</Text>}
@@ -161,6 +188,7 @@ export default function WardenMessScreen() {
   const [title, setTitle] = useState("");
   const [items, setItems] = useState("");
   const [serveTime, setServeTime] = useState("");
+  const [showTimePicker, setShowTimePicker] = useState(false);
   const menusQ = useMessMenusForDate(propertyId, date);
   const studentsQ = useStudentsInProperty(propertyId);
 
@@ -244,7 +272,7 @@ export default function WardenMessScreen() {
   return (
     <View className="flex-1 bg-background">
       <WardenBackHeader title={t("warden.mess.title")} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+      <KeyboardAwareScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <View className="mb-4 flex-row items-center justify-between rounded-2xl border border-border bg-card p-2">
           <Pressable onPress={() => setDate((value) => addDays(value, -1))} className="h-11 w-11 items-center justify-center">
             <ChevronLeft size={20} color={colors.foreground} />
@@ -268,9 +296,46 @@ export default function WardenMessScreen() {
                 </Pressable>
               ))}
             </View>
-            <TextInput value={title} onChangeText={setTitle} placeholder={t("warden.mess.titleOptional")} placeholderTextColor={colors.mutedForeground} className="min-h-11 rounded-xl border border-border bg-background px-3 text-foreground" />
-            <TextInput value={items} onChangeText={setItems} placeholder={t("warden.mess.itemsPlaceholder")} placeholderTextColor={colors.mutedForeground} multiline textAlignVertical="top" className="min-h-24 rounded-xl border border-border bg-background p-3 text-foreground" />
-            <TextInput value={serveTime} onChangeText={setServeTime} placeholder={t("warden.mess.timePlaceholder")} placeholderTextColor={colors.mutedForeground} keyboardType="numbers-and-punctuation" className="min-h-11 rounded-xl border border-border bg-background px-3 text-foreground" />
+            <KeyboardAwareField>
+              {({ onFocus }) => (
+                <TextInput value={title} onChangeText={setTitle} onFocus={onFocus} placeholder={t("warden.mess.titleOptional")} placeholderTextColor={colors.mutedForeground} className="min-h-11 rounded-xl border border-border bg-background px-3 text-foreground" />
+              )}
+            </KeyboardAwareField>
+            <KeyboardAwareField>
+              {({ onFocus }) => (
+                <TextInput value={items} onChangeText={setItems} onFocus={onFocus} placeholder={t("warden.mess.itemsPlaceholder")} placeholderTextColor={colors.mutedForeground} multiline textAlignVertical="top" className="min-h-24 rounded-xl border border-border bg-background p-3 text-foreground" />
+              )}
+            </KeyboardAwareField>
+            <Pressable
+              onPress={() => setShowTimePicker(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t("warden.mess.timePlaceholder")}
+              className="min-h-11 flex-row items-center gap-2 rounded-xl border border-border bg-background px-3"
+            >
+              <Clock size={16} color={colors.mutedForeground} strokeWidth={1.8} />
+              <Text
+                className={`flex-1 text-sm ${serveTime ? "text-foreground" : "text-muted-foreground"}`}
+              >
+                {displayTimeLabel(serveTime, t("warden.mess.timePlaceholder"))}
+              </Text>
+              {serveTime ? (
+                <Pressable
+                  onPress={() => setServeTime("")}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("common.clear")}
+                >
+                  <Text className="text-xs text-muted-foreground">{t("common.clear")}</Text>
+                </Pressable>
+              ) : null}
+            </Pressable>
+            <TimePickerSheet
+              visible={showTimePicker}
+              value={serveTime}
+              title={t("warden.mess.serveTime")}
+              onClose={() => setShowTimePicker(false)}
+              onConfirm={setServeTime}
+            />
             <Pressable onPress={() => publish.mutate()} disabled={publish.isPending} className="min-h-11 items-center justify-center rounded-xl bg-primary">
               {publish.isPending ? <ActivityIndicator color={colors.primaryForeground} /> : <Text className="text-sm font-semibold text-primary-foreground">{t("warden.mess.publish")}</Text>}
             </Pressable>
@@ -278,14 +343,14 @@ export default function WardenMessScreen() {
         ) : null}
 
         <Text className="mb-3 text-base font-semibold text-foreground">{t("warden.mess.menusForDate")}</Text>
-        {loading ? <ActivityIndicator color={colors.primary} /> : null}
+        {loading ? <WardenMessScreenSkeleton rows={3} /> : null}
         {!loading && (menusQ.data ?? []).length === 0 ? <Text className="py-8 text-center text-sm text-muted-foreground">{t("warden.mess.empty")}</Text> : null}
         <View className="gap-3">
           {(menusQ.data ?? []).map((menu) => (
             <MenuCard key={menu.id} menu={menu} tenantId={tenantQ.data ?? null} userId={userId} activeStudents={studentsQ.data?.length ?? 0} ratings={ratingsByMenu.get(menu.id) ?? []} editable={canManage} />
           ))}
         </View>
-      </ScrollView>
+      </KeyboardAwareScroll>
     </View>
   );
 }

@@ -24,6 +24,10 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "@/components/EmptyState";
+import {
+  KeyboardAwareField,
+  KeyboardAwareScroll,
+} from "@/components/ui/KeyboardAwareScroll";
 import { WardenScreenChrome } from "@/components/warden/WardenScreenChrome";
 import { WardenSearchBar } from "@/components/warden/ui";
 import { useResolvedRole } from "@/lib/user-role";
@@ -39,6 +43,10 @@ import {
   type ComplaintCommentWithAuthor,
 } from "@/lib/complaint";
 import { supabase } from "@/lib/supabase";
+import {
+  WardenComplaintListSkeleton,
+  WardenCommentsSkeleton,
+} from "@/components/warden/WardenSkeletons";
 import { useThemeColors } from "@/theme/use-theme-colors";
 
 // ── Priority + status helpers ─────────────────────────────────────────────────
@@ -205,11 +213,8 @@ function ComplaintDetailModal({
           </Pressable>
         </View>
 
-        <ScrollView
-          className="flex-1"
+        <KeyboardAwareScroll
           contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
         >
           {/* Title + description */}
           <Text className="text-lg font-semibold text-foreground mb-1">{complaint.title}</Text>
@@ -284,15 +289,20 @@ function ComplaintDetailModal({
                 </ScrollView>
 
                 {status === "RESOLVED" && (
-                  <TextInput
-                    className="mt-3 min-h-20 rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
-                    placeholder={t("warden.complaintsScreen.resolutionPlaceholder")}
-                    placeholderTextColor={colors.mutedForeground}
-                    value={resolutionSummary}
-                    onChangeText={setResolutionSummary}
-                    multiline
-                    numberOfLines={3}
-                  />
+                  <KeyboardAwareField>
+                    {({ onFocus }) => (
+                      <TextInput
+                        className="mt-3 min-h-20 rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
+                        placeholder={t("warden.complaintsScreen.resolutionPlaceholder")}
+                        placeholderTextColor={colors.mutedForeground}
+                        value={resolutionSummary}
+                        onChangeText={setResolutionSummary}
+                        onFocus={onFocus}
+                        multiline
+                        numberOfLines={3}
+                      />
+                    )}
+                  </KeyboardAwareField>
                 )}
 
                 <Pressable
@@ -323,7 +333,7 @@ function ComplaintDetailModal({
             <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
               {t("warden.complaintsScreen.comments")}
             </Text>
-            {commentsQ.isLoading && <ActivityIndicator color={colors.primary} />}
+            {commentsQ.isLoading && <WardenCommentsSkeleton />}
             {(commentsQ.data ?? []).map((c) => (
               <CommentRow key={c.id} comment={c} />
             ))}
@@ -332,13 +342,18 @@ function ComplaintDetailModal({
             )}
             {/* Add comment */}
             <View className="mt-3 flex-row gap-2">
-              <TextInput
-                className="flex-1 rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
-                placeholder={t("warden.complaintsScreen.commentPlaceholder")}
-                placeholderTextColor={colors.mutedForeground}
-                value={commentBody}
-                onChangeText={setCommentBody}
-              />
+              <KeyboardAwareField className="flex-1">
+                {({ onFocus }) => (
+                  <TextInput
+                    className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
+                    placeholder={t("warden.complaintsScreen.commentPlaceholder")}
+                    placeholderTextColor={colors.mutedForeground}
+                    value={commentBody}
+                    onChangeText={setCommentBody}
+                    onFocus={onFocus}
+                  />
+                )}
+              </KeyboardAwareField>
               <Pressable
                 onPress={() => addCommentMut.mutate()}
                 disabled={addCommentMut.isPending || !commentBody.trim()}
@@ -356,7 +371,7 @@ function ComplaintDetailModal({
               </Pressable>
             </View>
           </View>
-        </ScrollView>
+        </KeyboardAwareScroll>
       </View>
     </Modal>
   );
@@ -426,14 +441,7 @@ export default function WardenComplaintsScreen() {
 
   return (
     <WardenScreenChrome>
-      <View className="border-b border-border bg-background px-4 pb-3 pr-16 pt-3">
-        <Text className="text-2xl font-bold text-foreground">{t("warden.complaintsScreen.title")}</Text>
-        <Text className="mt-1 text-sm text-muted-foreground">
-          {t("warden.complaintsScreen.subtitle")}
-        </Text>
-      </View>
-
-      <View className="px-4 py-3">
+      <View className="px-4 pb-3 pt-3">
         <WardenSearchBar
           value={search}
           onChangeText={setSearch}
@@ -540,8 +548,8 @@ export default function WardenComplaintsScreen() {
       )}
 
       {complaintsQ.isLoading && (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={colors.primary} />
+        <View className="flex-1 pt-3">
+          <WardenComplaintListSkeleton rows={5} />
         </View>
       )}
 

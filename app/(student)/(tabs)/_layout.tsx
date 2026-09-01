@@ -13,7 +13,15 @@ export default function StudentTabsLayout() {
   return (
     <Tabs
       tabBar={(props) => <StudentTabBar {...props} />}
-      screenOptions={{ headerShown: false }}
+      screenOptions={{
+        headerShown: false,
+        tabBarStyle: {
+          position: "absolute",
+          backgroundColor: "transparent",
+          borderTopWidth: 0,
+          elevation: 0,
+        },
+      }}
     >
       <Tabs.Screen name="home" options={{ title: t("student.home") }} />
       <Tabs.Screen name="fees" options={{ title: t("student.fees") }} />

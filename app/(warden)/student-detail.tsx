@@ -3,16 +3,24 @@
  * Reached from students.tsx via router.push.
  */
 import { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BedDouble, CalendarDays, FileCheck2, Hash, Home, ShieldCheck } from "lucide-react-native";
+import { BedDouble, CalendarDays, FileCheck2, Hash, Home, Pencil, ShieldCheck } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
+import {
+  KeyboardAwareField,
+  KeyboardAwareScroll,
+} from "@/components/ui/KeyboardAwareScroll";
 import { WardenBackHeader } from "@/components/warden/WardenBackHeader";
 import { useWardenPermissions } from "@/lib/staff-scope";
 import { supabase } from "@/lib/supabase";
 import { useResolvedRole } from "@/lib/user-role";
+import {
+  WardenKycQueueSkeleton,
+  WardenStudentDetailSkeleton,
+} from "@/components/warden/WardenSkeletons";
 import { useThemeColors } from "@/theme/use-theme-colors";
 
 interface StudentDetail {
@@ -106,15 +114,35 @@ function useStudentGuardians(studentId: string | null) {
   });
 }
 
-function InfoRow({ label, value }: { label: string; value: string | null | undefined }) {
+function InfoRow({
+  label,
+  value,
+  last,
+}: {
+  label: string;
+  value: string | null | undefined;
+  last?: boolean;
+}) {
   if (!value) return null;
   return (
-    <View className="flex-row justify-between py-3 border-b border-border">
+    <View className={`flex-row justify-between py-3 ${last ? "" : "border-b border-border"}`}>
       <Text className="text-sm text-muted-foreground">{label}</Text>
-      <Text className="text-sm font-medium text-foreground flex-1 text-right ml-4" numberOfLines={2}>
+      <Text className="ml-4 flex-1 text-right text-sm font-medium text-foreground" numberOfLines={2}>
         {value}
       </Text>
     </View>
+  );
+}
+
+function SectionTitle({ title, first }: { title: string; first?: boolean }) {
+  return (
+    <Text
+      className={`pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground ${
+        first ? "pt-1" : "mt-2 border-t border-border pt-4"
+      }`}
+    >
+      {title}
+    </Text>
   );
 }
 
@@ -220,13 +248,18 @@ function DocumentRow({
       {canReview && isPending ? (
         rejecting ? (
           <View className="mt-3 gap-2">
-            <TextInput
-              value={reason}
-              onChangeText={setReason}
-              placeholder={t("warden.kyc.reasonPlaceholder")}
-              placeholderTextColor={colors.mutedForeground}
-              className="min-h-11 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
-            />
+            <KeyboardAwareField>
+              {({ onFocus }) => (
+                <TextInput
+                  value={reason}
+                  onChangeText={setReason}
+                  onFocus={onFocus}
+                  placeholder={t("warden.kyc.reasonPlaceholder")}
+                  placeholderTextColor={colors.mutedForeground}
+                  className="min-h-11 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+                />
+              )}
+            </KeyboardAwareField>
             <View className="flex-row gap-2">
               <Pressable
                 onPress={() => setRejecting(false)}
@@ -268,6 +301,7 @@ function DocumentRow({
 export default function StudentDetailScreen() {
   const { t } = useTranslation();
   const colors = useThemeColors();
+  const router = useRouter();
   const params = useLocalSearchParams<{ id: string; name: string }>();
   const studentId = params.id ?? null;
   const { data, isLoading, error } = useStudentDetail(studentId);
@@ -283,16 +317,11 @@ export default function StudentDetailScreen() {
   return (
     <View className="flex-1 bg-background">
       <WardenBackHeader title={params.name || t("warden.studentDetail.title")} />
-      <ScrollView
+      <KeyboardAwareScroll
         className="flex-1 bg-background"
         contentContainerStyle={{ paddingBottom: 40 }}
-        showsVerticalScrollIndicator={false}
       >
-      {isLoading && (
-        <View className="flex-1 items-center justify-center py-20">
-          <ActivityIndicator color={colors.primary} />
-        </View>
-      )}
+      {isLoading && <WardenStudentDetailSkeleton />}
 
       {error && !isLoading && (
         <View className="p-8 items-center">
@@ -302,164 +331,167 @@ export default function StudentDetailScreen() {
 
       {data && !isLoading && (
         <>
-          {/* Header card */}
-          <View className="mx-4 mt-5 rounded-2xl border border-border bg-card p-5">
-            <View className="items-start gap-3">
-              <View>
-                <Text className="text-xl font-bold text-foreground">{data.full_name}</Text>
-                <View className="flex-row items-center gap-2 mt-1">
-                  <Hash size={12} color={colors.mutedForeground} strokeWidth={1.8} />
-                  <Text className="text-sm text-muted-foreground">{data.admission_number}</Text>
+          <View className="mx-4 mt-5 overflow-hidden rounded-2xl border border-border bg-card px-5 pb-2 pt-5">
+            <View className="mb-4 flex-row items-start gap-3 border-b border-border pb-4">
+              <View className="min-w-0 flex-1 gap-3">
+                <View>
+                  <Text className="text-xl font-bold text-foreground">{data.full_name}</Text>
+                  <View className="mt-1 flex-row items-center gap-2">
+                    <Hash size={12} color={colors.mutedForeground} strokeWidth={1.8} />
+                    <Text className="text-sm text-muted-foreground">{data.admission_number}</Text>
+                  </View>
                 </View>
+                <StatusBadge status={data.status} />
               </View>
-              <StatusBadge status={data.status} />
+              {canEditStudents ? (
+                <Pressable
+                  onPress={() =>
+                    router.push({
+                      pathname: "/(warden)/student-edit",
+                      params: { id: data.id, name: data.full_name },
+                    })
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={t("warden.studentDetail.editTitle")}
+                  hitSlop={8}
+                  className="h-11 w-11 items-center justify-center rounded-full border border-border bg-background"
+                >
+                  <Pencil size={16} color={colors.foreground} strokeWidth={1.8} />
+                </Pressable>
+              ) : null}
             </View>
-          </View>
 
-          {/* Contact and academic details */}
-          <View className="mx-4 mt-4 rounded-2xl border border-border bg-card px-5">
-            <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pt-4 pb-1">
-              {t("warden.studentDetail.contact")}
-            </Text>
+            <SectionTitle title={t("warden.studentDetail.contact")} first />
             <InfoRow label={t("warden.studentDetail.phone")} value={data.phone} />
             <InfoRow label={t("warden.studentDetail.email")} value={data.email} />
             <InfoRow label={t("warden.studentDetail.dateOfBirth")} value={data.date_of_birth} />
             <InfoRow label={t("warden.studentDetail.gender")} value={data.gender} />
-            <View className="flex-row justify-between py-3 border-b border-border">
-              <Text className="text-sm text-muted-foreground">{t("warden.studentDetail.enrolled")}</Text>
-              <Text className="text-sm font-medium text-foreground">
-                {new Date(data.created_at).toLocaleDateString("en-IN")}
-              </Text>
-            </View>
-          </View>
+            <InfoRow
+              label={t("warden.studentDetail.enrolled")}
+              value={new Date(data.created_at).toLocaleDateString("en-IN")}
+              last
+            />
 
-          <View className="mx-4 mt-4 rounded-2xl border border-border bg-card px-5">
-            <Text className="pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {t("warden.studentDetail.academics")}
-            </Text>
+            <SectionTitle title={t("warden.studentDetail.academics")} />
             <InfoRow label={t("warden.studentDetail.institute")} value={data.academic_institute} />
             <InfoRow label={t("warden.studentDetail.course")} value={data.course_name} />
             <InfoRow label={t("warden.studentDetail.academicYear")} value={data.academic_year} />
             <InfoRow
               label={t("warden.studentDetail.minor")}
               value={data.is_minor ? t("warden.studentDetail.yes") : t("warden.studentDetail.no")}
+              last
             />
-            <InfoRow label={t("warden.studentDetail.profileId")} value={data.profile_id} />
-          </View>
 
-          {(guardiansQ.data ?? []).length > 0 ? (
-            <View className="mx-4 mt-4 rounded-2xl border border-border bg-card px-5">
-              <Text className="pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                {t("warden.studentDetail.guardians")}
-              </Text>
-              {(guardiansQ.data ?? []).map((guardian, index) => (
-                <InfoRow
-                  key={`${guardian.guardians?.phone ?? "guardian"}-${index}`}
-                  label={
-                    guardian.is_primary
-                      ? t("warden.studentDetail.primaryGuardian")
-                      : t("warden.studentDetail.guardian")
-                  }
-                  value={guardian.guardians?.phone}
-                />
-              ))}
-            </View>
-          ) : null}
-
-          {canEditStudents ? (
-            <View className="mx-4 mt-4 rounded-2xl border border-info/30 bg-info/10 p-4">
-              <Text className="text-sm font-semibold text-foreground">
-                {t("warden.studentDetail.editOnWeb")}
-              </Text>
-              <Text className="mt-1 text-xs text-muted-foreground">
-                {t("warden.studentDetail.editOnWebHint")}
-              </Text>
-            </View>
-          ) : null}
-
-          {/* Allocation */}
-          {canEditAllocations && activeAlloc ? (
-            <View className="mx-4 mt-4 rounded-2xl border border-border bg-card px-5">
-              <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pt-4 pb-1">
-                {t("warden.studentDetail.currentStay")}
-              </Text>
-              <View className="flex-row items-center gap-3 py-3 border-b border-border">
-                <View className="h-8 w-8 items-center justify-center rounded-xl bg-primary/10">
-                  <Home size={14} color={colors.primary} strokeWidth={1.8} />
-                </View>
-                <View>
-                  <Text className="text-sm font-medium text-foreground">
-                    {t("warden.studentDetail.room")} {activeAlloc.rooms?.room_number ?? "—"}
-                    {activeAlloc.blocks?.name ? `, ${activeAlloc.blocks.name}` : ""}
-                  </Text>
-                  <Text className="text-xs text-muted-foreground">
-                    {t("warden.studentDetail.bed")} {activeAlloc.beds?.code ?? "—"}
-                  </Text>
-                </View>
-              </View>
-              {activeAlloc.start_date && (
-                <View className="flex-row items-center gap-3 py-3 border-b border-border">
-                  <View className="h-8 w-8 items-center justify-center rounded-xl bg-info/10">
-                    <CalendarDays size={14} color={colors.info} strokeWidth={1.8} />
-                  </View>
-                  <View>
-                    <Text className="text-sm text-muted-foreground">{t("warden.studentDetail.startDate")}</Text>
-                    <Text className="text-sm font-medium text-foreground">
-                      {new Date(activeAlloc.start_date).toLocaleDateString("en-IN")}
-                    </Text>
-                  </View>
-                </View>
-              )}
-              <View className="flex-row items-center gap-3 py-3">
-                <View className="h-8 w-8 items-center justify-center rounded-xl bg-success/10">
-                  <BedDouble size={14} color={colors.success} strokeWidth={1.8} />
-                </View>
-                <View>
-                  <Text className="text-sm text-muted-foreground">{t("warden.studentDetail.status")}</Text>
-                  <Text className="text-sm font-semibold" style={{ color: colors.success }}>
-                    {activeAlloc.status}
-                  </Text>
-                </View>
-              </View>
-            </View>
-          ) : canEditAllocations ? (
-            <View className="mx-4 mt-4 rounded-2xl border border-border bg-card p-5">
-              <Text className="text-sm text-muted-foreground text-center">
-                {t("warden.studentDetail.noAllocation")}
-              </Text>
-            </View>
-          ) : null}
-
-          {/* All allocations */}
-          {canEditAllocations && (data.allocations?.length ?? 0) > 1 && (
-            <View className="mx-4 mt-4 rounded-2xl border border-border bg-card px-5">
-              <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pt-4 pb-1">
-                {t("warden.studentDetail.allocationHistory")}
-              </Text>
-              {data.allocations
-                .filter((a) => a.status !== "ACTIVE")
-                .map((a) => (
-                  <View key={a.id} className="flex-row justify-between py-3 border-b border-border last:border-b-0">
-                    <Text className="text-xs text-muted-foreground">
-                      {t("warden.studentDetail.room")} {a.rooms?.room_number ?? "—"}{a.blocks?.name ? `, ${a.blocks.name}` : ""}
-                    </Text>
-                    <Text className="text-xs text-muted-foreground">{a.status}</Text>
-                  </View>
+            {(guardiansQ.data ?? []).length > 0 ? (
+              <>
+                <SectionTitle title={t("warden.studentDetail.guardians")} />
+                {(guardiansQ.data ?? []).map((guardian, index, arr) => (
+                  <InfoRow
+                    key={`${guardian.guardians?.phone ?? "guardian"}-${index}`}
+                    label={
+                      guardian.is_primary
+                        ? t("warden.studentDetail.primaryGuardian")
+                        : t("warden.studentDetail.guardian")
+                    }
+                    value={guardian.guardians?.phone}
+                    last={index === arr.length - 1}
+                  />
                 ))}
-            </View>
-          )}
+              </>
+            ) : null}
+
+            {canEditAllocations ? (
+              <>
+                <SectionTitle title={t("warden.studentDetail.currentStay")} />
+                {activeAlloc ? (
+                  <>
+                    <View className="flex-row items-center gap-3 border-b border-border py-3">
+                      <View className="h-8 w-8 items-center justify-center rounded-xl bg-primary/10">
+                        <Home size={14} color={colors.primary} strokeWidth={1.8} />
+                      </View>
+                      <View className="min-w-0 flex-1">
+                        <Text className="text-sm font-medium text-foreground">
+                          {t("warden.studentDetail.room")} {activeAlloc.rooms?.room_number ?? "—"}
+                          {activeAlloc.blocks?.name ? `, ${activeAlloc.blocks.name}` : ""}
+                        </Text>
+                        <Text className="text-xs text-muted-foreground">
+                          {t("warden.studentDetail.bed")} {activeAlloc.beds?.code ?? "—"}
+                        </Text>
+                      </View>
+                    </View>
+                    {activeAlloc.start_date ? (
+                      <View className="flex-row items-center gap-3 border-b border-border py-3">
+                        <View className="h-8 w-8 items-center justify-center rounded-xl bg-info/10">
+                          <CalendarDays size={14} color={colors.info} strokeWidth={1.8} />
+                        </View>
+                        <View>
+                          <Text className="text-sm text-muted-foreground">
+                            {t("warden.studentDetail.startDate")}
+                          </Text>
+                          <Text className="text-sm font-medium text-foreground">
+                            {new Date(activeAlloc.start_date).toLocaleDateString("en-IN")}
+                          </Text>
+                        </View>
+                      </View>
+                    ) : null}
+                    <View className="flex-row items-center gap-3 py-3">
+                      <View className="h-8 w-8 items-center justify-center rounded-xl bg-success/10">
+                        <BedDouble size={14} color={colors.success} strokeWidth={1.8} />
+                      </View>
+                      <View>
+                        <Text className="text-sm text-muted-foreground">
+                          {t("warden.studentDetail.status")}
+                        </Text>
+                        <Text className="text-sm font-semibold" style={{ color: colors.success }}>
+                          {activeAlloc.status}
+                        </Text>
+                      </View>
+                    </View>
+                  </>
+                ) : (
+                  <Text className="py-3 text-sm text-muted-foreground">
+                    {t("warden.studentDetail.noAllocation")}
+                  </Text>
+                )}
+              </>
+            ) : null}
+
+            {canEditAllocations && (data.allocations?.length ?? 0) > 1 ? (
+              <>
+                <SectionTitle title={t("warden.studentDetail.allocationHistory")} />
+                {data.allocations
+                  .filter((a) => a.status !== "ACTIVE")
+                  .map((a, index, arr) => (
+                    <View
+                      key={a.id}
+                      className={`flex-row justify-between py-3 ${
+                        index === arr.length - 1 ? "" : "border-b border-border"
+                      }`}
+                    >
+                      <Text className="text-xs text-muted-foreground">
+                        {t("warden.studentDetail.room")} {a.rooms?.room_number ?? "—"}
+                        {a.blocks?.name ? `, ${a.blocks.name}` : ""}
+                      </Text>
+                      <Text className="text-xs text-muted-foreground">{a.status}</Text>
+                    </View>
+                  ))}
+              </>
+            ) : null}
+          </View>
 
           <View className="mx-4 mt-4 rounded-2xl border border-border bg-card p-4">
             <View className="mb-3 flex-row items-center gap-2">
               <ShieldCheck size={18} color={colors.primary} strokeWidth={1.8} />
               <View className="flex-1">
-                <Text className="text-base font-semibold text-foreground">{t("warden.studentDetail.kycTitle")}</Text>
-                <Text className="text-xs text-muted-foreground">{t("warden.studentDetail.kycSubtitle")}</Text>
+                <Text className="text-base font-semibold text-foreground">
+                  {t("warden.studentDetail.kycTitle")}
+                </Text>
+                <Text className="text-xs text-muted-foreground">
+                  {t("warden.studentDetail.kycSubtitle")}
+                </Text>
               </View>
             </View>
-            {documentsQ.isLoading ? (
-              <ActivityIndicator color={colors.primary} style={{ marginVertical: 16 }} />
-            ) : null}
+            {documentsQ.isLoading ? <WardenKycQueueSkeleton rows={2} /> : null}
             {documentsQ.error ? (
               <Text className="py-4 text-center text-sm text-destructive">
                 {(documentsQ.error as Error).message}
@@ -481,7 +513,7 @@ export default function StudentDetailScreen() {
           </View>
         </>
       )}
-      </ScrollView>
+      </KeyboardAwareScroll>
     </View>
   );
 }

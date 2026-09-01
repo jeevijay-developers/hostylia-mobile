@@ -1,13 +1,18 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from "react-native";
 import { Bell, Send } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
+import {
+  KeyboardAwareField,
+  KeyboardAwareScroll,
+} from "@/components/ui/KeyboardAwareScroll";
 import { WardenBackHeader } from "@/components/warden/WardenBackHeader";
 import { useMyStaffProperty, useWardenPermissions } from "@/lib/staff-scope";
 import { supabase } from "@/lib/supabase";
 import { useResolvedRole } from "@/lib/user-role";
+import { WardenNoticesListSkeleton } from "@/components/warden/WardenSkeletons";
 import { useThemeColors } from "@/theme/use-theme-colors";
 
 const PRIORITIES = ["NORMAL", "IMPORTANT", "URGENT"] as const;
@@ -103,15 +108,39 @@ export default function WardenNoticesScreen() {
   return (
     <View className="flex-1 bg-background">
       <WardenBackHeader title={t("warden.notices.title")} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+      <KeyboardAwareScroll contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         {canPublish ? (
           <View className="mb-5 gap-3 rounded-2xl border border-border bg-card p-4">
             <View className="flex-row items-center gap-2">
               <Send size={17} color={colors.primary} />
               <Text className="text-base font-semibold text-foreground">{t("warden.notices.compose")}</Text>
             </View>
-            <TextInput value={title} onChangeText={setTitle} placeholder={t("warden.notices.titlePlaceholder")} placeholderTextColor={colors.mutedForeground} className="min-h-11 rounded-xl border border-border bg-background px-3 text-foreground" />
-            <TextInput value={body} onChangeText={setBody} placeholder={t("warden.notices.bodyPlaceholder")} placeholderTextColor={colors.mutedForeground} multiline textAlignVertical="top" className="min-h-28 rounded-xl border border-border bg-background p-3 text-foreground" />
+            <KeyboardAwareField>
+              {({ onFocus }) => (
+                <TextInput
+                  value={title}
+                  onChangeText={setTitle}
+                  onFocus={onFocus}
+                  placeholder={t("warden.notices.titlePlaceholder")}
+                  placeholderTextColor={colors.mutedForeground}
+                  className="min-h-11 rounded-xl border border-border bg-background px-3 text-foreground"
+                />
+              )}
+            </KeyboardAwareField>
+            <KeyboardAwareField>
+              {({ onFocus }) => (
+                <TextInput
+                  value={body}
+                  onChangeText={setBody}
+                  onFocus={onFocus}
+                  placeholder={t("warden.notices.bodyPlaceholder")}
+                  placeholderTextColor={colors.mutedForeground}
+                  multiline
+                  textAlignVertical="top"
+                  className="min-h-28 rounded-xl border border-border bg-background p-3 text-foreground"
+                />
+              )}
+            </KeyboardAwareField>
             <Text className="text-xs font-medium text-muted-foreground">{t("warden.notices.priority")}</Text>
             <Chips options={PRIORITIES} value={priority} onChange={setPriority} />
             <Text className="text-xs font-medium text-muted-foreground">{t("warden.notices.audience")}</Text>
@@ -123,7 +152,7 @@ export default function WardenNoticesScreen() {
         ) : null}
 
         <Text className="mb-3 text-base font-semibold text-foreground">{t("warden.notices.recent")}</Text>
-        {noticesQ.isLoading ? <ActivityIndicator color={colors.primary} /> : null}
+        {noticesQ.isLoading ? <WardenNoticesListSkeleton rows={4} /> : null}
         {!noticesQ.isLoading && (noticesQ.data ?? []).length === 0 ? <Text className="py-8 text-center text-sm text-muted-foreground">{t("warden.notices.empty")}</Text> : null}
         <View className="gap-3">
           {(noticesQ.data ?? []).map((notice) => (
@@ -141,7 +170,7 @@ export default function WardenNoticesScreen() {
             </View>
           ))}
         </View>
-      </ScrollView>
+      </KeyboardAwareScroll>
     </View>
   );
 }

@@ -28,12 +28,14 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "@/components/EmptyState";
+import { KeyboardAwareView } from "@/components/ui/KeyboardAwareScroll";
 import { WardenScreenChrome } from "@/components/warden/WardenScreenChrome";
 import { WardenFilterChips, WardenSearchBar } from "@/components/warden/ui";
 import { useResolvedRole } from "@/lib/user-role";
 import { useMyStaffProperty } from "@/lib/staff-scope";
 import { useAttendance, useStudentsInProperty, type StudentInProperty } from "@/lib/ops";
 import { bulkMarkAttendance, type AttendanceStatus } from "@/lib/warden-mutations";
+import { WardenAttendanceScreenSkeleton } from "@/components/warden/WardenSkeletons";
 import { useThemeColors } from "@/theme/use-theme-colors";
 
 // ── Status config ─────────────────────────────────────────────────────────────
@@ -414,18 +416,17 @@ export default function WardenAttendanceScreen() {
 
   const isToday = date === toDateStr(new Date());
   const isFuture = date > toDateStr(new Date());
+  const rosterLoading = studentsQ.isLoading || attendanceQ.isLoading;
 
   return (
     <WardenScreenChrome>
-      <View className="border-b border-border bg-background px-4 pb-3 pr-16 pt-3">
-        <Text className="text-2xl font-bold text-foreground">{t("warden.attendanceScreen.title")}</Text>
-        <Text className="mt-1 text-sm text-muted-foreground">
-          {t("warden.attendanceScreen.subtitle")}
-        </Text>
-      </View>
-
+      {rosterLoading ? (
+        <WardenAttendanceScreenSkeleton />
+      ) : (
+        <KeyboardAwareView>
+        <>
       {/* Date selector */}
-      <View className="flex-row items-center justify-between bg-card border-b border-border px-4 py-3">
+      <View className="flex-row items-center justify-between border-b border-border bg-card px-4 py-3">
         <Pressable
           onPress={() => changeDate(addDays(date, -1))}
           accessibilityRole="button"
@@ -541,14 +542,9 @@ export default function WardenAttendanceScreen() {
         </Pressable>
       </View>
 
-      {/* Loading */}
-      {(studentsQ.isLoading || attendanceQ.isLoading) && (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={colors.primary} />
-        </View>
-      )}
+      {/* Loading handled above via WardenAttendanceScreenSkeleton */}
 
-      {(studentsQ.error || attendanceQ.error) && !studentsQ.isLoading && !attendanceQ.isLoading && (
+      {(studentsQ.error || attendanceQ.error) && (
         <EmptyState
           title={t("warden.attendanceScreen.loadError")}
           description={((studentsQ.error ?? attendanceQ.error) as Error).message}
@@ -563,10 +559,13 @@ export default function WardenAttendanceScreen() {
       )}
 
       {/* Roster */}
-      {!studentsQ.isLoading && !attendanceQ.isLoading && !studentsQ.error && !attendanceQ.error && (
+      {!studentsQ.error && !attendanceQ.error && (
         <FlatList
           data={filteredRoster}
           keyExtractor={(s) => s.id}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          automaticallyAdjustKeyboardInsets
           contentContainerStyle={{ paddingTop: 4, paddingBottom: 116 }}
           renderItem={({ item: s }) => {
             const st = effective(s.id);
@@ -623,6 +622,9 @@ export default function WardenAttendanceScreen() {
           </Text>
         </Pressable>
       </View>
+        </>
+        </KeyboardAwareView>
+      )}
     </WardenScreenChrome>
   );
 }

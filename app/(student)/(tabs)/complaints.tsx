@@ -18,7 +18,7 @@ import {
 import { ChevronDown, MessageSquare, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { StudentScreenHeader } from "@/components/student/StudentScreenHeader";
 import {
@@ -26,6 +26,10 @@ import {
   StudentCardListSkeleton,
   StudentListScreenSkeleton,
 } from "@/components/student/StudentSkeletons";
+import {
+  KeyboardAwareField,
+  KeyboardAwareScroll,
+} from "@/components/ui/KeyboardAwareScroll";
 import { useAppToast } from "@/hooks/use-app-toast";
 import { useStudentTabBarInset } from "@/hooks/use-student-tab-bar-inset";
 import {
@@ -292,26 +296,36 @@ function NewComplaintForm({
           </View>
         </View>
 
-        <TextField isRequired>
-          <Label>{t("student.complaintsComplainsTitle")}</Label>
-          <Input
-            value={title}
-            onChangeText={setTitle}
-            maxLength={160}
-            placeholder="Describe the issue briefly"
-          />
-        </TextField>
+        <KeyboardAwareField>
+          {({ onFocus }) => (
+            <TextField isRequired>
+              <Label>{t("student.complaintsComplainsTitle")}</Label>
+              <Input
+                value={title}
+                onChangeText={setTitle}
+                onFocus={onFocus}
+                maxLength={160}
+                placeholder="Describe the issue briefly"
+              />
+            </TextField>
+          )}
+        </KeyboardAwareField>
 
-        <TextField isRequired>
-          <Label>{t("student.complaintsDesc2")}</Label>
-          <TextArea
-            value={description}
-            onChangeText={setDescription}
-            maxLength={4000}
-            placeholder="Provide as much detail as possible"
-            className="min-h-24"
-          />
-        </TextField>
+        <KeyboardAwareField>
+          {({ onFocus }) => (
+            <TextField isRequired>
+              <Label>{t("student.complaintsDesc2")}</Label>
+              <TextArea
+                value={description}
+                onChangeText={setDescription}
+                onFocus={onFocus}
+                maxLength={4000}
+                placeholder="Provide as much detail as possible"
+                className="min-h-24"
+              />
+            </TextField>
+          )}
+        </KeyboardAwareField>
 
         <View className="gap-1.5">
           <Label>{t("student.complaintsPriority")}</Label>
@@ -390,10 +404,10 @@ export default function StudentComplaintsScreen() {
   }
 
   return (
-    <ScrollView
+    <KeyboardAwareScroll
       className="flex-1 bg-background"
       contentContainerStyle={{ paddingBottom: tabBarInset }}
-      showsVerticalScrollIndicator={false}
+      bottomExtra={16}
     >
       <StudentScreenHeader
         title={t("student.complaintsTitle")}
@@ -429,6 +443,6 @@ export default function StudentComplaintsScreen() {
           <ComplaintCard key={c.id} complaint={c as unknown as Complaint} />
         ))
       )}
-    </ScrollView>
+    </KeyboardAwareScroll>
   );
 }

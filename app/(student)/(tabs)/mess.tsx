@@ -17,10 +17,14 @@ import {
 import { Star } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { StudentScreenHeader } from "@/components/student/StudentScreenHeader";
 import { StudentListScreenSkeleton } from "@/components/student/StudentSkeletons";
+import {
+  KeyboardAwareField,
+  KeyboardAwareScroll,
+} from "@/components/ui/KeyboardAwareScroll";
 import { useStudentTabBarInset } from "@/hooks/use-student-tab-bar-inset";
 import {
   useStudentSelf,
@@ -130,17 +134,22 @@ function MenuCard({ menu, submittedRating, student, kycComplete, onSubmitted }: 
             {t("student.messRate")}
           </Typography>
           <StarRating value={rating} onChange={setRating} />
-          <TextField>
-            <Label>{t("student.messComment")}</Label>
-            <Input
-              value={comment}
-              onChangeText={setComment}
-              multiline
-              maxLength={500}
-              textAlignVertical="top"
-              className="min-h-16"
-            />
-          </TextField>
+          <KeyboardAwareField>
+            {({ onFocus }) => (
+              <TextField>
+                <Label>{t("student.messComment")}</Label>
+                <Input
+                  value={comment}
+                  onChangeText={setComment}
+                  onFocus={onFocus}
+                  multiline
+                  maxLength={500}
+                  textAlignVertical="top"
+                  className="min-h-16"
+                />
+              </TextField>
+            )}
+          </KeyboardAwareField>
 
           {!kycComplete ? (
             <Alert status="danger">
@@ -194,10 +203,10 @@ export default function StudentMessScreen() {
   const menuList = menus.data ?? [];
 
   return (
-    <ScrollView
+    <KeyboardAwareScroll
       className="flex-1 bg-background"
       contentContainerStyle={{ paddingBottom: tabBarInset }}
-      showsVerticalScrollIndicator={false}
+      bottomExtra={16}
     >
       <StudentScreenHeader
         title={t("student.messTitle")}
@@ -226,6 +235,6 @@ export default function StudentMessScreen() {
           />
         ))
       )}
-    </ScrollView>
+    </KeyboardAwareScroll>
   );
 }

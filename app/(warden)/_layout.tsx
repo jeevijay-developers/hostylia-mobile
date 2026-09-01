@@ -15,11 +15,13 @@ export default function WardenLayout() {
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="student-detail" options={{ title: "Student" }} />
+        <Stack.Screen name="student-edit" options={{ title: "Edit Student" }} />
         <Stack.Screen name="profile" options={{ title: "Profile" }} />
         <Stack.Screen name="profile-edit" options={{ title: "Edit Profile" }} />
         <Stack.Screen name="change-password" options={{ title: "Change Password" }} />
         <Stack.Screen name="mess" options={{ title: "Mess" }} />
         <Stack.Screen name="notices" options={{ title: "Notices" }} />
+        <Stack.Screen name="notifications" options={{ title: "Notifications" }} />
         <Stack.Screen name="activity" options={{ title: "Activity" }} />
         <Stack.Screen name="reports" options={{ title: "Reports" }} />
       </Stack>

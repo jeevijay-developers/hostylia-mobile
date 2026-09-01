@@ -1,5 +1,5 @@
+import { Skeleton } from "heroui-native";
 import {
-  ActivityIndicator,
   Pressable,
   Text,
   TextInput,
@@ -41,7 +41,7 @@ export function WardenKpiCard({
   const { fg } = toneMap[tone];
 
   const inner = (
-    <View className="min-h-23 flex-1 justify-between rounded-2xl border border-border bg-card p-4">
+    <View className="min-h-23 w-full justify-between rounded-2xl border border-border bg-card p-4">
       <View className="flex-row items-start justify-between gap-2">
         <Text
           className="min-w-0 flex-1 text-sm font-medium leading-snug text-muted-foreground"
@@ -53,11 +53,7 @@ export function WardenKpiCard({
       </View>
       <View className="mt-3">
         {loading ? (
-          <ActivityIndicator
-            size="small"
-            color={fg}
-            style={{ alignSelf: "flex-start" }}
-          />
+          <Skeleton variant="shimmer" className="h-8 w-14 rounded-lg" />
         ) : (
           <Text className="text-3xl font-semibold tracking-tight text-foreground">
             {value}
@@ -70,7 +66,7 @@ export function WardenKpiCard({
   if (onPress) {
     return (
       <Pressable
-        className="flex-1"
+        className="w-full"
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -79,7 +75,7 @@ export function WardenKpiCard({
       </Pressable>
     );
   }
-  return inner;
+  return <View className="w-full">{inner}</View>;
 }
 
 export function WardenSectionCard({
@@ -254,15 +250,4 @@ export function WardenErrorState({
   );
 }
 
-export function WardenListSkeleton({ rows = 4 }: { rows?: number }) {
-  return (
-    <View className="gap-2 px-4 py-2">
-      {Array.from({ length: rows }).map((_, i) => (
-        <View
-          key={i}
-          className="h-16 rounded-2xl border border-border bg-default-soft-hover"
-        />
-      ))}
-    </View>
-  );
-}
+export { WardenListRowsSkeleton as WardenListSkeleton } from "@/components/warden/WardenSkeletons";
