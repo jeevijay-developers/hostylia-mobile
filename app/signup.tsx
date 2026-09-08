@@ -16,6 +16,7 @@ import {
   PhoneField,
 } from "@/components/auth/AuthChrome";
 import { useKeyboardFieldScroll } from "@/hooks/use-keyboard-field-scroll";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import {
   INTENDED_STUDENT_ROLE,
   resolveAndGo,
@@ -48,6 +49,7 @@ export default function SignupScreen() {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [residenceQuery, setResidenceQuery] = useState("");
+  const debouncedResidenceQuery = useDebouncedValue(residenceQuery, 300);
   const [selectedResidence, setSelectedResidence] =
     useState<ResidenceHit | null>(null);
   const [hits, setHits] = useState<ResidenceHit[]>([]);
@@ -66,26 +68,27 @@ export default function SignupScreen() {
       return;
     }
 
-    const q = residenceQuery.trim();
+    const q = debouncedResidenceQuery.trim();
     if (q.length < 1) {
       setHits([]);
       return;
     }
 
-    const handle = setTimeout(() => {
-      void (async () => {
-        setSearching(true);
-        try {
-          const next = await searchRegisteredResidences(q, 8);
-          setHits(next);
-        } finally {
-          setSearching(false);
-        }
-      })();
-    }, 220);
+    let cancelled = false;
+    setSearching(true);
+    void (async () => {
+      try {
+        const next = await searchRegisteredResidences(q, 8);
+        if (!cancelled) setHits(next);
+      } finally {
+        if (!cancelled) setSearching(false);
+      }
+    })();
 
-    return () => clearTimeout(handle);
-  }, [residenceQuery, selectedResidence]);
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedResidenceQuery, selectedResidence]);
 
   async function finishSignup() {
     await syncProfileAfterAuth({

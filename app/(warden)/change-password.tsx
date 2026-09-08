@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -8,6 +8,7 @@ import {
   KeyboardAwareScroll,
 } from "@/components/ui/KeyboardAwareScroll";
 import { WardenBackHeader } from "@/components/warden/WardenBackHeader";
+import { useAppToast } from "@/hooks/use-app-toast";
 import { goBackOrReplace } from "@/lib/navigation";
 import { supabase } from "@/lib/supabase";
 import { useThemeColors } from "@/theme/use-theme-colors";
@@ -47,6 +48,7 @@ function PasswordField({
 export default function WardenChangePasswordScreen() {
   const { t } = useTranslation();
   const colors = useThemeColors();
+  const toast = useAppToast();
   const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -71,15 +73,19 @@ export default function WardenChangePasswordScreen() {
       if (error) throw error;
     },
     onSuccess: () => {
-      Alert.alert(t("warden.password.updated"), t("warden.password.updatedMessage"), [
-        { text: t("common.save"), onPress: () => goBackOrReplace("/(warden)/profile") },
-      ]);
+      toast.show({
+        variant: "success",
+        label: t("warden.password.updated"),
+        description: t("warden.password.updatedMessage"),
+      });
+      goBackOrReplace("/(warden)/profile");
     },
     onError: (error) =>
-      Alert.alert(
-        t("common.error"),
-        error instanceof Error ? error.message : t("common.errorGeneric"),
-      ),
+      toast.show({
+        variant: "danger",
+        label: t("common.error"),
+        description: error instanceof Error ? error.message : t("common.errorGeneric"),
+      }),
   });
 
   return (

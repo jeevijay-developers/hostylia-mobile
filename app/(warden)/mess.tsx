@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/KeyboardAwareScroll";
 import { TimePickerSheet, displayTimeLabel } from "@/components/ui/TimePickerSheet";
 import { WardenBackHeader } from "@/components/warden/WardenBackHeader";
+import { useAppToast } from "@/hooks/use-app-toast";
 import { useMessMenusForDate, useStudentsInProperty, type MessMenuRow } from "@/lib/ops";
 import { useMyStaffProperty, useWardenPermissions } from "@/lib/staff-scope";
 import { supabase } from "@/lib/supabase";
@@ -55,6 +56,7 @@ function MenuCard({
 }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
+  const toast = useAppToast();
   const queryClient = useQueryClient();
   const headcount = menu.mess_headcounts?.[0];
   const [expected, setExpected] = useState(String(headcount?.expected_count ?? activeStudents));
@@ -83,7 +85,12 @@ function MenuCard({
       if (error) throw error;
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["mess-menus"] }),
-    onError: (error) => Alert.alert(t("common.error"), error instanceof Error ? error.message : t("common.errorGeneric")),
+    onError: (error) =>
+      toast.show({
+        variant: "danger",
+        label: t("common.error"),
+        description: error instanceof Error ? error.message : t("common.errorGeneric"),
+      }),
   });
 
   const remove = useMutation({
@@ -92,7 +99,12 @@ function MenuCard({
       if (error) throw error;
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["mess-menus"] }),
-    onError: (error) => Alert.alert(t("common.error"), error instanceof Error ? error.message : t("common.errorGeneric")),
+    onError: (error) =>
+      toast.show({
+        variant: "danger",
+        label: t("common.error"),
+        description: error instanceof Error ? error.message : t("common.errorGeneric"),
+      }),
   });
 
   const average = ratings.length ? (ratings.reduce((sum, value) => sum + value, 0) / ratings.length).toFixed(1) : "—";
@@ -176,6 +188,7 @@ function MenuCard({
 export default function WardenMessScreen() {
   const { t } = useTranslation();
   const colors = useThemeColors();
+  const toast = useAppToast();
   const queryClient = useQueryClient();
   const roleQ = useResolvedRole();
   const userId = roleQ.data?.userId ?? null;
@@ -263,7 +276,12 @@ export default function WardenMessScreen() {
       setTitle(""); setItems(""); setServeTime("");
       void queryClient.invalidateQueries({ queryKey: ["mess-menus"] });
     },
-    onError: (error) => Alert.alert(t("common.error"), error instanceof Error ? error.message : t("common.errorGeneric")),
+    onError: (error) =>
+      toast.show({
+        variant: "danger",
+        label: t("common.error"),
+        description: error instanceof Error ? error.message : t("common.errorGeneric"),
+      }),
   });
 
   const today = dateString(new Date());

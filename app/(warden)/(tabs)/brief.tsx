@@ -8,8 +8,10 @@ import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import {
+  BarChart3,
   ChevronRight,
   DoorOpen,
+  Megaphone,
   MessageSquareWarning,
   UserCheck,
   UserPlus,
@@ -23,10 +25,11 @@ import { KycApprovalQueueCard } from "@/components/warden/KycApprovalQueue";
 import { WardenScreenChrome } from "@/components/warden/WardenScreenChrome";
 import { WardenEmptyState, WardenKpiCard, WardenSectionCard } from "@/components/warden/ui";
 import { useWardenTabBarInset } from "@/hooks/use-warden-tab-bar-inset";
+import { debugSessionLog } from "@/lib/debug-session-log";
 import { useComplaints, PENDING_COMPLAINT_STATUSES } from "@/lib/complaint";
 import { useAttendance, useGatePasses, useStudentsInProperty, useVisitors } from "@/lib/ops";
 import { useMyStaffProperty } from "@/lib/staff-scope";
-import { wardenTab } from "@/lib/routes";
+import { wardenStack, wardenTab } from "@/lib/routes";
 import { useResolvedRole } from "@/lib/user-role";
 import { useRecentActivity } from "@/lib/warden-activity";
 import { WardenActivityListSkeleton } from "@/components/warden/WardenSkeletons";
@@ -44,6 +47,46 @@ function ActivityRow({ type, detail, at }: { type: string; detail: string; at: s
         <Text className="text-xs text-muted-foreground">{new Date(at).toLocaleString()}</Text>
       </View>
     </View>
+  );
+}
+
+function QuickLink({
+  icon: Icon,
+  title,
+  subtitle,
+  onPress,
+  accessibilityLabel,
+}: {
+  icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+  accessibilityLabel: string;
+}) {
+  const colors = useThemeColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      className="flex-row items-center gap-3 rounded-lg border border-border bg-card px-3.5 py-3"
+    >
+      <View
+        className="h-9 w-9 shrink-0 items-center justify-center rounded-full"
+        style={{ backgroundColor: `${colors.primary}1A` }}
+      >
+        <Icon size={16} color={colors.primary} strokeWidth={2} />
+      </View>
+      <View className="min-w-0 flex-1">
+        <Text className="text-sm font-medium text-foreground">{title}</Text>
+        <Text className="text-xs text-muted-foreground" numberOfLines={2}>
+          {subtitle}
+        </Text>
+      </View>
+      <View className="shrink-0">
+        <ChevronRight size={16} color={colors.mutedForeground} strokeWidth={2} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -108,6 +151,7 @@ export default function WardenBriefScreen() {
               value={studentsQ.data?.length ?? 0}
               loading={studentsQ.isLoading}
               tone="muted"
+              onPress={() => router.push(wardenTab.students)}
             />
           </View>
           <View className="w-1/2 px-1.5">
@@ -117,6 +161,12 @@ export default function WardenBriefScreen() {
               value={attendanceCounts.PRESENT}
               loading={studentsQ.isLoading}
               tone="success"
+              onPress={() =>
+                router.push({
+                  pathname: wardenTab.students,
+                  params: { attendance: "PRESENT" },
+                })
+              }
             />
           </View>
           <View className="w-1/2 px-1.5">
@@ -126,6 +176,12 @@ export default function WardenBriefScreen() {
               value={attendanceCounts.ABSENT}
               loading={attendanceQ.isLoading}
               tone="destructive"
+              onPress={() =>
+                router.push({
+                  pathname: wardenTab.students,
+                  params: { attendance: "ABSENT" },
+                })
+              }
             />
           </View>
           <View className="w-1/2 px-1.5">
@@ -145,7 +201,12 @@ export default function WardenBriefScreen() {
               value={gatePassesQ.data?.length ?? 0}
               loading={gatePassesQ.isLoading}
               tone="warning"
-              onPress={() => router.push(wardenTab.gate)}
+              onPress={() =>
+                router.push({
+                  pathname: wardenTab.gate,
+                  params: { tab: "approvals" },
+                })
+              }
             />
           </View>
           <View className="w-1/2 px-1.5">
@@ -155,33 +216,54 @@ export default function WardenBriefScreen() {
               value={visitorsToday.length}
               loading={visitorsQ.isLoading}
               tone="info"
-              onPress={() => router.push(wardenTab.gate)}
+              onPress={() =>
+                router.push({
+                  pathname: wardenTab.gate,
+                  params: { tab: "visitors" },
+                })
+              }
             />
           </View>
         </View>
 
-        <Pressable
-          onPress={() => router.push("/(warden)/mess")}
-          accessibilityRole="button"
-          accessibilityLabel={t("warden.manageMess")}
-          className="flex-row items-center gap-3 rounded-lg border border-border bg-card px-3.5 py-3"
-        >
-          <View
-            className="h-9 w-9 shrink-0 items-center justify-center rounded-full"
-            style={{ backgroundColor: `${colors.primary}1A` }}
-          >
-            <Utensils size={16} color={colors.primary} strokeWidth={2} />
-          </View>
-          <View className="min-w-0 flex-1">
-            <Text className="text-sm font-medium text-foreground">{t("warden.manageMess")}</Text>
-            <Text className="text-xs text-muted-foreground" numberOfLines={2}>
-              {t("warden.manageMessSub")}
-            </Text>
-          </View>
-          <View className="shrink-0">
-            <ChevronRight size={16} color={colors.mutedForeground} strokeWidth={2} />
-          </View>
-        </Pressable>
+        <View className="gap-2">
+          <QuickLink
+            icon={Utensils}
+            title={t("warden.manageMess")}
+            subtitle={t("warden.manageMessSub")}
+            accessibilityLabel={t("warden.manageMess")}
+            onPress={() => {
+              // #region agent log
+              debugSessionLog({ hypothesisId: "H1", location: "brief.tsx:mess", message: "navigate mess" });
+              // #endregion
+              router.push(wardenStack.mess);
+            }}
+          />
+          <QuickLink
+            icon={Megaphone}
+            title={t("warden.notices.title")}
+            subtitle={t("warden.noticesSub")}
+            accessibilityLabel={t("warden.notices.title")}
+            onPress={() => {
+              // #region agent log
+              debugSessionLog({ hypothesisId: "H1", location: "brief.tsx:notices", message: "navigate notices" });
+              // #endregion
+              router.push(wardenStack.notices);
+            }}
+          />
+          <QuickLink
+            icon={BarChart3}
+            title={t("warden.reports.title")}
+            subtitle={t("warden.reportsSub")}
+            accessibilityLabel={t("warden.reports.title")}
+            onPress={() => {
+              // #region agent log
+              debugSessionLog({ hypothesisId: "H1", location: "brief.tsx:reports", message: "navigate reports" });
+              // #endregion
+              router.push(wardenStack.reports);
+            }}
+          />
+        </View>
 
         <KycApprovalQueueCard />
 

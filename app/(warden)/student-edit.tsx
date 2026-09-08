@@ -3,7 +3,7 @@
  */
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 
@@ -207,7 +207,11 @@ export default function WardenStudentEditScreen() {
       goBackOrReplace("/(warden)/(tabs)/students");
     },
     onError: (error) =>
-      Alert.alert(t("common.error"), error instanceof Error ? error.message : t("common.errorGeneric")),
+      toast.show({
+        variant: "danger",
+        label: t("common.error"),
+        description: error instanceof Error ? error.message : t("common.errorGeneric"),
+      }),
   });
 
   if (!canEdit) {

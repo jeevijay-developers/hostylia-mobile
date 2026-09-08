@@ -1,4 +1,4 @@
-import { Skeleton } from "heroui-native";
+import { Select, Skeleton } from "heroui-native";
 import {
   Pressable,
   Text,
@@ -7,6 +7,62 @@ import {
 } from "react-native";
 
 import { useThemeColors } from "@/theme/use-theme-colors";
+
+export type WardenFilterOption = { value: string; label: string };
+
+/** Compact dropdown used in place of horizontal filter chip carousels. */
+export function WardenFilterSelect({
+  label,
+  value,
+  onChange,
+  options,
+  placeholder,
+  className,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: WardenFilterOption[];
+  placeholder?: string;
+  className?: string;
+}) {
+  const selected = options.find((o) => o.value === value);
+
+  return (
+    <View className={className ?? "min-w-0 flex-1"}>
+      <Text className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </Text>
+      <Select
+        presentation="bottom-sheet"
+        value={selected}
+        onValueChange={(option) => {
+          if (!option || Array.isArray(option)) return;
+          onChange(option.value);
+        }}
+      >
+        <Select.Trigger className="w-full min-h-11 rounded-xl border border-border bg-card px-3">
+          <Select.Value placeholder={placeholder ?? label} />
+          <Select.TriggerIndicator />
+        </Select.Trigger>
+        <Select.Portal>
+          <Select.Overlay className="bg-default-soft" />
+          <Select.Content presentation="bottom-sheet" snapPoints={["40%", "65%"]}>
+            <Select.Close />
+            <Select.ListLabel>{label}</Select.ListLabel>
+            {options.map((option) => (
+              <Select.Item
+                key={option.value}
+                value={option.value}
+                label={option.label}
+              />
+            ))}
+          </Select.Content>
+        </Select.Portal>
+      </Select>
+    </View>
+  );
+}
 
 type IconComp = React.ComponentType<{
   size: number;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/KeyboardAwareScroll";
 import { WardenBackHeader } from "@/components/warden/WardenBackHeader";
 import { WardenProfileEditSkeleton } from "@/components/warden/WardenSkeletons";
+import { useAppToast } from "@/hooks/use-app-toast";
 import { goBackOrReplace } from "@/lib/navigation";
 import { supabase } from "@/lib/supabase";
 import { useResolvedRole } from "@/lib/user-role";
@@ -115,6 +116,7 @@ function Chips({
 export default function WardenProfileEditScreen() {
   const { t } = useTranslation();
   const colors = useThemeColors();
+  const toast = useAppToast();
   const queryClient = useQueryClient();
   const roleQ = useResolvedRole();
   const userId = roleQ.data?.userId ?? null;
@@ -187,10 +189,11 @@ export default function WardenProfileEditScreen() {
       goBackOrReplace("/(warden)/profile");
     },
     onError: (error) =>
-      Alert.alert(
-        t("common.error"),
-        error instanceof Error ? error.message : t("common.errorGeneric"),
-      ),
+      toast.show({
+        variant: "danger",
+        label: t("common.error"),
+        description: error instanceof Error ? error.message : t("common.errorGeneric"),
+      }),
   });
 
   return (

@@ -1,0 +1,10 @@
+{"sessionId":"740074","location":"probe","message":"host probe","data":{},"timestamp":1,"hypothesisId":"H0","runId":"probe"}
+{\
+{\
+{"sessionId":"740074","location":"probe.js","message":"host probe ok","data":{"ok":true},"timestamp":1710000000000,"runId":"probe","hypothesisId":"H0"}
+{"sessionId":"740074","location":"node-probe","message":"ingest write test","data":{"ok":true},"timestamp":1788506192193,"runId":"probe","hypothesisId":"H0"}
+{"sessionId":"740074","location":"node-probe2","message":"append after file exists","data":{"ok":true},"timestamp":1788506288443,"runId":"probe","hypothesisId":"H0"}
+{"sessionId":"740074","location":"proxy-probe","message":"proxy write ok","data":{},"timestamp":1788506384899,"runId":"probe","hypothesisId":"H0"}
+{"sessionId":"740074","timestamp":1788511341180,"runId":"post-fix","hypothesisId":"H1","location":"brief.tsx:notices","message":"navigate notices","data":{}}
+{"sessionId":"740074","timestamp":1788511349375,"runId":"post-fix","hypothesisId":"H1","location":"brief.tsx:mess","message":"navigate mess","data":{}}
+{"sessionId":"740074","timestamp":1788518941606,"runId":"post-fix","hypothesisId":"H2","location":"gate.tsx:scanDirection","message":"scanDirection state","data":{"scanDirection":"OUT"}}

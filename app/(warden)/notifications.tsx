@@ -1,7 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Dialog } from "heroui-native";
+import { useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import { BlurredDialogOverlay } from "@/components/ui/BlurredOverlays";
 import { WardenBackHeader } from "@/components/warden/WardenBackHeader";
 import { WardenEmptyState } from "@/components/warden/ui";
 import {
@@ -49,10 +52,59 @@ function NotificationRow({
   );
 }
 
+function NotificationDetailDialog({
+  item,
+  open,
+  onOpenChange,
+}: {
+  item: AppNotificationRow | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  if (!item) return null;
+
+  const title = notificationTitle(item);
+  const body = notificationBody(item);
+  const time = new Date(item.created_at).toLocaleString();
+  const readLabel = item.read_at
+    ? t("warden.notifications.read")
+    : t("warden.notifications.unread");
+
+  return (
+    <Dialog isOpen={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <BlurredDialogOverlay />
+        <Dialog.Content className="w-[92%] max-w-90 gap-3">
+          <Dialog.Close />
+          <Dialog.Title>{title}</Dialog.Title>
+          <Text className="text-sm leading-5 text-foreground">{body}</Text>
+          <View className="gap-1.5 pt-1">
+            <Text className="text-xs text-muted-foreground">
+              {t("warden.notifications.receivedAt", { time })}
+            </Text>
+            <Text className="text-xs text-muted-foreground">
+              {t("warden.notifications.statusLabel", { status: readLabel })}
+            </Text>
+            {item.event_type ? (
+              <Text className="text-xs text-muted-foreground">
+                {t("warden.notifications.eventType", {
+                  type: item.event_type.replace(/_/g, " "),
+                })}
+              </Text>
+            ) : null}
+          </View>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog>
+  );
+}
+
 export default function WardenNotificationsScreen() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { data = [], isLoading, isError, refetch, isRefetching } = useMyNotifications();
+  const [selected, setSelected] = useState<AppNotificationRow | null>(null);
 
   const unreadIds = data.filter((n) => !n.read_at).map((n) => n.id);
 
@@ -65,6 +117,11 @@ export default function WardenNotificationsScreen() {
     mutationFn: () => markAllNotificationsRead(unreadIds),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["my-notifications"] }),
   });
+
+  function openNotification(item: AppNotificationRow) {
+    setSelected(item);
+    if (!item.read_at) markRead.mutate(item.id);
+  }
 
   return (
     <View className="flex-1 bg-background">
@@ -113,15 +170,18 @@ export default function WardenNotificationsScreen() {
             />
           }
           renderItem={({ item }) => (
-            <NotificationRow
-              item={item}
-              onPress={() => {
-                if (!item.read_at) markRead.mutate(item.id);
-              }}
-            />
+            <NotificationRow item={item} onPress={() => openNotification(item)} />
           )}
         />
       )}
+
+      <NotificationDetailDialog
+        item={selected}
+        open={selected != null}
+        onOpenChange={(open) => {
+          if (!open) setSelected(null);
+        }}
+      />
     </View>
   );
 }

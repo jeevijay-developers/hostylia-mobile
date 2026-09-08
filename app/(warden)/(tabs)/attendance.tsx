@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   Alert,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View,
@@ -30,7 +29,10 @@ import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/EmptyState";
 import { KeyboardAwareView } from "@/components/ui/KeyboardAwareScroll";
 import { WardenScreenChrome } from "@/components/warden/WardenScreenChrome";
-import { WardenFilterChips, WardenSearchBar } from "@/components/warden/ui";
+import { WardenFilterSelect, WardenSearchBar } from "@/components/warden/ui";
+import { useAppToast } from "@/hooks/use-app-toast";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useWardenTabBarInset } from "@/hooks/use-warden-tab-bar-inset";
 import { useResolvedRole } from "@/lib/user-role";
 import { useMyStaffProperty } from "@/lib/staff-scope";
 import { useAttendance, useStudentsInProperty, type StudentInProperty } from "@/lib/ops";
@@ -251,7 +253,9 @@ function AttendanceCard({
 export default function WardenAttendanceScreen() {
   const { t } = useTranslation();
   const colors = useThemeColors();
+  const toast = useAppToast();
   const navigation = useNavigation();
+  const tabBarInset = useWardenTabBarInset();
   const roleQ = useResolvedRole();
   const userId = roleQ.data?.userId ?? null;
   const propQ = useMyStaffProperty(userId);
@@ -267,6 +271,7 @@ export default function WardenAttendanceScreen() {
   const [remarks, setRemarks] = useState<Record<string, string>>({});
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [roomFilter, setRoomFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | AttendanceStatus>("ALL");
   const bypassLeaveRef = useRef(false);
@@ -298,7 +303,7 @@ export default function WardenAttendanceScreen() {
   );
 
   const filteredRoster = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = debouncedSearch.trim().toLowerCase();
     return roster.filter((student) => {
       const room = student.allocations?.find((a) => a.status === "ACTIVE")?.rooms?.room_number;
       const matchesSearch =
@@ -309,7 +314,7 @@ export default function WardenAttendanceScreen() {
       const matchesStatus = statusFilter === "ALL" || effective(student.id) === statusFilter;
       return matchesSearch && matchesRoom && matchesStatus;
     });
-  }, [effective, roomFilter, roster, search, statusFilter]);
+  }, [debouncedSearch, effective, roomFilter, roster, statusFilter]);
 
   const summary = useMemo(() => {
     const counts = { PRESENT: 0, ABSENT: 0, LATE: 0, ON_LEAVE: 0 };
@@ -375,7 +380,9 @@ export default function WardenAttendanceScreen() {
 
   const saveMut = useMutation({
     mutationFn: async () => {
-      if (!propertyId || !tenantId) throw new Error("Property or tenant not resolved");
+      if (!propertyId || !tenantId) {
+        throw new Error(t("warden.attendanceScreen.propertyUnresolved"));
+      }
 
       const missingRemark = roster.find(
         (s) =>
@@ -383,7 +390,11 @@ export default function WardenAttendanceScreen() {
           !(remarks[s.id] ?? currentMap[s.id]?.notes ?? "").trim(),
       );
       if (missingRemark) {
-        throw new Error(`Add a remark for ${missingRemark.full_name} before saving`);
+        throw new Error(
+          t("warden.attendanceScreen.remarkRequired", {
+            name: missingRemark.full_name,
+          }),
+        );
       }
 
       const entries = roster.map((s) => {
@@ -407,11 +418,20 @@ export default function WardenAttendanceScreen() {
       });
     },
     onSuccess: () => {
-      Alert.alert(t("warden.attendanceScreen.saved"), t("warden.attendanceScreen.savedMessage"));
+      toast.show({
+        variant: "success",
+        label: t("warden.attendanceScreen.saved"),
+        description: t("warden.attendanceScreen.savedMessage"),
+      });
       discardDraft();
       qc.invalidateQueries({ queryKey: ["attendance"] });
     },
-    onError: (e) => Alert.alert(t("common.error"), (e as Error).message),
+    onError: (e) =>
+      toast.show({
+        variant: "danger",
+        label: t("common.error"),
+        description: (e as Error).message,
+      }),
   });
 
   const isToday = date === toDateStr(new Date());
@@ -475,56 +495,34 @@ export default function WardenAttendanceScreen() {
           onChangeText={setSearch}
           placeholder={t("warden.attendanceScreen.searchPlaceholder")}
         />
-        <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          {t("warden.attendanceScreen.roomFilter")}
-        </Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View className="flex-row gap-2">
-            {[
+        <View className="flex-row gap-2">
+          <WardenFilterSelect
+            label={t("warden.attendanceScreen.roomFilter")}
+            value={roomFilter}
+            onChange={setRoomFilter}
+            options={[
               { value: "ALL", label: t("warden.attendanceScreen.allRooms") },
-              ...rooms.map((room) => ({ value: room, label: t("warden.attendanceScreen.room", { room }) })),
-            ].map((option) => {
-              const active = roomFilter === option.value;
-              return (
-                <Pressable
-                  key={option.value}
-                  onPress={() => setRoomFilter(option.value)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  className="min-h-11 justify-center rounded-full border px-3"
-                  style={{
-                    backgroundColor: active ? colors.primarySoft : colors.card,
-                    borderColor: active ? colors.primary : colors.border,
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: active ? colors.primary : colors.mutedForeground,
-                      fontSize: 12,
-                      fontWeight: active ? "600" : "400",
-                    }}
-                  >
-                    {option.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </ScrollView>
-        <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          {t("warden.attendanceScreen.statusFilter")}
-        </Text>
-        <WardenFilterChips
-          value={statusFilter}
-          onChange={setStatusFilter}
-          options={[
-            { value: "ALL", label: t("warden.attendanceScreen.allStatuses") },
-            ...STATUSES.map((status) => ({
-              value: status,
-              label: t(`warden.attendanceScreen.status.${status}`),
-            })),
-          ]}
-        />
+              ...rooms.map((room) => ({
+                value: room,
+                label: t("warden.attendanceScreen.room", { room }),
+              })),
+            ]}
+            placeholder={t("warden.attendanceScreen.allRooms")}
+          />
+          <WardenFilterSelect
+            label={t("warden.attendanceScreen.statusFilter")}
+            value={statusFilter}
+            onChange={(v) => setStatusFilter(v as "ALL" | AttendanceStatus)}
+            options={[
+              { value: "ALL", label: t("warden.attendanceScreen.allStatuses") },
+              ...STATUSES.map((status) => ({
+                value: status,
+                label: t(`warden.attendanceScreen.status.${status}`),
+              })),
+            ]}
+            placeholder={t("warden.attendanceScreen.allStatuses")}
+          />
+        </View>
         <Pressable
           onPress={() => {
             const next: Record<string, AttendanceStatus> = {};
@@ -566,7 +564,7 @@ export default function WardenAttendanceScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           automaticallyAdjustKeyboardInsets
-          contentContainerStyle={{ paddingTop: 4, paddingBottom: 116 }}
+          contentContainerStyle={{ paddingTop: 4, paddingBottom: tabBarInset }}
           renderItem={({ item: s }) => {
             const st = effective(s.id);
             const remarkValue = remarks[s.id] ?? (overrides[s.id] ? "" : (currentMap[s.id]?.notes ?? ""));
@@ -592,36 +590,36 @@ export default function WardenAttendanceScreen() {
             <EmptyState
               title={t("warden.studentsScreen.empty")}
               description={
-                search.trim() || roomFilter !== "ALL" || statusFilter !== "ALL"
+                debouncedSearch.trim() || roomFilter !== "ALL" || statusFilter !== "ALL"
                   ? t("warden.attendanceScreen.noMatches")
                   : t("warden.studentsScreen.emptyHint")
               }
             />
           }
+          ListFooterComponent={
+            <View className="border-t border-border bg-card px-4 py-3 mt-2">
+              <Pressable
+                onPress={() => saveMut.mutate()}
+                disabled={saveMut.isPending || studentsQ.isLoading || roster.length === 0 || !isDirty}
+                accessibilityRole="button"
+                className="min-h-11 flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4"
+                style={{ opacity: saveMut.isPending || roster.length === 0 || !isDirty ? 0.55 : 1 }}
+              >
+                {saveMut.isPending ? (
+                  <ActivityIndicator size="small" color={colors.primaryForeground} />
+                ) : (
+                  <Save size={16} color={colors.primaryForeground} strokeWidth={2} />
+                )}
+                <Text className="text-sm font-semibold text-primary-foreground">
+                  {saveMut.isPending
+                    ? t("warden.attendanceScreen.saving")
+                    : t("warden.attendanceScreen.saveChanges", { count: Object.keys(overrides).length })}
+                </Text>
+              </Pressable>
+            </View>
+          }
         />
-
       )}
-
-      <View className="absolute bottom-0 left-0 right-0 border-t border-border bg-card px-4 py-3">
-        <Pressable
-          onPress={() => saveMut.mutate()}
-          disabled={saveMut.isPending || studentsQ.isLoading || roster.length === 0 || !isDirty}
-          accessibilityRole="button"
-          className="min-h-11 flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4"
-          style={{ opacity: saveMut.isPending || roster.length === 0 || !isDirty ? 0.55 : 1 }}
-        >
-          {saveMut.isPending ? (
-            <ActivityIndicator size="small" color={colors.primaryForeground} />
-          ) : (
-            <Save size={16} color={colors.primaryForeground} strokeWidth={2} />
-          )}
-          <Text className="text-sm font-semibold text-primary-foreground">
-            {saveMut.isPending
-              ? t("warden.attendanceScreen.saving")
-              : t("warden.attendanceScreen.saveChanges", { count: Object.keys(overrides).length })}
-          </Text>
-        </Pressable>
-      </View>
         </>
         </KeyboardAwareView>
       )}

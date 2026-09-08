@@ -1,25 +1,40 @@
 /**
  * Warden Students — list of active students in assigned property.
  * Tapping a student navigates to the detail screen.
+ * Supports optional `attendance` query param (PRESENT | ABSENT | LATE | ON_LEAVE)
+ * from Brief KPI deep-links for today’s attendance filter.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { FlatList } from "react-native";
 import { Menu, Skeleton } from "heroui-native";
-import { ListFilter, User, Users } from "lucide-react-native";
+import { ListFilter, User, Users, X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "@/components/EmptyState";
 import { WardenScreenChrome } from "@/components/warden/WardenScreenChrome";
 import { WardenSearchBar } from "@/components/warden/ui";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useResolvedRole } from "@/lib/user-role";
 import { useMyStaffProperty } from "@/lib/staff-scope";
-import { useStudentsInProperty, type StudentInProperty } from "@/lib/ops";
+import {
+  useAttendance,
+  useStudentsInProperty,
+  type StudentInProperty,
+} from "@/lib/ops";
 import { WardenListRowsSkeleton } from "@/components/warden/WardenSkeletons";
 import { useThemeColors } from "@/theme/use-theme-colors";
 
 type SortKey = "name" | "academicYear" | "course" | "room";
+type AttendanceFilter = "PRESENT" | "ABSENT" | "LATE" | "ON_LEAVE";
+
+const ATTENDANCE_FILTERS = new Set<AttendanceFilter>([
+  "PRESENT",
+  "ABSENT",
+  "LATE",
+  "ON_LEAVE",
+]);
 
 function initials(name: string) {
   return name
@@ -63,7 +78,10 @@ function StudentRow({ student, index }: { student: StudentInProperty; index: num
   return (
     <Pressable
       onPress={() =>
-        router.push({ pathname: "/(warden)/student-detail", params: { id: student.id, name: student.full_name } })
+        router.push({
+          pathname: "/(warden)/student-detail",
+          params: { id: student.id, name: student.full_name },
+        })
       }
       accessibilityRole="button"
       className="min-h-11 flex-row items-center gap-3 border-b border-border bg-card px-4 py-3.5"
@@ -72,7 +90,9 @@ function StudentRow({ student, index }: { student: StudentInProperty; index: num
         className="h-10 w-10 items-center justify-center rounded-full"
         style={{ backgroundColor: bg }}
       >
-        <Text style={{ color: fg, fontSize: 13, fontWeight: "700" }}>{initials(student.full_name)}</Text>
+        <Text style={{ color: fg, fontSize: 13, fontWeight: "700" }}>
+          {initials(student.full_name)}
+        </Text>
       </View>
       <View className="min-w-0 flex-1">
         <Text className="text-sm font-semibold text-foreground" numberOfLines={1}>
@@ -95,18 +115,37 @@ function StudentRow({ student, index }: { student: StudentInProperty; index: num
   );
 }
 
+function parseAttendanceParam(value: string | string[] | undefined): AttendanceFilter | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (!raw) return null;
+  const upper = raw.toUpperCase() as AttendanceFilter;
+  return ATTENDANCE_FILTERS.has(upper) ? upper : null;
+}
+
 export default function WardenStudentsScreen() {
   const { t } = useTranslation();
   const colors = useThemeColors();
+  const router = useRouter();
+  const params = useLocalSearchParams<{ attendance?: string | string[] }>();
   const roleQ = useResolvedRole();
   const userId = roleQ.data?.userId ?? null;
   const propQ = useMyStaffProperty(userId);
   const propertyId = propQ.data ?? null;
   const studentsQ = useStudentsInProperty(propertyId);
+  const today = new Date().toISOString().slice(0, 10);
+  const attendanceQ = useAttendance(propertyId, today);
 
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [sortKeys, setSortKeys] = useState(() => new Set<SortKey>(["name"]));
+  const [attendanceFilter, setAttendanceFilter] = useState<AttendanceFilter | null>(() =>
+    parseAttendanceParam(params.attendance),
+  );
   const sortKey = ([...sortKeys][0] as SortKey | undefined) ?? "name";
+
+  useEffect(() => {
+    setAttendanceFilter(parseAttendanceParam(params.attendance));
+  }, [params.attendance]);
 
   const sortOptions: { key: SortKey; label: string }[] = [
     { key: "name", label: t("warden.studentsScreen.sortName") },
@@ -119,9 +158,21 @@ export default function WardenStudentsScreen() {
     sortOptions.find((option) => option.key === sortKey)?.label ??
     t("warden.studentsScreen.sortName");
 
+  const attendanceLabel = attendanceFilter
+    ? t(`warden.attendanceScreen.status.${attendanceFilter}`)
+    : null;
+
+  const statusByStudent = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const row of attendanceQ.data ?? []) {
+      map.set(row.student_id, row.status);
+    }
+    return map;
+  }, [attendanceQ.data]);
+
   const filtered = useMemo(() => {
     let list = [...(studentsQ.data ?? [])];
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     if (q) {
       list = list.filter(
         (s) =>
@@ -130,6 +181,14 @@ export default function WardenStudentsScreen() {
           (s.course_name ?? "").toLowerCase().includes(q) ||
           (s.academic_year ?? "").toLowerCase().includes(q),
       );
+    }
+
+    if (attendanceFilter) {
+      list = list.filter((s) => {
+        // Match Brief KPI logic: unmarked students count as PRESENT.
+        const status = statusByStudent.get(s.id) ?? "PRESENT";
+        return status === attendanceFilter;
+      });
     }
 
     list.sort((a, b) => {
@@ -152,7 +211,14 @@ export default function WardenStudentsScreen() {
     });
 
     return list;
-  }, [studentsQ.data, search, sortKey]);
+  }, [studentsQ.data, debouncedSearch, sortKey, attendanceFilter, statusByStudent]);
+
+  function clearAttendanceFilter() {
+    setAttendanceFilter(null);
+    router.setParams({ attendance: undefined });
+  }
+
+  const listLoading = studentsQ.isLoading || (attendanceFilter != null && attendanceQ.isLoading);
 
   return (
     <WardenScreenChrome>
@@ -165,10 +231,11 @@ export default function WardenStudentsScreen() {
           />
         </View>
         <Menu>
-          <Menu.Trigger>
+          <Menu.Trigger asChild>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t("warden.studentsScreen.sortBy")}
+              hitSlop={8}
               className="h-11 w-11 items-center justify-center rounded-xl border border-border bg-card"
             >
               <ListFilter size={18} color={colors.foreground} strokeWidth={1.8} />
@@ -176,7 +243,7 @@ export default function WardenStudentsScreen() {
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
-            <Menu.Content presentation="popover" width={220}>
+            <Menu.Content presentation="popover" width={220} placement="bottom">
               <Menu.Label>{t("warden.studentsScreen.sortBy")}</Menu.Label>
               <Menu.Group
                 selectionMode="single"
@@ -197,7 +264,25 @@ export default function WardenStudentsScreen() {
         </Menu>
       </View>
 
-      {!studentsQ.isLoading && (
+      {attendanceFilter && attendanceLabel ? (
+        <View className="flex-row items-center gap-2 border-b border-border bg-card px-4 py-2">
+          <Pressable
+            onPress={clearAttendanceFilter}
+            accessibilityRole="button"
+            accessibilityLabel={t("warden.studentsScreen.clearAttendanceFilter")}
+            className="min-h-9 flex-row items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3"
+          >
+            <Text className="text-xs font-medium text-primary">
+              {t("warden.studentsScreen.attendanceFilter", {
+                status: attendanceLabel,
+              })}
+            </Text>
+            <X size={12} color={colors.primary} strokeWidth={2} />
+          </Pressable>
+        </View>
+      ) : null}
+
+      {!listLoading && (
         <View className="flex-row items-center justify-between border-b border-border bg-default px-4 py-2">
           <View className="flex-row items-center gap-1.5">
             <Users size={12} color={colors.mutedForeground} strokeWidth={1.8} />
@@ -211,7 +296,7 @@ export default function WardenStudentsScreen() {
         </View>
       )}
 
-      {studentsQ.isLoading && (
+      {listLoading && (
         <View className="flex-1">
           <View className="px-4 py-2">
             <Skeleton variant="shimmer" className="h-3 w-24 rounded-md" />
@@ -220,7 +305,7 @@ export default function WardenStudentsScreen() {
         </View>
       )}
 
-      {studentsQ.error && !studentsQ.isLoading && (
+      {studentsQ.error && !listLoading && (
         <EmptyState
           title={t("warden.studentsScreen.loadError")}
           description={(studentsQ.error as Error).message}
@@ -228,7 +313,7 @@ export default function WardenStudentsScreen() {
         />
       )}
 
-      {!studentsQ.isLoading && !studentsQ.error && (
+      {!listLoading && !studentsQ.error && (
         <FlatList
           data={filtered}
           keyExtractor={(s) => s.id}
@@ -241,14 +326,18 @@ export default function WardenStudentsScreen() {
             <EmptyState
               illustration={<User size={48} color={colors.mutedForeground} strokeWidth={1.2} />}
               title={
-                search.trim()
+                debouncedSearch.trim() || attendanceFilter
                   ? t("warden.studentsScreen.noSearchResults")
                   : t("warden.studentsScreen.empty")
               }
               description={
-                search.trim()
-                  ? t("warden.studentsScreen.searchHint")
-                  : t("warden.studentsScreen.emptyHint")
+                attendanceFilter
+                  ? t("warden.studentsScreen.attendanceFilterEmpty", {
+                      status: attendanceLabel,
+                    })
+                  : debouncedSearch.trim()
+                    ? t("warden.studentsScreen.searchHint")
+                    : t("warden.studentsScreen.emptyHint")
               }
             />
           }

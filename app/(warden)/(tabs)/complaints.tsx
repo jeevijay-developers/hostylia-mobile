@@ -1,37 +1,36 @@
 /**
- * Warden Complaints — filtered list + bottom-sheet-style modal for
+ * Warden Complaints — filtered list + bottom-sheet detail for
  * status workflow, resolution notes, and comment thread.
- * Mirrors web warden.complaints.tsx adapted for React Native.
  */
+import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
-  Modal,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View,
 } from "react-native";
-import { useQueryClient } from "@tanstack/react-query";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  MessageSquareWarning,
-  X,
-} from "lucide-react-native";
+  BottomSheet,
+  Select,
+} from "heroui-native";
+import { useBottomSheetAwareHandlers } from "heroui-native/hooks";
+import { MessageSquareWarning } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "@/components/EmptyState";
-import {
-  KeyboardAwareField,
-  KeyboardAwareScroll,
-} from "@/components/ui/KeyboardAwareScroll";
+import { BlurredBottomSheetOverlay } from "@/components/ui/BlurredOverlays";
 import { WardenScreenChrome } from "@/components/warden/WardenScreenChrome";
-import { WardenSearchBar } from "@/components/warden/ui";
-import { useResolvedRole } from "@/lib/user-role";
-import { useMyStaffProperty, useWardenPermissions } from "@/lib/staff-scope";
+import { WardenFilterSelect, WardenSearchBar } from "@/components/warden/ui";
+import {
+  WardenComplaintListSkeleton,
+  WardenCommentsSkeleton,
+} from "@/components/warden/WardenSkeletons";
+import { useAppToast } from "@/hooks/use-app-toast";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import {
   useComplaints,
   useComplaintCategories,
@@ -42,11 +41,9 @@ import {
   type ComplaintWithRelations,
   type ComplaintCommentWithAuthor,
 } from "@/lib/complaint";
+import { useMyStaffProperty, useWardenPermissions } from "@/lib/staff-scope";
 import { supabase } from "@/lib/supabase";
-import {
-  WardenComplaintListSkeleton,
-  WardenCommentsSkeleton,
-} from "@/components/warden/WardenSkeletons";
+import { useResolvedRole } from "@/lib/user-role";
 import { useThemeColors } from "@/theme/use-theme-colors";
 
 // ── Priority + status helpers ─────────────────────────────────────────────────
@@ -74,16 +71,29 @@ function statusBg(status: string, colors: ThemeColors): string {
   return colors.infoSoft;
 }
 
+function formatStatusLabel(status: string) {
+  return status.replace(/_/g, " ");
+}
+
 // ── Complaint list card ───────────────────────────────────────────────────────
 
-function ComplaintCard({ complaint, onOpen }: { complaint: ComplaintWithRelations; onOpen: () => void }) {
+function ComplaintCard({
+  complaint,
+  onOpen,
+}: {
+  complaint: ComplaintWithRelations;
+  onOpen: () => void;
+}) {
   const colors = useThemeColors();
   const sla = slaMeta(complaint);
   const slaColor =
-    sla.tone === "breach" ? colors.destructive
-    : sla.tone === "warn" ? colors.warning
-    : sla.tone === "ok" ? colors.success
-    : colors.mutedForeground;
+    sla.tone === "breach"
+      ? colors.destructive
+      : sla.tone === "warn"
+        ? colors.warning
+        : sla.tone === "ok"
+          ? colors.success
+          : colors.mutedForeground;
 
   return (
     <Pressable
@@ -91,39 +101,52 @@ function ComplaintCard({ complaint, onOpen }: { complaint: ComplaintWithRelation
       accessibilityRole="button"
       className="mx-4 mb-3 rounded-2xl border border-border bg-card p-4"
     >
-      {/* Row 1: number + priority */}
-      <View className="flex-row items-start justify-between mb-1.5">
-        <Text className="text-xs font-mono text-muted-foreground">{complaint.complaint_number}</Text>
+      <View className="mb-1.5 flex-row items-start justify-between">
+        <Text className="font-mono text-xs text-muted-foreground">
+          {complaint.complaint_number}
+        </Text>
         <View className="flex-row items-center gap-1.5">
           <View
-            className="rounded-full w-2 h-2"
+            className="h-2 w-2 rounded-full"
             style={{ backgroundColor: priorityColor(complaint.priority, colors) }}
           />
-          <Text style={{ color: priorityColor(complaint.priority, colors), fontSize: 11, fontWeight: "600" }}>
+          <Text
+            style={{
+              color: priorityColor(complaint.priority, colors),
+              fontSize: 11,
+              fontWeight: "600",
+            }}
+          >
             {complaint.priority}
           </Text>
         </View>
       </View>
 
-      {/* Title */}
-      <Text className="text-sm font-semibold text-foreground mb-1" numberOfLines={2}>
+      <Text className="mb-1 text-sm font-semibold text-foreground" numberOfLines={2}>
         {complaint.title}
       </Text>
 
-      {/* Student + room */}
-      {complaint.students && (
-        <Text className="text-xs text-muted-foreground mb-2" numberOfLines={1}>
+      {complaint.students ? (
+        <Text className="mb-2 text-xs text-muted-foreground" numberOfLines={1}>
           {complaint.students.full_name}
           {complaint.rooms?.room_number ? ` · Room ${complaint.rooms.room_number}` : ""}
           {complaint.blocks?.name ? ` · ${complaint.blocks.name}` : ""}
         </Text>
-      )}
+      ) : null}
 
-      {/* Status + SLA */}
       <View className="flex-row items-center justify-between">
-        <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: statusBg(complaint.status, colors) }}>
-          <Text style={{ color: statusColor(complaint.status, colors), fontSize: 11, fontWeight: "600" }}>
-            {complaint.status.replace(/_/g, " ")}
+        <View
+          className="rounded-full px-2.5 py-1"
+          style={{ backgroundColor: statusBg(complaint.status, colors) }}
+        >
+          <Text
+            style={{
+              color: statusColor(complaint.status, colors),
+              fontSize: 11,
+              fontWeight: "600",
+            }}
+          >
+            {formatStatusLabel(complaint.status)}
           </Text>
         </View>
         <Text style={{ color: slaColor, fontSize: 11 }}>{sla.label}</Text>
@@ -132,9 +155,9 @@ function ComplaintCard({ complaint, onOpen }: { complaint: ComplaintWithRelation
   );
 }
 
-// ── Complaint Detail Modal ────────────────────────────────────────────────────
+// ── Complaint Detail Bottom Sheet ─────────────────────────────────────────────
 
-function ComplaintDetailModal({
+function ComplaintDetailSheet({
   complaint,
   userId,
   canUpdate,
@@ -145,22 +168,83 @@ function ComplaintDetailModal({
   canUpdate: boolean;
   onClose: () => void;
 }) {
+  return (
+    <BottomSheet
+      isOpen
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <BottomSheet.Portal>
+        <BlurredBottomSheetOverlay />
+        <BottomSheet.Content
+          snapPoints={["88%"]}
+          enableDynamicSizing={false}
+          enableOverDrag={false}
+          keyboardBehavior="extend"
+          contentContainerClassName="h-full"
+        >
+          <ComplaintDetailSheetBody
+            complaint={complaint}
+            userId={userId}
+            canUpdate={canUpdate}
+          />
+        </BottomSheet.Content>
+      </BottomSheet.Portal>
+    </BottomSheet>
+  );
+}
+
+function ComplaintDetailSheetBody({
+  complaint,
+  userId,
+  canUpdate,
+}: {
+  complaint: ComplaintWithRelations;
+  userId: string | null;
+  canUpdate: boolean;
+}) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const qc = useQueryClient();
+  const toast = useAppToast();
+  const sheetHandlers = useBottomSheetAwareHandlers();
   const [status, setStatus] = useState(complaint.status);
-  const [resolutionSummary, setResolutionSummary] = useState(complaint.resolution_summary ?? "");
+  const [savedStatus, setSavedStatus] = useState(complaint.status);
+  const [resolutionSummary, setResolutionSummary] = useState(
+    complaint.resolution_summary ?? "",
+  );
+  const [savedResolution, setSavedResolution] = useState(
+    complaint.resolution_summary ?? "",
+  );
   const [commentBody, setCommentBody] = useState("");
   const commentsQ = useComplaintComments(complaint.id);
+
+  const statusOptions = Array.from(new Set([complaint.status, ...WARDEN_STATUS_OPTIONS]));
+  const selectedStatusOption = {
+    value: status,
+    label: formatStatusLabel(status),
+  };
+
+  const statusUnchanged =
+    status === savedStatus &&
+    (status !== "RESOLVED" ||
+      resolutionSummary.trim() === savedResolution.trim());
 
   const updateStatusMut = useMutation({
     mutationFn: async () => {
       if (!canUpdate) throw new Error(t("warden.noPermission"));
       if (status === "RESOLVED") {
-        if (!resolutionSummary.trim()) throw new Error(t("warden.complaintsScreen.resolutionRequired"));
+        if (!resolutionSummary.trim()) {
+          throw new Error(t("warden.complaintsScreen.resolutionRequired"));
+        }
         const { error } = await supabase
           .from("complaints")
-          .update({ status: "RESOLVED", resolution_summary: resolutionSummary.trim(), resolved_by: userId })
+          .update({
+            status: "RESOLVED",
+            resolution_summary: resolutionSummary.trim(),
+            resolved_by: userId,
+          })
           .eq("id", complaint.id);
         if (error) throw new Error(error.message);
       } else {
@@ -172,15 +256,28 @@ function ComplaintDetailModal({
       }
     },
     onSuccess: () => {
-      Alert.alert(t("warden.complaintsScreen.updated"), t("warden.complaintsScreen.updatedMessage"));
-      qc.invalidateQueries({ queryKey: ["complaints"] });
+      setSavedStatus(status);
+      setSavedResolution(resolutionSummary.trim());
+      toast.show({
+        variant: "success",
+        label: t("warden.complaintsScreen.updated"),
+        description: t("warden.complaintsScreen.updatedMessage"),
+      });
+      void qc.invalidateQueries({ queryKey: ["complaints"] });
     },
-    onError: (e) => Alert.alert(t("common.error"), (e as Error).message),
+    onError: (e) =>
+      toast.show({
+        variant: "danger",
+        label: t("common.error"),
+        description: (e as Error).message,
+      }),
   });
 
   const addCommentMut = useMutation({
     mutationFn: async () => {
-      if (!commentBody.trim()) throw new Error(t("warden.complaintsScreen.commentRequired"));
+      if (!commentBody.trim()) {
+        throw new Error(t("warden.complaintsScreen.commentRequired"));
+      }
       if (!userId) throw new Error(t("warden.profile.notAuthenticated"));
       const { error } = await supabase.from("complaint_comments").insert({
         complaint_id: complaint.id,
@@ -193,199 +290,215 @@ function ComplaintDetailModal({
     },
     onSuccess: () => {
       setCommentBody("");
-      qc.invalidateQueries({ queryKey: ["complaint-comments", complaint.id] });
+      void qc.invalidateQueries({ queryKey: ["complaint-comments", complaint.id] });
     },
-    onError: (e) => Alert.alert(t("common.error"), (e as Error).message),
+    onError: (e) =>
+      toast.show({
+        variant: "danger",
+        label: t("common.error"),
+        description: (e as Error).message,
+      }),
   });
 
-  const statusOptions = Array.from(new Set([complaint.status, ...WARDEN_STATUS_OPTIONS]));
+  const isSaveDisabled =
+    updateStatusMut.isPending || statusUnchanged;
 
   return (
-    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View className="flex-1 bg-background">
-        {/* Modal header */}
-        <View className="flex-row items-center justify-between border-b border-border bg-card px-4 py-4">
-          <Text className="text-base font-bold text-foreground flex-1" numberOfLines={1}>
-            {complaint.complaint_number}
-          </Text>
-          <Pressable onPress={onClose} accessibilityRole="button" className="h-11 w-11 items-center justify-center">
-            <X size={20} color={colors.mutedForeground} strokeWidth={1.8} />
-          </Pressable>
+    <>
+      <BottomSheet.Close />
+      <BottomSheet.Title>{complaint.complaint_number}</BottomSheet.Title>
+      <BottomSheetScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: 40 }}
+      >
+        <Text className="mb-1 text-lg font-semibold text-foreground">
+          {complaint.title}
+        </Text>
+        <Text className="mb-3 text-sm text-muted-foreground">
+          {complaint.description}
+        </Text>
+
+        <View className="mb-4 flex-row flex-wrap gap-2">
+          <View className="rounded-full bg-default px-2.5 py-1">
+            <Text className="text-xs text-muted-foreground">
+              {complaint.complaint_categories?.name ??
+                t("warden.complaintsScreen.uncategorised")}
+            </Text>
+          </View>
+          <View
+            className="rounded-full px-2.5 py-1"
+            style={{ backgroundColor: colors.warningSoft }}
+          >
+            <Text
+              style={{
+                color: priorityColor(complaint.priority, colors),
+                fontSize: 12,
+              }}
+            >
+              {complaint.priority}
+            </Text>
+          </View>
         </View>
 
-        <KeyboardAwareScroll
-          contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
-        >
-          {/* Title + description */}
-          <Text className="text-lg font-semibold text-foreground mb-1">{complaint.title}</Text>
-          <Text className="text-sm text-muted-foreground mb-3" numberOfLines={6}>
-            {complaint.description}
+        {complaint.students ? (
+          <View className="mb-4 rounded-xl border border-border bg-card p-3">
+            <Text className="text-sm font-semibold text-foreground">
+              {complaint.students.full_name}
+            </Text>
+            <Text className="mt-0.5 text-xs text-muted-foreground">
+              {complaint.students.admission_number}
+              {complaint.rooms?.room_number
+                ? ` · Room ${complaint.rooms.room_number}`
+                : ""}
+              {complaint.blocks?.name ? ` · ${complaint.blocks.name}` : ""}
+            </Text>
+          </View>
+        ) : null}
+
+        <View className="mb-4 rounded-xl border border-border bg-card p-4">
+          <Text className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {t("warden.complaintsScreen.updateStatus")}
           </Text>
-
-          {/* Meta */}
-          <View className="flex-row gap-2 mb-4 flex-wrap">
-            <View className="rounded-full bg-default px-2.5 py-1">
-              <Text className="text-xs text-muted-foreground">
-                {complaint.complaint_categories?.name ?? t("warden.complaintsScreen.uncategorised")}
-              </Text>
-            </View>
-            <View
-              className="rounded-full px-2.5 py-1"
-              style={{ backgroundColor: colors.warningSoft }}
-            >
-              <Text style={{ color: priorityColor(complaint.priority, colors), fontSize: 12 }}>
-                {complaint.priority}
-              </Text>
-            </View>
-          </View>
-
-          {/* Student info */}
-          {complaint.students && (
-            <View className="rounded-xl border border-border bg-card p-3 mb-4">
-              <Text className="text-sm font-semibold text-foreground">
-                {complaint.students.full_name}
-              </Text>
-              <Text className="text-xs text-muted-foreground mt-0.5">
-                {complaint.students.admission_number}
-                {complaint.rooms?.room_number ? ` · Room ${complaint.rooms.room_number}` : ""}
-                {complaint.blocks?.name ? ` · ${complaint.blocks.name}` : ""}
-              </Text>
-            </View>
-          )}
-
-          {/* Status update */}
-          <View className="rounded-xl border border-border bg-card p-4 mb-4">
-            <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-              {t("warden.complaintsScreen.updateStatus")}
-            </Text>
-            {canUpdate ? (
-              <>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <View className="flex-row gap-2">
-                    {statusOptions.map((s) => (
-                      <Pressable
-                        key={s}
-                        onPress={() => setStatus(s)}
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: status === s }}
-                        className="min-h-11 justify-center rounded-full border px-3"
-                        style={{
-                          backgroundColor: status === s ? statusBg(s, colors) : "transparent",
-                          borderColor: status === s ? statusColor(s, colors) : colors.border,
-                        }}
-                      >
-                        <Text
-                          style={{
-                            color: status === s ? statusColor(s, colors) : colors.mutedForeground,
-                            fontSize: 12,
-                            fontWeight: status === s ? "600" : "400",
-                          }}
-                        >
-                          {s.replace(/_/g, " ")}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                </ScrollView>
-
-                {status === "RESOLVED" && (
-                  <KeyboardAwareField>
-                    {({ onFocus }) => (
-                      <TextInput
-                        className="mt-3 min-h-20 rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
-                        placeholder={t("warden.complaintsScreen.resolutionPlaceholder")}
-                        placeholderTextColor={colors.mutedForeground}
-                        value={resolutionSummary}
-                        onChangeText={setResolutionSummary}
-                        onFocus={onFocus}
-                        multiline
-                        numberOfLines={3}
-                      />
-                    )}
-                  </KeyboardAwareField>
-                )}
-
-                <Pressable
-                  onPress={() => updateStatusMut.mutate()}
-                  disabled={updateStatusMut.isPending || (status === complaint.status && status !== "RESOLVED")}
-                  accessibilityRole="button"
-                  className="mt-3 min-h-11 items-center justify-center rounded-xl bg-primary"
-                  style={{
-                    opacity: updateStatusMut.isPending || (status === complaint.status && status !== "RESOLVED") ? 0.5 : 1,
-                  }}
-                >
-                  {updateStatusMut.isPending ? (
-                    <ActivityIndicator size="small" color={colors.primaryForeground} />
-                  ) : (
-                    <Text className="text-sm font-semibold text-primary-foreground">
-                      {t("warden.complaintsScreen.saveStatus")}
-                    </Text>
-                  )}
-                </Pressable>
-              </>
-            ) : (
-              <Text className="text-sm text-muted-foreground">{t("warden.noPermission")}</Text>
-            )}
-          </View>
-
-          {/* Comments */}
-          <View className="rounded-xl border border-border bg-card p-4">
-            <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-              {t("warden.complaintsScreen.comments")}
-            </Text>
-            {commentsQ.isLoading && <WardenCommentsSkeleton />}
-            {(commentsQ.data ?? []).map((c) => (
-              <CommentRow key={c.id} comment={c} />
-            ))}
-            {!commentsQ.isLoading && (commentsQ.data ?? []).length === 0 && (
-              <Text className="text-xs text-muted-foreground">{t("warden.complaintsScreen.noComments")}</Text>
-            )}
-            {/* Add comment */}
-            <View className="mt-3 flex-row gap-2">
-              <KeyboardAwareField className="flex-1">
-                {({ onFocus }) => (
-                  <TextInput
-                    className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
-                    placeholder={t("warden.complaintsScreen.commentPlaceholder")}
-                    placeholderTextColor={colors.mutedForeground}
-                    value={commentBody}
-                    onChangeText={setCommentBody}
-                    onFocus={onFocus}
-                  />
-                )}
-              </KeyboardAwareField>
-              <Pressable
-                onPress={() => addCommentMut.mutate()}
-                disabled={addCommentMut.isPending || !commentBody.trim()}
-                accessibilityRole="button"
-                className="min-h-11 rounded-xl bg-primary px-4 items-center justify-center"
-                style={{ opacity: !commentBody.trim() ? 0.5 : 1 }}
+          {canUpdate ? (
+            <>
+              <Select
+                presentation="bottom-sheet"
+                value={selectedStatusOption}
+                onValueChange={(option) => {
+                  if (!option || Array.isArray(option)) return;
+                  setStatus(option.value);
+                }}
               >
-                {addCommentMut.isPending ? (
-                  <ActivityIndicator size="small" color={colors.primaryForeground} />
+                <Select.Trigger className="w-full min-h-11 rounded-xl border border-border bg-background px-3">
+                  <Select.Value
+                    placeholder={t("warden.complaintsScreen.statusFilter")}
+                  />
+                  <Select.TriggerIndicator />
+                </Select.Trigger>
+                <Select.Portal>
+                  <Select.Overlay className="bg-default-soft" />
+                  <Select.Content
+                    presentation="bottom-sheet"
+                    snapPoints={["45%"]}
+                  >
+                    <Select.Close />
+                    <Select.ListLabel>
+                      {t("warden.complaintsScreen.statusFilter")}
+                    </Select.ListLabel>
+                    {statusOptions.map((s) => (
+                      <Select.Item
+                        key={s}
+                        value={s}
+                        label={formatStatusLabel(s)}
+                      />
+                    ))}
+                  </Select.Content>
+                </Select.Portal>
+              </Select>
+
+              {status === "RESOLVED" ? (
+                <TextInput
+                  className="mt-3 min-h-20 rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
+                  placeholder={t(
+                    "warden.complaintsScreen.resolutionPlaceholder",
+                  )}
+                  placeholderTextColor={colors.mutedForeground}
+                  value={resolutionSummary}
+                  onChangeText={setResolutionSummary}
+                  onFocus={sheetHandlers.onFocus}
+                  onBlur={sheetHandlers.onBlur}
+                  multiline
+                  numberOfLines={3}
+                />
+              ) : null}
+
+              <Pressable
+                onPress={() => updateStatusMut.mutate()}
+                disabled={isSaveDisabled}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: isSaveDisabled }}
+                className="mt-3 min-h-11 items-center justify-center rounded-xl bg-primary"
+                style={{ opacity: isSaveDisabled ? 0.5 : 1 }}
+              >
+                {updateStatusMut.isPending ? (
+                  <ActivityIndicator
+                    size="small"
+                    color={colors.primaryForeground}
+                  />
                 ) : (
                   <Text className="text-sm font-semibold text-primary-foreground">
-                    {t("warden.complaintsScreen.post")}
+                    {t("warden.complaintsScreen.saveStatus")}
                   </Text>
                 )}
               </Pressable>
-            </View>
+            </>
+          ) : (
+            <Text className="text-sm text-muted-foreground">
+              {t("warden.noPermission")}
+            </Text>
+          )}
+        </View>
+
+        <View className="rounded-xl border border-border bg-card p-4">
+          <Text className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {t("warden.complaintsScreen.comments")}
+          </Text>
+          {commentsQ.isLoading ? <WardenCommentsSkeleton /> : null}
+          {(commentsQ.data ?? []).map((c) => (
+            <CommentRow key={c.id} comment={c} />
+          ))}
+          {!commentsQ.isLoading && (commentsQ.data ?? []).length === 0 ? (
+            <Text className="text-xs text-muted-foreground">
+              {t("warden.complaintsScreen.noComments")}
+            </Text>
+          ) : null}
+          <View className="mt-3 flex-row gap-2">
+            <TextInput
+              className="min-h-11 flex-1 rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
+              placeholder={t("warden.complaintsScreen.commentPlaceholder")}
+              placeholderTextColor={colors.mutedForeground}
+              value={commentBody}
+              onChangeText={setCommentBody}
+              onFocus={sheetHandlers.onFocus}
+              onBlur={sheetHandlers.onBlur}
+            />
+            <Pressable
+              onPress={() => addCommentMut.mutate()}
+              disabled={addCommentMut.isPending || !commentBody.trim()}
+              accessibilityRole="button"
+              className="min-h-11 items-center justify-center rounded-xl bg-primary px-4"
+              style={{ opacity: !commentBody.trim() ? 0.5 : 1 }}
+            >
+              {addCommentMut.isPending ? (
+                <ActivityIndicator
+                  size="small"
+                  color={colors.primaryForeground}
+                />
+              ) : (
+                <Text className="text-sm font-semibold text-primary-foreground">
+                  {t("warden.complaintsScreen.post")}
+                </Text>
+              )}
+            </Pressable>
           </View>
-        </KeyboardAwareScroll>
-      </View>
-    </Modal>
+        </View>
+      </BottomSheetScrollView>
+    </>
   );
 }
 
 function CommentRow({ comment }: { comment: ComplaintCommentWithAuthor }) {
   return (
     <View className="mb-3 rounded-xl bg-default p-3">
-      <View className="flex-row items-center justify-between mb-1">
+      <View className="mb-1 flex-row items-center justify-between">
         <Text className="text-xs font-semibold text-foreground">
           {comment.profiles?.full_name ?? "Staff"}
         </Text>
         <Text className="text-xs text-muted-foreground">
-          {new Date(comment.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+          {new Date(comment.created_at).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
         </Text>
       </View>
       <Text className="text-sm text-foreground">{comment.body}</Text>
@@ -393,10 +506,23 @@ function CommentRow({ comment }: { comment: ComplaintCommentWithAuthor }) {
   );
 }
 
-// ── Filter bar ────────────────────────────────────────────────────────────────
+// ── Filter options ────────────────────────────────────────────────────────────
 
-const STATUS_FILTER_OPTIONS = ["ALL", "OPEN", "IN_PROGRESS", "WAITING_FOR_STUDENT", "RESOLVED", "CLOSED"];
-const PRIORITY_FILTER_OPTIONS = ["ALL", "URGENT", "HIGH", "MEDIUM", "LOW"];
+const STATUS_FILTER_OPTIONS = [
+  "ALL",
+  "OPEN",
+  "IN_PROGRESS",
+  "WAITING_FOR_STUDENT",
+  "RESOLVED",
+  "CLOSED",
+] as const;
+const PRIORITY_FILTER_OPTIONS = [
+  "ALL",
+  "URGENT",
+  "HIGH",
+  "MEDIUM",
+  "LOW",
+] as const;
 
 // ── Main Screen ───────────────────────────────────────────────────────────────
 
@@ -409,22 +535,68 @@ export default function WardenComplaintsScreen() {
   const propertyId = propQ.data ?? null;
 
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [priorityFilter, setPriorityFilter] = useState("ALL");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
-  const [activeComplaint, setActiveComplaint] = useState<ComplaintWithRelations | null>(null);
+  const [activeComplaint, setActiveComplaint] =
+    useState<ComplaintWithRelations | null>(null);
 
   const complaintsQ = useComplaints({ propertyId });
   const categoriesQ = useComplaintCategories(propertyId);
   const permissions = useWardenPermissions();
   const canUpdate = permissions.can("complaints");
 
+  const statusFilterOptions = useMemo(
+    () =>
+      STATUS_FILTER_OPTIONS.map((s) => ({
+        value: s,
+        label:
+          s === "ALL"
+            ? t("warden.complaintsScreen.all")
+            : formatStatusLabel(s),
+      })),
+    [t],
+  );
+
+  const complexityFilterOptions = useMemo(
+    () =>
+      PRIORITY_FILTER_OPTIONS.map((p) => ({
+        value: p,
+        label:
+          p === "ALL"
+            ? t("warden.complaintsScreen.all")
+            : t(`warden.complaintsScreen.priority.${p}`, {
+                defaultValue: p,
+              }),
+      })),
+    [t],
+  );
+
+  const typeFilterOptions = useMemo(
+    () => [
+      {
+        value: "ALL",
+        label: t("warden.complaintsScreen.all"),
+      },
+      ...(categoriesQ.data ?? []).map((category) => ({
+        value: category.id,
+        label: category.name,
+      })),
+    ],
+    [categoriesQ.data, t],
+  );
+
   const list = useMemo(() => {
     let l = complaintsQ.data ?? [];
     if (statusFilter !== "ALL") l = l.filter((c) => c.status === statusFilter);
-    if (priorityFilter !== "ALL") l = l.filter((c) => c.priority === priorityFilter);
-    if (categoryFilter !== "ALL") l = l.filter((c) => c.category_id === categoryFilter);
-    const q = search.trim().toLowerCase();
+    if (priorityFilter !== "ALL") {
+      l = l.filter((c) => c.priority === priorityFilter);
+    }
+    if (categoryFilter !== "ALL") {
+      l = l.filter((c) => c.category_id === categoryFilter);
+    }
+    const q = debouncedSearch.trim().toLowerCase();
     if (q) {
       l = l.filter(
         (c) =>
@@ -435,9 +607,22 @@ export default function WardenComplaintsScreen() {
       );
     }
     return [...l].sort(
-      (a, b) => new Date(a.sla_due_at).getTime() - new Date(b.sla_due_at).getTime(),
+      (a, b) =>
+        new Date(a.sla_due_at).getTime() - new Date(b.sla_due_at).getTime(),
     );
-  }, [categoryFilter, complaintsQ.data, statusFilter, priorityFilter, search]);
+  }, [
+    categoryFilter,
+    complaintsQ.data,
+    debouncedSearch,
+    priorityFilter,
+    statusFilter,
+  ]);
+
+  const filtersActive =
+    debouncedSearch.trim() ||
+    statusFilter !== "ALL" ||
+    priorityFilter !== "ALL" ||
+    categoryFilter !== "ALL";
 
   return (
     <WardenScreenChrome>
@@ -449,154 +634,107 @@ export default function WardenComplaintsScreen() {
         />
       </View>
 
-      {/* Filter chips */}
-      <View className="border-b border-border bg-card">
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 10, gap: 8 }}
-        >
-          {STATUS_FILTER_OPTIONS.map((s) => {
-            const active = statusFilter === s;
-            return (
-              <Pressable
-                key={s}
-                onPress={() => setStatusFilter(s)}
-                accessibilityRole="button"
-                className="min-h-11 justify-center rounded-full border px-3"
-                style={{
-                  backgroundColor: active ? colors.primary : "transparent",
-                  borderColor: active ? colors.primary : colors.border,
-                }}
-              >
-                <Text
-                  style={{
-                    color: active ? colors.primaryForeground : colors.mutedForeground,
-                    fontSize: 12,
-                    fontWeight: active ? "600" : "400",
-                  }}
-                >
-                  {s === "ALL" ? t("warden.complaintsScreen.all") : s.replace(/_/g, " ")}
-                </Text>
-              </Pressable>
-            );
-          })}
-          <View className="w-px bg-border mx-1" />
-          {PRIORITY_FILTER_OPTIONS.slice(1).map((p) => {
-            const active = priorityFilter === p;
-            return (
-              <Pressable
-                key={p}
-                onPress={() => setPriorityFilter(active ? "ALL" : p)}
-                accessibilityRole="button"
-                className="min-h-11 justify-center rounded-full border px-3"
-                style={{
-                  backgroundColor: active ? colors.warningSoft : "transparent",
-                  borderColor: active ? priorityColor(p, colors) : colors.border,
-                }}
-              >
-                <Text
-                  style={{
-                    color: active ? priorityColor(p, colors) : colors.mutedForeground,
-                    fontSize: 12,
-                    fontWeight: active ? "600" : "400",
-                  }}
-                >
-                  {p}
-                </Text>
-              </Pressable>
-            );
-          })}
-          <View className="w-px bg-border mx-1" />
-          {(categoriesQ.data ?? []).map((category) => {
-            const active = categoryFilter === category.id;
-            return (
-              <Pressable
-                key={category.id}
-                onPress={() => setCategoryFilter(active ? "ALL" : category.id)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                className="min-h-11 justify-center rounded-full border px-3"
-                style={{
-                  backgroundColor: active ? colors.infoSoft : "transparent",
-                  borderColor: active ? colors.info : colors.border,
-                }}
-              >
-                <Text
-                  style={{
-                    color: active ? colors.info : colors.mutedForeground,
-                    fontSize: 12,
-                    fontWeight: active ? "600" : "400",
-                  }}
-                >
-                  {category.name}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+      <View className="gap-2 border-b border-border bg-card px-4 pb-3">
+        <View className="flex-row gap-2">
+          <WardenFilterSelect
+            label={t("warden.complaintsScreen.statusFilter")}
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={statusFilterOptions}
+            placeholder={t("warden.complaintsScreen.all")}
+          />
+          <WardenFilterSelect
+            label={t("warden.complaintsScreen.complexityFilter")}
+            value={priorityFilter}
+            onChange={setPriorityFilter}
+            options={complexityFilterOptions}
+            placeholder={t("warden.complaintsScreen.all")}
+          />
+        </View>
+        <WardenFilterSelect
+          label={t("warden.complaintsScreen.typeFilter")}
+          value={categoryFilter}
+          onChange={setCategoryFilter}
+          options={typeFilterOptions}
+          placeholder={t("warden.complaintsScreen.all")}
+          className="w-full"
+        />
       </View>
 
-      {/* Count */}
-      {!complaintsQ.isLoading && (
-        <View className="flex-row items-center gap-1.5 px-4 py-2 bg-default border-b border-border">
-          <MessageSquareWarning size={12} color={colors.mutedForeground} strokeWidth={1.8} />
+      {!complaintsQ.isLoading ? (
+        <View className="flex-row items-center gap-1.5 border-b border-border bg-default px-4 py-2">
+          <MessageSquareWarning
+            size={12}
+            color={colors.mutedForeground}
+            strokeWidth={1.8}
+          />
           <Text className="text-xs text-muted-foreground">
             {t("warden.complaintsScreen.count", { count: list.length })}
           </Text>
         </View>
-      )}
+      ) : null}
 
-      {complaintsQ.isLoading && (
+      {complaintsQ.isLoading ? (
         <View className="flex-1 pt-3">
           <WardenComplaintListSkeleton rows={5} />
         </View>
-      )}
+      ) : null}
 
-      {complaintsQ.error && !complaintsQ.isLoading && (
+      {complaintsQ.error && !complaintsQ.isLoading ? (
         <EmptyState
           title={t("warden.complaintsScreen.loadError")}
           description={(complaintsQ.error as Error).message}
-          action={{ label: t("common.retry"), onPress: () => complaintsQ.refetch() }}
+          action={{
+            label: t("common.retry"),
+            onPress: () => complaintsQ.refetch(),
+          }}
         />
-      )}
+      ) : null}
 
-      {!complaintsQ.isLoading && !complaintsQ.error && (
+      {!complaintsQ.isLoading && !complaintsQ.error ? (
         <FlatList
           data={list}
           keyExtractor={(c) => c.id}
           contentContainerStyle={{ paddingTop: 12, paddingBottom: 100 }}
           renderItem={({ item }) => (
-            <ComplaintCard complaint={item} onOpen={() => setActiveComplaint(item)} />
+            <ComplaintCard
+              complaint={item}
+              onOpen={() => setActiveComplaint(item)}
+            />
           )}
           ListEmptyComponent={
             <EmptyState
               illustration={
-                <MessageSquareWarning size={48} color={colors.mutedForeground} strokeWidth={1.2} />
+                <MessageSquareWarning
+                  size={48}
+                  color={colors.mutedForeground}
+                  strokeWidth={1.2}
+                />
               }
               title={
-                search.trim() || statusFilter !== "ALL" || priorityFilter !== "ALL" || categoryFilter !== "ALL"
+                filtersActive
                   ? t("warden.complaintsScreen.noMatches")
                   : t("warden.complaintsScreen.empty")
               }
               description={
-                search.trim() || statusFilter !== "ALL" || priorityFilter !== "ALL" || categoryFilter !== "ALL"
+                filtersActive
                   ? t("warden.complaintsScreen.adjustFilters")
                   : t("warden.complaintsScreen.emptyHint")
               }
             />
           }
         />
-      )}
+      ) : null}
 
-      {activeComplaint && (
-        <ComplaintDetailModal
+      {activeComplaint ? (
+        <ComplaintDetailSheet
+          key={activeComplaint.id}
           complaint={activeComplaint}
           userId={userId}
           canUpdate={canUpdate}
           onClose={() => setActiveComplaint(null)}
         />
-      )}
+      ) : null}
     </WardenScreenChrome>
   );
 }

@@ -3,10 +3,27 @@
  * Reached from students.tsx via router.push.
  */
 import { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  Linking,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BedDouble, CalendarDays, FileCheck2, Hash, Home, Pencil, ShieldCheck } from "lucide-react-native";
+import {
+  BedDouble,
+  CalendarDays,
+  ExternalLink,
+  FileCheck2,
+  Hash,
+  Home,
+  Pencil,
+  ShieldCheck,
+} from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -14,6 +31,7 @@ import {
   KeyboardAwareScroll,
 } from "@/components/ui/KeyboardAwareScroll";
 import { WardenBackHeader } from "@/components/warden/WardenBackHeader";
+import { useAppToast } from "@/hooks/use-app-toast";
 import { useWardenPermissions } from "@/lib/staff-scope";
 import { supabase } from "@/lib/supabase";
 import { useResolvedRole } from "@/lib/user-role";
@@ -51,10 +69,15 @@ interface StudentDetail {
 interface StudentDocument {
   id: string;
   document_type: string;
-  original_filename: string;
   verification_status: string;
   rejection_reason: string | null;
   created_at: string;
+  storage_bucket: string | null;
+  storage_path: string | null;
+}
+
+function formatDocumentType(documentType: string) {
+  return documentType.replace(/_/g, " ");
 }
 
 interface StudentGuardian {
@@ -87,7 +110,9 @@ function useStudentDocuments(studentId: string | null) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("documents")
-        .select("id, document_type, original_filename, verification_status, rejection_reason, created_at")
+        .select(
+          "id, document_type, verification_status, rejection_reason, created_at, storage_bucket, storage_path",
+        )
         .eq("owner_type", "STUDENT")
         .eq("owner_id", studentId!)
         .is("deleted_at", null)
@@ -172,9 +197,11 @@ function DocumentRow({
 }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
+  const toast = useAppToast();
   const qc = useQueryClient();
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
+  const [opening, setOpening] = useState(false);
   const isPending = document.verification_status === "PENDING";
   const statusColor =
     document.verification_status === "VERIFIED"
@@ -216,21 +243,79 @@ function DocumentRow({
       invalidate();
     },
     onError: (error) =>
-      Alert.alert(t("common.error"), error instanceof Error ? error.message : t("common.errorGeneric")),
+      toast.show({
+        variant: "danger",
+        label: t("common.error"),
+        description: error instanceof Error ? error.message : t("common.errorGeneric"),
+      }),
   });
+
+  async function openDocument() {
+    const bucket = document.storage_bucket || "kyc-documents";
+    // Stored paths are object keys relative to the bucket (no leading slash).
+    const path = document.storage_path?.replace(/^\/+/, "").trim() ?? "";
+    if (!path) {
+      toast.show({
+        variant: "danger",
+        label: t("common.error"),
+        description: t("warden.studentDetail.documentUnavailable"),
+      });
+      return;
+    }
+
+    setOpening(true);
+    try {
+      const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 300);
+      if (error || !data?.signedUrl) {
+        const msg = error?.message ?? "";
+        if (/object not found|not found/i.test(msg)) {
+          throw new Error(t("warden.studentDetail.documentUnavailable"));
+        }
+        throw new Error(msg || t("warden.studentDetail.documentOpenFailed"));
+      }
+
+      try {
+        await WebBrowser.openBrowserAsync(data.signedUrl);
+      } catch {
+        const canOpen = await Linking.canOpenURL(data.signedUrl);
+        if (!canOpen) {
+          throw new Error(t("warden.studentDetail.documentOpenFailed"));
+        }
+        await Linking.openURL(data.signedUrl);
+      }
+    } catch (error) {
+      toast.show({
+        variant: "danger",
+        label: t("common.error"),
+        description:
+          error instanceof Error ? error.message : t("warden.studentDetail.documentOpenFailed"),
+      });
+    } finally {
+      setOpening(false);
+    }
+  }
 
   return (
     <View className="mb-3 rounded-xl border border-border bg-background p-3">
-      <View className="flex-row items-start gap-3">
+      <Pressable
+        onPress={() => {
+          void openDocument();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={t("warden.studentDetail.openDocument")}
+        disabled={opening}
+        className="flex-row items-start gap-3"
+      >
         <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-          <FileCheck2 size={18} color={colors.primary} strokeWidth={1.8} />
+          {opening ? (
+            <ActivityIndicator size="small" color={colors.primary} />
+          ) : (
+            <FileCheck2 size={18} color={colors.primary} strokeWidth={1.8} />
+          )}
         </View>
         <View className="min-w-0 flex-1">
           <Text className="text-sm font-semibold text-foreground" numberOfLines={1}>
-            {document.document_type.replace(/_/g, " ")}
-          </Text>
-          <Text className="mt-0.5 text-xs text-muted-foreground" numberOfLines={1}>
-            {document.original_filename}
+            {formatDocumentType(document.document_type)}
           </Text>
           <View className="mt-2 self-start rounded-full px-2.5 py-1" style={{ backgroundColor: statusBackground }}>
             <Text style={{ color: statusColor, fontSize: 11, fontWeight: "600" }}>
@@ -242,8 +327,12 @@ function DocumentRow({
               {t("warden.studentDetail.rejectionReason", { reason: document.rejection_reason })}
             </Text>
           ) : null}
+          <Text className="mt-2 text-xs font-medium text-primary">
+            {opening ? t("warden.studentDetail.openingDocument") : t("warden.studentDetail.tapToOpen")}
+          </Text>
         </View>
-      </View>
+        <ExternalLink size={16} color={colors.mutedForeground} strokeWidth={1.8} />
+      </Pressable>
 
       {canReview && isPending ? (
         rejecting ? (
@@ -400,8 +489,7 @@ export default function StudentDetailScreen() {
               </>
             ) : null}
 
-            {canEditAllocations ? (
-              <>
+            <>
                 <SectionTitle title={t("warden.studentDetail.currentStay")} />
                 {activeAlloc ? (
                   <>
@@ -454,7 +542,6 @@ export default function StudentDetailScreen() {
                   </Text>
                 )}
               </>
-            ) : null}
 
             {canEditAllocations && (data.allocations?.length ?? 0) > 1 ? (
               <>

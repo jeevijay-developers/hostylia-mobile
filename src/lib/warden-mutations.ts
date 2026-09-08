@@ -8,6 +8,7 @@
  * QR scan: SHA-256 via expo-crypto (matches web's sha256Hex helper).
  */
 import * as Crypto from "expo-crypto";
+import { dispatchNotification } from "@/lib/dispatch-notification";
 import { supabase } from "@/lib/supabase";
 
 async function sha256Hex(input: string): Promise<string> {
@@ -65,7 +66,9 @@ interface DecideGatePassParams {
 export async function decideGatePass(params: DecideGatePassParams) {
   const { data: gp, error: gpErr } = await supabase
     .from("gate_passes")
-    .select("id, tenant_id, property_id, status, qr_token_hash")
+    .select(
+      "id, tenant_id, property_id, status, qr_token_hash, pass_number, student_id, expected_return_at, students(full_name, phone)",
+    )
     .eq("id", params.pass_id)
     .maybeSingle();
   if (gpErr || !gp) throw new Error("Pass not found");
@@ -94,6 +97,37 @@ export async function decideGatePass(params: DecideGatePassParams) {
     decision: params.decision,
     reason: params.reason ?? null,
   });
+
+  if (params.decision === "APPROVED") {
+    const student = (gp as {
+      students?: { full_name?: string | null; phone?: string | null } | null;
+    }).students;
+    const phone = student?.phone?.trim();
+    if (phone) {
+      const returnBy = gp.expected_return_at
+        ? new Date(gp.expected_return_at).toLocaleString("en-IN", {
+            day: "numeric",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : "-";
+      void dispatchNotification({
+        channel: "SMS",
+        templateKey: "gate_pass_approved",
+        recipient: { phone },
+        variables: {
+          name: student?.full_name ?? "Student",
+          pass_id: gp.pass_number ?? gp.id.slice(0, 8),
+          return_by: returnBy,
+        },
+        eventType: "GATE_PASS_APPROVED",
+        tenantId: gp.tenant_id,
+        propertyId: gp.property_id,
+        referenceId: gp.id,
+      });
+    }
+  }
 
   return { ok: true };
 }
@@ -152,6 +186,96 @@ export async function scanGatePass(params: ScanGatePassParams) {
       ? { status: "ACTIVE", actual_out_at: now }
       : { status: "COMPLETED", actual_in_at: now };
   await supabase.from("gate_passes").update(passPatch as never).eq("id", gp.id);
+
+  try {
+    const { data: student } = await supabase
+      .from("students")
+      .select("full_name, phone")
+      .eq("id", gp.student_id)
+      .maybeSingle();
+    const { data: property } = await supabase
+      .from("properties")
+      .select("name")
+      .eq("id", gp.property_id)
+      .maybeSingle();
+
+    const { data: guardians } = await supabase
+      .from("student_guardians")
+      .select("can_view_gate_events, guardians(phone, profile_id)")
+      .eq("student_id", gp.student_id)
+      .is("unlinked_at", null);
+
+    for (const g of guardians ?? []) {
+      if (!g.can_view_gate_events) continue;
+      const guardian = (g as { guardians?: { phone?: string | null; profile_id?: string | null } })
+        .guardians;
+      if (guardian?.profile_id) {
+        void dispatchNotification({
+          channel: "IN_APP",
+          templateKey: "gate_event",
+          recipient: { userId: guardian.profile_id },
+          variables: { direction: params.direction, pass_number: gp.pass_number },
+          eventType: "GATE_EVENT",
+          tenantId: gp.tenant_id,
+          propertyId: gp.property_id,
+          referenceId: `${gp.id}-${params.direction}-${bucket}`,
+        });
+      }
+    }
+
+    if (params.direction === "IN") {
+      const { data: latestEvent } = await supabase
+        .from("gate_events")
+        .select("is_late, event_at")
+        .eq("gate_pass_id", gp.id)
+        .eq("direction", "IN")
+        .order("event_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (latestEvent?.is_late) {
+        const time = latestEvent.event_at
+          ? new Date(latestEvent.event_at).toLocaleTimeString("en-IN", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : "-";
+        const lateVars = {
+          name: student?.full_name ?? "Student",
+          property: property?.name ?? "hostel",
+          time,
+          pass_number: gp.pass_number,
+        };
+        if (gp.warden_approved_by) {
+          void dispatchNotification({
+            channel: "IN_APP",
+            templateKey: "late_entry",
+            recipient: { userId: gp.warden_approved_by },
+            variables: lateVars,
+            eventType: "LATE_ENTRY",
+            tenantId: gp.tenant_id,
+            propertyId: gp.property_id,
+            referenceId: `${gp.id}-late-${bucket}`,
+          });
+        }
+        for (const g of guardians ?? []) {
+          const phone = (g as { guardians?: { phone?: string | null } }).guardians?.phone?.trim();
+          if (!phone) continue;
+          void dispatchNotification({
+            channel: "SMS",
+            templateKey: "late_entry",
+            recipient: { phone },
+            variables: lateVars,
+            eventType: "LATE_ENTRY",
+            tenantId: gp.tenant_id,
+            propertyId: gp.property_id,
+            referenceId: `${gp.id}-late-sms-${phone.slice(-4)}-${bucket}`,
+          });
+        }
+      }
+    }
+  } catch (e) {
+    console.warn("[scanGatePass] notify failed", e);
+  }
 
   return { ok: true };
 }

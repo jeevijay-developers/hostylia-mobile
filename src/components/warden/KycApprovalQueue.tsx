@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShieldCheck } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { KeyboardAwareField } from "@/components/ui/KeyboardAwareScroll";
 import { WardenSectionCard } from "@/components/warden/ui";
 import { WardenTowerMark } from "@/components/warden/WardenTowerMark";
+import { useAppToast } from "@/hooks/use-app-toast";
 import { supabase } from "@/lib/supabase";
 import { useResolvedRole } from "@/lib/user-role";
 import { WardenKycQueueSkeleton } from "@/components/warden/WardenSkeletons";
@@ -15,10 +16,13 @@ import { useThemeColors } from "@/theme/use-theme-colors";
 interface PendingKycDoc {
   id: string;
   document_type: string;
-  original_filename: string;
   owner_id: string;
   created_at: string;
   student: { id: string; full_name: string; admission_number: string } | null;
+}
+
+function formatDocumentType(documentType: string) {
+  return documentType.replace(/_/g, " ");
 }
 
 function useKycQueue() {
@@ -27,7 +31,7 @@ function useKycQueue() {
     queryFn: async (): Promise<PendingKycDoc[]> => {
       const { data: docs, error } = await supabase
         .from("documents")
-        .select("id, document_type, original_filename, owner_id, created_at")
+        .select("id, document_type, owner_id, created_at")
         .eq("owner_type", "STUDENT")
         .eq("verification_status", "PENDING")
         .is("deleted_at", null)
@@ -89,6 +93,7 @@ export function KycApprovalQueueCard() {
 function KycQueueRow({ doc }: { doc: PendingKycDoc }) {
   const { t } = useTranslation();
   const colors = useThemeColors();
+  const toast = useAppToast();
   const qc = useQueryClient();
   const role = useResolvedRole();
   const userId = role.data?.userId ?? null;
@@ -115,7 +120,12 @@ function KycQueueRow({ doc }: { doc: PendingKycDoc }) {
       if (error) throw new Error(error.message);
     },
     onSuccess: invalidate,
-    onError: (e) => Alert.alert(t("common.error"), e instanceof Error ? e.message : t("warden.kyc.approveFailed")),
+    onError: (e) =>
+      toast.show({
+        variant: "danger",
+        label: t("common.error"),
+        description: e instanceof Error ? e.message : t("warden.kyc.approveFailed"),
+      }),
   });
 
   const reject = useMutation({
@@ -137,7 +147,12 @@ function KycQueueRow({ doc }: { doc: PendingKycDoc }) {
       setReason("");
       invalidate();
     },
-    onError: (e) => Alert.alert(t("common.error"), e instanceof Error ? e.message : t("warden.kyc.rejectFailed")),
+    onError: (e) =>
+      toast.show({
+        variant: "danger",
+        label: t("common.error"),
+        description: e instanceof Error ? e.message : t("warden.kyc.rejectFailed"),
+      }),
   });
 
   return (
@@ -146,7 +161,7 @@ function KycQueueRow({ doc }: { doc: PendingKycDoc }) {
         {doc.student?.full_name ?? t("warden.kyc.unknownStudent")}
       </Text>
       <Text className="mt-0.5 text-xs text-muted-foreground">
-        {doc.document_type}
+        {formatDocumentType(doc.document_type)}
         {doc.student?.admission_number ? ` · ${doc.student.admission_number}` : ""}
       </Text>
 
