@@ -25,8 +25,7 @@ Automate Msg91 operations through Composio’s Msg91 toolkit via the Composio MC
 | File | Purpose |
 |------|---------|
 | `.env` → `MSG91_AUTH_KEY`, `MSG91_SENDER_ID` | Local/server secret (gitignored) |
-| `src/lib/msg91-templates.ts` | DLT IDs + variable map; fill `msg91TemplateId` from dashboard |
-| `src/lib/msg91.ts` | Flow / OTP helpers for Node / Edge Functions only |
+| `src/lib/msg91-templates.ts` | DLT IDs + variable map (IDs are not secrets). Send SMS from hub Edge only. |
 | `scripts/msg91-smoke.mjs` | Auth smoke test (no SMS sent) |
 
 Mobile UI must keep using Supabase Auth OTP until an Edge Function proxies MSG91.

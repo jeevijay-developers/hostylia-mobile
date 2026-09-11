@@ -89,19 +89,24 @@ const ExpoSecureStoreAdapter = {
   removeItem: deleteItem,
 };
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
+export const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
 const supabasePublishableKey =
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 
 if (!supabaseUrl || !supabasePublishableKey) {
+  if (!__DEV__) {
+    throw new Error(
+      "[supabase] EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY are required in production builds.",
+    );
+  }
   console.warn(
     "[supabase] Missing EXPO_PUBLIC_SUPABASE_URL or EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY. Auth and data calls will fail until .env is set.",
   );
 }
 
 export const supabase = createClient(
-  supabaseUrl || "https://placeholder.supabase.co",
-  supabasePublishableKey || "placeholder-key",
+  supabaseUrl || "https://invalid.supabase.co",
+  supabasePublishableKey || "invalid-anon-key",
   {
     auth: {
       storage: ExpoSecureStoreAdapter,

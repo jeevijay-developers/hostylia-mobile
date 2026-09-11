@@ -9,8 +9,8 @@ import { supabase } from "@/lib/supabase";
 
 export const DEV_HARDCODED_OTP = "123456";
 
-/** Stub is on until real SMS provider is wired. */
-export const DEV_OTP_STUB_ENABLED = true;
+/** Never enabled in release/Play builds. Metro replaces `__DEV__` with false. */
+export const DEV_OTP_STUB_ENABLED = __DEV__;
 
 export type DevTestRole = "STUDENT" | "WARDEN";
 

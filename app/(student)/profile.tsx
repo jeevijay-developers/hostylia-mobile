@@ -48,6 +48,7 @@ import { studentTab } from "@/lib/routes";
 import { supabase } from "@/lib/supabase";
 import { fontDisplay } from "@/theme/fonts";
 import { useThemeColors } from "@/theme/use-theme-colors";
+import { LegalLinks } from "@/components/LegalLinks";
 
 function formatGender(
   value: string | null | undefined,
@@ -405,6 +406,8 @@ export default function StudentProfileScreen() {
               />
             </Card.Body>
           </Card>
+
+          <LegalLinks />
 
           <Button
             variant="ghost"

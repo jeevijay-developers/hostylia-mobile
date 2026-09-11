@@ -360,3 +360,15 @@ reverse` rules also need to be re-applied after each emulator restart.
 - **`app/otp.tsx`** rebuilt to mock layout: back link, “Verify OTP”, bold phone, HeroUI `InputOTP` (6 slots), blue Resend, orange pill Verify CTA, change number; keeps `123456` dev stub.
 
 **Run:** `bun start` then Android/iOS. Clear Metro cache once after the Uniwind migration (`bunx expo start -c`).
+
+---
+
+### 2026-09-11 — Android before-launch hardening
+
+- Production OTP stub is `__DEV__` only (`src/lib/dev-otp.ts`); debug ingest is a no-op in release.
+- `app.json` / `eas.json`: package `com.hostylia.mobile`, `version` 1.0.0, `versionCode` 1, splash, status bar, camera permission strings, HTTPS-only, R8 minify, production AAB profile.
+- In-app Privacy / Terms / Delete-account links → `https://hostylia.com/...`. Session expiry redirects to login. Offline banner.
+- Removed MSG91 keys from mobile `.env.example` and local `.env` (SMS stays on hub Edge `send-sms-hook`).
+- Checklist: `docs/ANDROID-LAUNCH-CHECKLIST.md`.
+
+**Next step:** EAS production AAB, Play Console forms, Digital Asset Links, live Razorpay + MSG91 secret verification, real-device QA.

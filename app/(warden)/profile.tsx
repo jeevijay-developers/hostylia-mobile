@@ -39,6 +39,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import { useResolvedRole } from "@/lib/user-role";
 import { useThemeColors } from "@/theme/use-theme-colors";
+import { LegalLinks } from "@/components/LegalLinks";
 import type { AppThemePreference } from "@/theme/preference";
 
 type Address = { line1?: string; city?: string; state?: string; pincode?: string };
@@ -467,6 +468,10 @@ export default function WardenProfileScreen() {
                     />
                   </View>
                 </MenuCard>
+              </View>
+
+              <View className="mt-5">
+                <LegalLinks />
               </View>
 
               <Pressable

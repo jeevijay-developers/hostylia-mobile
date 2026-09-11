@@ -1,7 +1,7 @@
 import { Check, MapPin, Search, User } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View, Linking } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -34,6 +34,8 @@ import {
 } from "@/lib/residences";
 import { supabase } from "@/lib/supabase";
 import { colors } from "@/theme/colors";
+import { AuthLegalFooter } from "@/components/LegalLinks";
+import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from "@/lib/legal";
 
 export default function SignupScreen() {
   const { t } = useTranslation();
@@ -476,11 +478,19 @@ export default function SignupScreen() {
             </View>
             <Text style={{ flex: 1, fontSize: 12, color: "#6B7280", lineHeight: 18 }}>
               {t("auth.agreePrefix")}{" "}
-              <Text style={{ fontWeight: "700", color: "#111827" }}>
+              <Text
+                style={{ fontWeight: "700", color: "#111827" }}
+                onPress={() => void Linking.openURL(TERMS_OF_SERVICE_URL)}
+                accessibilityRole="link"
+              >
                 {t("auth.termsService")}
               </Text>{" "}
               {t("auth.termsAnd")}{" "}
-              <Text style={{ fontWeight: "700", color: "#111827" }}>
+              <Text
+                style={{ fontWeight: "700", color: "#111827" }}
+                onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+                accessibilityRole="link"
+              >
                 {t("auth.privacyPolicy")}
               </Text>
               .
@@ -504,6 +514,7 @@ export default function SignupScreen() {
         action={t("auth.signIn")}
         onPress={() => router.replace("/login")}
       />
+      <AuthLegalFooter />
     </AuthScaffold>
   );
 }

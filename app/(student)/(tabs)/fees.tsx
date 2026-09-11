@@ -255,6 +255,30 @@ export default function StudentFeesScreen() {
     return <StudentListScreenSkeleton rows={3} />;
   }
 
+  if (student.isError || invoices.isError) {
+    return (
+      <ScrollView className="flex-1 bg-background" contentContainerStyle={{ paddingBottom: tabBarInset }}>
+        <StudentScreenHeader title={t("student.feesTitle")} subtitle={t("student.feesDesc")} />
+        <Card className="mx-4">
+          <Card.Body className="items-center gap-3 p-8">
+            <Typography type="body-sm" color="muted">
+              {t("common.errorGeneric")}
+            </Typography>
+            <Button
+              size="sm"
+              onPress={() => {
+                void student.refetch();
+                void invoices.refetch();
+              }}
+            >
+              <Button.Label>{t("common.retry")}</Button.Label>
+            </Button>
+          </Card.Body>
+        </Card>
+      </ScrollView>
+    );
+  }
+
   const list = invoices.data ?? [];
 
   return (

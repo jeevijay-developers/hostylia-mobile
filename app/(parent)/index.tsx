@@ -16,6 +16,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "@/components/EmptyState";
+import { LegalLinks } from "@/components/LegalLinks";
 import { ParentChildContext, formatInr, useLinkedChildren } from "@/lib/parent";
 import { useResolvedRole } from "@/lib/user-role";
 import { supabase } from "@/lib/supabase";
@@ -286,6 +287,10 @@ export default function ParentHomeScreen() {
           {t("parent.home.noticesSection")}
         </Text>
         <RecentNotices propertyId={child.property_id} />
+      </View>
+
+      <View className="mx-4 mt-8 mb-4">
+        <LegalLinks />
       </View>
     </ScrollView>
   );

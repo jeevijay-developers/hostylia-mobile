@@ -16,6 +16,7 @@ import {
   OrDivider,
   PhoneField,
 } from "@/components/auth/AuthChrome";
+import { AuthLegalFooter } from "@/components/LegalLinks";
 import { useKeyboardFieldScroll } from "@/hooks/use-keyboard-field-scroll";
 import { resolveAndGo } from "@/lib/auth-session";
 import { DEV_HARDCODED_OTP, DEV_OTP_STUB_ENABLED, DEV_TEST_ACCOUNTS } from "@/lib/dev-otp";
@@ -206,6 +207,7 @@ export default function LoginScreen() {
         action={t("auth.signUp")}
         onPress={() => router.push("/signup" as Href)}
       />
+      <AuthLegalFooter />
     </AuthScaffold>
   );
 }

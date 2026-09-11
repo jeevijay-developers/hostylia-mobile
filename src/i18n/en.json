@@ -16,6 +16,7 @@
     "error": "Error",
     "errorGeneric": "Something went wrong",
     "retry": "Retry",
+    "offline": "You’re offline. Reconnect to load the latest hostel data.",
     "save": "Save",
     "submit": "Submit",
     "noData": "Nothing to show yet.",
@@ -95,6 +96,12 @@
     "nameRequired": "Please enter your full name.",
     "passwordMin": "Password must be at least 6 characters.",
     "signupConfirmEmail": "Account created. Confirm {{email}} (or disable Confirm email in Supabase Auth for local testing)."
+  },
+  "legal": {
+    "deleteAccountTitle": "Delete account",
+    "deleteAccountBody": "Hostylia will verify you, then delete or anonymise login and profile data we control. Hostel operators may keep occupancy and fee records required by law. Continue on the web form or email support.",
+    "openWebForm": "Open web form",
+    "emailSupport": "Email support"
   },
   "student": {
     "home": "Home",
@@ -192,7 +199,7 @@
     "feesReceiptFailed": "Could not download receipt",
     "feesKycGate": "Complete KYC to pay fees online.",
     "feesPayNote": "Add EXPO_PUBLIC_RAZORPAY_KEY_ID (test) and configure Edge Razorpay secrets to enable checkout.",
-    "feesPayNoteTest": "Razorpay test checkout is enabled. Capture is confirmed by webhook only.",
+    "feesPayNoteTest": "Pay with Razorpay in-app. Capture is confirmed only after the Razorpay webhook — not by the checkout screen.",
 
     "gatePassTitle": "Gate Pass",
     "gatePassDesc": "Request a pass and show your QR at the gate.",

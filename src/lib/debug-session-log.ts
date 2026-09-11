@@ -44,6 +44,8 @@ export function debugSessionLog(payload: {
   data?: Record<string, unknown>;
   runId?: string;
 }): void {
+  if (!__DEV__) return;
+
   const body = JSON.stringify({
     sessionId: SESSION_ID,
     timestamp: Date.now(),

@@ -14,6 +14,8 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
+import { OfflineBanner } from "@/components/OfflineBanner";
+import { SessionGuard } from "@/components/SessionGuard";
 import { ThemeBootstrap } from "@/components/ThemeBootstrap";
 import { createAppQueryClient } from "@/lib/query-client";
 import { displayFontMap } from "@/theme/fonts";
@@ -64,7 +66,9 @@ export default function RootLayout() {
         <ThemeBootstrap>
           <AppProviders>
             <QueryClientProvider client={queryClient}>
-              <StatusBar style="auto" />
+              <StatusBar style="dark" />
+              <SessionGuard />
+              <OfflineBanner />
               <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="index" />
                 <Stack.Screen name="login" />
