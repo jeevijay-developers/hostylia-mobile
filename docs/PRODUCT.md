@@ -40,7 +40,7 @@ Unsupported roles (Admin / Accountant / Super Admin) see a clear “open Hostyli
 | Tab | **Gate Pass** | Request / show QR `{id,t}`, status |
 | Tab | **Mess** | Today’s menu / headcount signals |
 | Tab | **Complaints** | List + create + timeline |
-| Header | **Profile** | Not a tab — personal info, KYC status, locale, logout |
+| Header | **Profile** | Not a tab — personal info, KYC status, theme, logout |
 
 ### 3.2 Screen list (feature work, not all in skeleton)
 
@@ -119,7 +119,7 @@ Daily brief, Attendance, Gate (list + scanner), Complaints, Mess, Student list/d
 ## 6. Cross-cutting product rules
 
 - **Notifications v1:** In-app only (`notifications` + Realtime + bell/banner). No OS push in first product slice.
-- **i18n:** English + Hindi strings from mobile `en.json` / `hi.json`; new copy lives here, not by importing web JSON.
+- **i18n:** English only (D-EN, 2026-12-08): strings from mobile `en.json`; new copy lives here, not by importing web JSON.
 - **Money display:** Format from integer paise; never float math in UI logic.
 - **Status UX:** Color + icon together; status colors use semantic tokens, never brand teal as a status.
 - **Online-only:** Clear empty/error states when offline; no silent local mutation queues.

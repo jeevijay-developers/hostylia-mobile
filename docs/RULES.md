@@ -89,9 +89,12 @@ Do **not** invent a seventh role. Do **not** build Hostel Admin / Accountant / S
 
 ## 9. i18n
 
-- Locales: **en** and **hi** only for v1.
-- Strings live in `src/i18n/en.json` and `hi.json` — do not import the incomplete web locale files.
-- User-visible copy goes through i18n as screens are built (skeleton may stub keys).
+- **English only** (owner decision D-EN, 2026-12-08; supersedes the earlier en + hi rule). No second locale,
+  no language switcher, no saved language, no device-locale detection, and every notification/push is English.
+- Strings live in `src/i18n/en.json` — do not import the incomplete web locale files.
+- User-visible copy goes through i18n `t()` keys; `node scripts/check-i18n-keys.mjs` (`check:i18n`) fails on
+  any literal key missing from `en.json`.
+- Dates, times and numbers use en-IN (`APP_LOCALE` / `useFormatters()` in `src/lib/format.ts`).
 
 ---
 

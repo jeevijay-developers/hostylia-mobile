@@ -46,7 +46,7 @@ Anything on the web that today uses the **service-role** key (e.g. opening paren
 | Lists | `@shopify/flash-list` for long lists; `ScrollView` for short screens | See RULES.md |
 | Data | TanStack Query + `@supabase/supabase-js` | Online-only; no offline mutation outbox |
 | Auth persistence | `expo-secure-store` | Session never in AsyncStorage plaintext |
-| i18n | `i18next` + `react-i18next` + `expo-localization` | `en` + `hi` from day one; mobile-owned JSON (do not import incomplete web locales) |
+| i18n | `i18next` + `react-i18next` | **English only** (D-EN, 2026-12-08; was `en` + `hi`): one mobile-owned `en.json` (do not import incomplete web locales), fixed `en`, en-IN formatting |
 | Payments (later) | `razorpay-react-native` + `razorpay-create-order` Edge Function | Success only via verified webhook |
 | QR (later) | Student: SVG QR; Warden: `expo-camera` barcode | Payload `{ id, t }` — match web student gate-pass |
 
@@ -91,8 +91,8 @@ hostylia-mobile/
 │   │   └── role-redirect.ts  # Post-login destination helpers
 │   ├── i18n/
 │   │   ├── index.ts
-│   │   ├── en.json
-│   │   └── hi.json
+│   │   ├── en.json       # the only locale (D-EN)
+│   │   └── preference.ts # deletes the legacy saved-language key
 │   ├── theme/                # Token notes / shared style helpers if needed
 │   └── components/           # Shared RN UI (grow later)
 ├── docs/                     # ARCHITECTURE, PRODUCT, RULES, MEMORY, SCHEMA
