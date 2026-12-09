@@ -43,3 +43,10 @@ docs/TEST-ACCOUNTS.local.md
 # generated native folders
 /ios
 /android
+
+# Local EAS AAB downloads
+dist-aab/
+*.aab
+
+# Firebase Android config (supplied to EAS as the GOOGLE_SERVICES_JSON file env; docs/PUSH-SETUP.md 2.1)
+google-services.json

@@ -9,12 +9,37 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "ios": {
+        "image": "latest"
+      },
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "development",
+        "IOS_APS_ENVIRONMENT": "production"
+      }
+    },
+    "development-simulator": {
+      "extends": "development",
+      "ios": {
+        "simulator": true,
+        "image": "latest"
+      },
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "development",
+        "IOS_APS_ENVIRONMENT": "development"
       }
     },
     "preview": {
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "ios": {
+        "image": "latest"
+      },
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "preview",
+        "IOS_APS_ENVIRONMENT": "production"
       }
     },
     "production": {
@@ -22,8 +47,13 @@
       "android": {
         "buildType": "app-bundle"
       },
+      "ios": {
+        "image": "latest"
+      },
       "env": {
-        "APP_ENV": "production"
+        "APP_ENV": "production",
+        "EXPO_PUBLIC_APP_ENV": "production",
+        "IOS_APS_ENVIRONMENT": "production"
       }
     }
   },

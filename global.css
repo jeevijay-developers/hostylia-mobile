@@ -3,90 +3,197 @@
 @import 'heroui-native/styles';
 
 /*
-  Hostylia + HeroUI Native token bridge.
+  Hostylia design tokens for Uniwind (Tailwind v4) + HeroUI Native.
 
-  CRITICAL: HeroUI uses `--muted` / `--color-muted` as SECONDARY TEXT
-  (Typography color="muted", Label, Description, placeholders).
-  Hostylia historically used `--color-muted` as a soft BACKGROUND (shadcn).
-  Soft fills now live on `--default` / `bg-default`. Do not put a surface
-  color into `--color-muted` or dark-mode body copy disappears.
+  Source of truth: the web app's src/styles.css (light :root / .dark), ported
+  2026-12-07. The typed JS mirror is src/theme/tokens.ts, and
+  `node scripts/check-theme-tokens.mjs` fails if the two drift: edit both,
+  then run it. Raw hex is allowed only here and in tokens.ts.
+
+  Every variable inside `@variant light` / `@variant dark` must exist in BOTH
+  blocks (Uniwind requirement) and becomes a utility: `--color-card` gives
+  `bg-card`, `text-card`, `border-card`.
+
+  CRITICAL naming differences from the web (HeroUI owns some names):
+  - `--color-muted` is SECONDARY TEXT here (HeroUI Typography color="muted",
+    Label, Description, placeholders), equal to `--color-muted-foreground`.
+    The web's `bg-muted` soft fill is `bg-default` here. Never put a surface
+    colour in `--color-muted` or dark-mode body copy disappears.
+  - `--color-accent` is the HeroUI CTA colour (= primary). The web's quiet
+    `bg-accent` hover surface is `bg-subtle` here.
+
+  Status = colour + icon, always. Use the tone utilities through
+  src/theme/status.ts (text-tone-success, bg-tone-success-bg,
+  border-tone-success-border; tones: success, warning, danger, info,
+  neutral, brand). The brand teal/cyan are for the brand mark and the
+  occupancy visual only.
 */
 @theme {
   --radius: 0.75rem;
   --radius-sm: 0.5rem;
   --radius-md: 0.625rem;
   --radius-lg: 0.75rem;
+  /* iOS-style containers (dp, independent of the 14px Uniwind rem) */
+  --radius-card: 20px;
+  --radius-sheet: 28px;
+
+  /*
+    Type scale = iOS text styles at the default Dynamic Type size, in the
+    system font (SF Pro / Roboto; no font-family is set on purpose).
+    `text-large-title` sets size + line height + weight together.
+    Mirror: src/theme/typography.ts. Primitive: src/design/Text.tsx.
+  */
+  --text-large-title: 34px;
+  --text-large-title--line-height: 41px;
+  --text-large-title--font-weight: 700;
+  --text-title1: 28px;
+  --text-title1--line-height: 34px;
+  --text-title1--font-weight: 700;
+  --text-title2: 22px;
+  --text-title2--line-height: 28px;
+  --text-title2--font-weight: 700;
+  --text-title3: 20px;
+  --text-title3--line-height: 25px;
+  --text-title3--font-weight: 600;
+  --text-headline: 17px;
+  --text-headline--line-height: 22px;
+  --text-headline--font-weight: 600;
+  --text-body: 17px;
+  --text-body--line-height: 22px;
+  --text-body--font-weight: 400;
+  --text-callout: 16px;
+  --text-callout--line-height: 21px;
+  --text-callout--font-weight: 400;
+  --text-subhead: 15px;
+  --text-subhead--line-height: 20px;
+  --text-subhead--font-weight: 400;
+  --text-footnote: 13px;
+  --text-footnote--line-height: 18px;
+  --text-footnote--font-weight: 400;
+  --text-caption1: 12px;
+  --text-caption1--line-height: 16px;
+  --text-caption1--font-weight: 400;
+  --text-caption2: 11px;
+  --text-caption2--line-height: 13px;
+  --text-caption2--font-weight: 400;
 }
 
 @layer theme {
   :root {
     @variant light {
-      /* Hostylia brand */
+      /* Grounds and surfaces. bg-default = soft fill (web bg-muted); bg-subtle = quiet raised surface (web bg-accent) */
       --color-background: #f6f8f8;
       --color-foreground: #0a141e;
       --color-card: #ffffff;
       --color-card-foreground: #0a141e;
+      --color-popover: #ffffff;
+      --color-popover-foreground: #0a141e;
+      --color-surface: #ffffff;
+      --color-surface-foreground: #0a141e;
+      --color-surface-secondary: #f0f3f3;
+      --color-surface-secondary-foreground: #0a141e;
+      --color-surface-tertiary: #e7ecec;
+      --color-surface-tertiary-foreground: #0a141e;
+      --color-overlay: #ffffff;
+      --color-overlay-foreground: #0a141e;
+      --color-default: #e7ecec;
+      --color-default-foreground: #0a141e;
+      --color-subtle: #dfebeb;
+      --color-subtle-foreground: #0a141e;
+
+      /* Brand + text. text-muted / text-muted-foreground = secondary TEXT (never a fill); accent = HeroUI CTA = primary */
       --color-primary: #00696f;
       --color-primary-foreground: #ffffff;
       --color-secondary: #00609c;
       --color-secondary-foreground: #ffffff;
-      /* Secondary TEXT (readable on light surfaces) — not a fill */
-      --color-muted: #51606b;
-      --color-muted-foreground: #51606b;
-      /* Brand accent (HeroUI primary buttons / focus) = Hostylia primary */
+      --color-muted-foreground: #4a5a64;
+      --color-muted: #4a5a64;
       --color-accent: #00696f;
       --color-accent-foreground: #ffffff;
       --color-destructive: #dc2626;
       --color-destructive-foreground: #ffffff;
-      --color-border: #dce4e7;
-      --color-input: #cbd6da;
-      --color-ring: #00d8cc;
 
+      /* Lines and focus */
+      --color-border: #d2dbde;
+      --color-input: #bfcbcf;
+      --color-ring: #00d8cc;
+      --color-separator: #d2dbde;
+
+      /* Solid status fills + their foregrounds (always pair with an icon) */
       --color-success: #15803d;
       --color-success-foreground: #ffffff;
       --color-warning: #b45309;
       --color-warning-foreground: #ffffff;
       --color-info: #00609c;
       --color-info-foreground: #ffffff;
+      --color-neutral-accent: #6d28d9;
+      --color-neutral-accent-foreground: #ffffff;
 
-      --color-brand-teal: #00b4b4;
-      --color-brand-cyan: #00d8cc;
+      /* Status tones (src/theme/status.ts): text-tone-x, bg-tone-x-bg, border-tone-x-border */
+      --color-tone-success: #166534;
+      --color-tone-success-bg: #15803d1a;
+      --color-tone-success-border: #15803d40;
+      --color-tone-warning: #92400e;
+      --color-tone-warning-bg: #b453091a;
+      --color-tone-warning-border: #b4530940;
+      --color-tone-danger: #b91c1c;
+      --color-tone-danger-bg: #dc26261a;
+      --color-tone-danger-border: #dc262640;
+      --color-tone-info: #00609c;
+      --color-tone-info-bg: #00609c1a;
+      --color-tone-info-border: #00609c40;
+      --color-tone-neutral: #4a5a64;
+      --color-tone-neutral-bg: #e7ecec;
+      --color-tone-neutral-border: #d2dbde;
+      --color-tone-brand: #00696f;
+      --color-tone-brand-bg: #00696f1a;
+      --color-tone-brand-border: #00696f40;
 
+      /* Bed status (always with an icon) */
       --color-bed-vacant: #8a98a0;
       --color-bed-occupied: #15803d;
       --color-bed-maintenance: #b45309;
       --color-bed-blocked: #dc2626;
 
-      /* Soft fill surfaces (use bg-default, not bg-muted) */
-      --color-default: #f0f3f3;
-      --color-default-foreground: #0a141e;
-      --color-surface: #ffffff;
-      --color-surface-foreground: #0a141e;
-      --color-surface-secondary: #f0f3f3;
-      --color-surface-secondary-foreground: #0a141e;
-      --color-surface-tertiary: #e8eeee;
-      --color-surface-tertiary-foreground: #0a141e;
+      /* Categorical chart series (never status) */
+      --color-chart-cat-1: #0e6ba8;
+      --color-chart-cat-2: #6d28d9;
+      --color-chart-cat-3: #b8842e;
 
-      /* HeroUI primitives */
+      /* Decorative brand: teal = brand mark + occupancy visual only; green/mint = auth/marketing emerald. Never status, never generic fills */
+      --color-brand-teal: #00b4b4;
+      --color-brand-cyan: #00d8cc;
+      --color-brand-green: #0f7a55;
+      --color-brand-green-strong: #0a5f42;
+      --color-brand-green-foreground: #ffffff;
+      --color-brand-green-soft: #e2f4ea;
+      --color-mint: #eaf6f0;
+
+      /* Glass + overlays: GlassSurface tonal wash / hairline, modal scrim (translucent) */
+      --color-glass-wash: #f0f3f3d9;
+      --color-glass-border: #0a141e1a;
+      --color-scrim: #0a141e3d;
+
+      /* HeroUI Native raw variables (read by heroui-native/styles) */
       --background: #f6f8f8;
       --foreground: #0a141e;
       --surface: #ffffff;
       --surface-foreground: #0a141e;
       --surface-secondary: #f0f3f3;
       --surface-secondary-foreground: #0a141e;
-      --surface-tertiary: #e8eeee;
+      --surface-tertiary: #e7ecec;
       --surface-tertiary-foreground: #0a141e;
       --overlay: #ffffff;
       --overlay-foreground: #0a141e;
-      --muted: #51606b;
-      --default: #f0f3f3;
+      --muted: #4a5a64;
+      --default: #e7ecec;
       --default-foreground: #0a141e;
       --accent: #00696f;
       --accent-foreground: #ffffff;
       --field-background: #ffffff;
       --field-foreground: #0a141e;
-      --field-placeholder: #51606b;
-      --field-border: #dce4e7;
+      --field-placeholder: #4a5a64;
+      --field-border: #bfcbcf;
       --success: #15803d;
       --success-foreground: #ffffff;
       --warning: #b45309;
@@ -95,59 +202,107 @@
       --danger-foreground: #ffffff;
       --segment: #ffffff;
       --segment-foreground: #0a141e;
-      --border: #dce4e7;
-      --separator: #dce4e7;
+      --border: #d2dbde;
+      --separator: #d2dbde;
       --focus: #00696f;
       --link: #00696f;
     }
 
     @variant dark {
+      /* Grounds and surfaces. bg-default = soft fill (web bg-muted); bg-subtle = quiet raised surface (web bg-accent) */
       --color-background: #070b18;
       --color-foreground: #e9eef7;
       --color-card: #111b3d;
       --color-card-foreground: #e9eef7;
-      --color-primary: #d9a441;
-      --color-primary-foreground: #070b18;
-      --color-secondary: #0e6ba8;
-      --color-secondary-foreground: #ffffff;
-      /* Secondary TEXT (readable on navy cards) — never a dark fill */
-      --color-muted: #b8c0cc;
-      --color-muted-foreground: #b8c0cc;
-      /* Brand accent (HeroUI primary) = Hostylia gold */
-      --color-accent: #d9a441;
-      --color-accent-foreground: #070b18;
-      --color-destructive: #f87171;
-      --color-destructive-foreground: #070b18;
-      --color-border: #263247;
-      --color-input: #263247;
-      --color-ring: #4fb7a8;
-
-      --color-success: #34d399;
-      --color-success-foreground: #070b18;
-      --color-warning: #fbbf24;
-      --color-warning-foreground: #070b18;
-      --color-info: #60a5fa;
-      --color-info-foreground: #070b18;
-
-      --color-brand-teal: #00b4b4;
-      --color-brand-cyan: #00d8cc;
-
-      --color-bed-vacant: #8a98a0;
-      --color-bed-occupied: #34d399;
-      --color-bed-maintenance: #fbbf24;
-      --color-bed-blocked: #f87171;
-
-      /* Soft fill surfaces (use bg-default, not bg-muted) */
-      --color-default: #0f1730;
-      --color-default-foreground: #e9eef7;
+      --color-popover: #111b3d;
+      --color-popover-foreground: #e9eef7;
       --color-surface: #111b3d;
       --color-surface-foreground: #e9eef7;
       --color-surface-secondary: #0f1730;
       --color-surface-secondary-foreground: #e9eef7;
       --color-surface-tertiary: #17223f;
       --color-surface-tertiary-foreground: #e9eef7;
+      --color-overlay: #111b3d;
+      --color-overlay-foreground: #e9eef7;
+      --color-default: #0f1730;
+      --color-default-foreground: #e9eef7;
+      --color-subtle: #17223f;
+      --color-subtle-foreground: #e9eef7;
 
-      /* HeroUI primitives */
+      /* Brand + text. text-muted / text-muted-foreground = secondary TEXT (never a fill); accent = HeroUI CTA = primary */
+      --color-primary: #2cc9c0;
+      --color-primary-foreground: #04161a;
+      --color-secondary: #0e6ba8;
+      --color-secondary-foreground: #ffffff;
+      --color-muted-foreground: #b8c0cc;
+      --color-muted: #b8c0cc;
+      --color-accent: #2cc9c0;
+      --color-accent-foreground: #04161a;
+      --color-destructive: #f87171;
+      --color-destructive-foreground: #070b18;
+
+      /* Lines and focus */
+      --color-border: #263247;
+      --color-input: #263247;
+      --color-ring: #5eead4;
+      --color-separator: #263247;
+
+      /* Solid status fills + their foregrounds (always pair with an icon) */
+      --color-success: #34d399;
+      --color-success-foreground: #070b18;
+      --color-warning: #fbbf24;
+      --color-warning-foreground: #070b18;
+      --color-info: #60a5fa;
+      --color-info-foreground: #070b18;
+      --color-neutral-accent: #a78bfa;
+      --color-neutral-accent-foreground: #070b18;
+
+      /* Status tones (src/theme/status.ts): text-tone-x, bg-tone-x-bg, border-tone-x-border */
+      --color-tone-success: #34d399;
+      --color-tone-success-bg: #34d39926;
+      --color-tone-success-border: #34d3994d;
+      --color-tone-warning: #fbbf24;
+      --color-tone-warning-bg: #fbbf2426;
+      --color-tone-warning-border: #fbbf244d;
+      --color-tone-danger: #f87171;
+      --color-tone-danger-bg: #f8717126;
+      --color-tone-danger-border: #f871714d;
+      --color-tone-info: #60a5fa;
+      --color-tone-info-bg: #60a5fa26;
+      --color-tone-info-border: #60a5fa4d;
+      --color-tone-neutral: #b8c0cc;
+      --color-tone-neutral-bg: #17223f;
+      --color-tone-neutral-border: #263247;
+      --color-tone-brand: #2cc9c0;
+      --color-tone-brand-bg: #2cc9c026;
+      --color-tone-brand-border: #2cc9c04d;
+
+      /* Bed status (always with an icon) */
+      --color-bed-vacant: #8a98a0;
+      --color-bed-occupied: #34d399;
+      --color-bed-maintenance: #fbbf24;
+      --color-bed-blocked: #f87171;
+
+      /* Categorical chart series (never status) */
+      --color-chart-cat-1: #2a6fbf;
+      --color-chart-cat-2: #a184ee;
+      --color-chart-cat-3: #c38d2f;
+
+      /* Decorative brand: teal = brand mark + occupancy visual only; green/mint = auth/marketing emerald. Never status, never generic fills */
+      --color-brand-teal: #00b4b4;
+      --color-brand-cyan: #00d8cc;
+      --color-brand-green: #3fcf98;
+      --color-brand-green-strong: #2aa678;
+      --color-brand-green-foreground: #04140d;
+      --color-brand-green-soft: #11302a;
+      --color-mint: #0b1428;
+
+      /* Glass + overlays: GlassSurface tonal wash / hairline, modal scrim (translucent) */
+      --color-glass-wash: #0f1730d9;
+      --color-glass-border: #ffffff1f;
+      --color-scrim: #00000066;
+
+      /* HeroUI Native raw variables (read by heroui-native/styles) */
       --background: #070b18;
       --foreground: #e9eef7;
       --surface: #111b3d;
@@ -161,8 +316,8 @@
       --muted: #b8c0cc;
       --default: #0f1730;
       --default-foreground: #e9eef7;
-      --accent: #d9a441;
-      --accent-foreground: #070b18;
+      --accent: #2cc9c0;
+      --accent-foreground: #04161a;
       --field-background: #0f1730;
       --field-foreground: #e9eef7;
       --field-placeholder: #b8c0cc;
@@ -177,8 +332,8 @@
       --segment-foreground: #e9eef7;
       --border: #263247;
       --separator: #263247;
-      --focus: #d9a441;
-      --link: #d9a441;
+      --focus: #2cc9c0;
+      --link: #2cc9c0;
     }
   }
 }

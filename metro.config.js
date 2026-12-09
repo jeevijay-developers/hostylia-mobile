@@ -1,7 +1,9 @@
-const { getDefaultConfig } = require("expo/metro-config");
+const { getSentryExpoConfig } = require("@sentry/react-native/metro");
 const { withUniwindConfig } = require("uniwind/metro");
 
-const config = getDefaultConfig(__dirname);
+// Expo's default Metro config plus Sentry's serializer, which injects debug ids
+// so EAS builds can upload matching source maps (V16). Uniwind wraps on top.
+const config = getSentryExpoConfig(__dirname);
 
 module.exports = withUniwindConfig(config, {
   cssEntryFile: "./global.css",

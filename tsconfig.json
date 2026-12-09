@@ -4,8 +4,6 @@
     "strict": true,
     "jsx": "react-jsx",
     "resolveJsonModule": true,
-    "ignoreDeprecations": "6.0",
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
     }
@@ -17,7 +15,8 @@
     "src/**/*.tsx",
     ".expo/types/**/*.ts",
     "expo-env.d.ts",
-    "src/uniwind-types.d.ts"
+    "src/uniwind-types.d.ts",
+    "app.config.ts"
   ],
   "exclude": [
     "node_modules",
