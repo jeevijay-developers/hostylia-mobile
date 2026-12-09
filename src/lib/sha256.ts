@@ -113,13 +113,3 @@ export function fnv1a(str: string): string {
   }
   return h.toString(16).padStart(8, "0");
 }
-
-/** Cryptographically weak but sufficient for QR token generation on Hermes. */
-export function randomHex(len = 24): string {
-  const hex = "0123456789abcdef";
-  let out = "";
-  for (let i = 0; i < len * 2; i++) {
-    out += hex[Math.floor(Math.random() * 16)];
-  }
-  return out;
-}

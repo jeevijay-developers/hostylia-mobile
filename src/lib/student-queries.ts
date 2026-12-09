@@ -4,6 +4,10 @@
  * All reads go through the RLS-authed client — no service-role key.
  */
 import { useQuery } from "@tanstack/react-query";
+import { useFocusEffect } from "expo-router";
+import { useCallback } from "react";
+
+import { useWorkspaceState } from "@/features/auth/use-workspace";
 import { supabase } from "@/lib/supabase";
 
 const OPEN_ALLOCATION_STATUSES = [
@@ -31,6 +35,8 @@ export interface StudentSelf {
   course_name: string | null;
   academic_year: string | null;
   photo_path: string | null;
+  /** When the student joined the hostel (admission record). */
+  joined_at: string | null;
   property_name: string | null;
   allocation: {
     id: string;
@@ -48,29 +54,49 @@ export interface StudentSelf {
 }
 
 /**
- * Fetches the current user's student record + active allocation.
- * Query key is ["student-self"] — same as the web's useStudentSelf in complaint.ts.
+ * The student row of the ACTIVE workspace (V15 switcher), or null when the
+ * active workspace is not a student one. A student enrolled in two tenants
+ * has one `students` row per tenant; this picks the one the shell is showing.
+ */
+export function useActiveStudentId(): string | null {
+  const state = useWorkspaceState();
+  return state.status === "ready" ? (state.active?.studentId ?? null) : null;
+}
+
+/**
+ * Fetches the current user's student record + active allocation, for the
+ * active workspace's student row (newest row only when none is selected).
+ * Key is ["student-self", studentId]; invalidating ["student-self"] still
+ * matches every variant.
  */
 export function useStudentSelf() {
+  const studentId = useActiveStudentId();
   return useQuery<StudentSelf | null>({
-    queryKey: ["student-self"],
+    queryKey: ["student-self", studentId],
     staleTime: 60_000,
     queryFn: async () => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return null;
-      const { data: s } = await supabase
+      let studentQuery = supabase
         .from("students")
         .select(
-          "id, tenant_id, property_id, full_name, phone, email, admission_number, status, is_minor, gender, date_of_birth, academic_institute, course_name, academic_year, photo_path, properties(name)",
+          "id, tenant_id, property_id, full_name, phone, email, admission_number, status, is_minor, gender, date_of_birth, academic_institute, course_name, academic_year, photo_path, joined_at, properties(name)",
         )
         .eq("profile_id", u.user.id)
-        .is("deleted_at", null)
+        .is("deleted_at", null);
+      if (studentId) studentQuery = studentQuery.eq("id", studentId);
+      // PostgREST returns failures (network included) as `{ error }`: throw so
+      // screens show their error + Retry state instead of caching "no record".
+      const { data: s, error: studentError } = await studentQuery
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
+      if (studentError) throw new Error(studentError.message);
       if (!s) return null;
 
-      const { data: alloc } = await supabase
+      // A failed allocation read must not become "no allocation": a complaint
+      // filed from it would lose its block/room/bed (warden routing).
+      const { data: alloc, error: allocError } = await supabase
         .from("allocations")
         .select(
           "id, bed_id, room_id, block_id, status, beds(code, rooms(room_number), floors(name, floor_number), blocks(name))",
@@ -81,6 +107,7 @@ export function useStudentSelf() {
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
+      if (allocError) throw new Error(allocError.message);
 
       const row = s as typeof s & {
         properties?: { name?: string } | null;
@@ -90,6 +117,7 @@ export function useStudentSelf() {
 
       let photoPath = row.photo_path ?? null;
       if (!photoPath) {
+        // Optional fallback photo: a failed read just means "no photo".
         const { data: profile } = await supabase
           .from("profiles")
           .select("avatar_path")
@@ -108,271 +136,61 @@ export function useStudentSelf() {
   });
 }
 
+/** The active workspace's tenant (null until the workspace is ready). */
+export function useActiveTenantId(): string | null {
+  const state = useWorkspaceState();
+  return state.status === "ready" ? (state.active?.tenantId ?? null) : null;
+}
+
+/** Query keys of the student KYC domain: [tenantId, studentId, "kyc", …]. */
+export const kycKeys = {
+  verified: (tenantId: string | null, studentId: string | null | undefined) =>
+    [tenantId, studentId ?? null, "kyc", "verified"] as const,
+  documents: (tenantId: string | null, studentId: string | null | undefined) =>
+    [tenantId, studentId ?? null, "kyc", "documents"] as const,
+};
+
+/** Matches every KYC query of any student/tenant (for invalidation after a KYC event). */
+export function isKycQueryKey(queryKey: readonly unknown[]): boolean {
+  return queryKey[2] === "kyc";
+}
+
 /**
- * Returns whether the student has uploaded at least one document.
- * Mirrors the web's useKycComplete in src/lib/kyc.ts.
+ * Whether the signed-in student's KYC is complete, from the authoritative RPC
+ * `is_student_kyc_verified(auth.uid())` (plan D8) — the same check RLS uses to
+ * hide every student module until all documents are VERIFIED. Refetched every
+ * time a screen using it gains focus (and every 30 s until verified, as web).
+ * Fails closed: `complete` is false while loading or on error.
  */
 export function useKycComplete(studentId: string | null | undefined) {
+  const tenantId = useActiveTenantId();
   const q = useQuery({
-    queryKey: ["kyc-complete", studentId],
+    queryKey: kycKeys.verified(tenantId, studentId),
     enabled: !!studentId,
-    staleTime: 2 * 60_000,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("documents")
-        .select("id")
-        .eq("owner_type", "STUDENT")
-        .eq("owner_id", studentId!)
-        .is("deleted_at", null)
-        .limit(1);
-      return (data ?? []).length > 0;
-    },
-  });
-  return { complete: q.data ?? false, isLoading: q.isLoading };
-}
-
-/**
- * Today's PUBLISHED mess menus for a property.
- * Shared key used by both home-screen summary and the full Mess tab.
- */
-export function useMessMenusToday(propertyId: string | null | undefined) {
-  const today = new Date().toISOString().slice(0, 10);
-  return useQuery({
-    queryKey: ["student-mess-menus", propertyId, today],
-    enabled: !!propertyId,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("mess_menus")
-        .select("id, meal, title, status, mess_menu_items(item_name, display_order)")
-        .eq("property_id", propertyId!)
-        .eq("menu_date", today)
-        .eq("status", "PUBLISHED")
-        .order("meal");
-      return data ?? [];
-    },
-  });
-}
-
-/** Latest 20 gate passes for a student. Shared by home summary and Gate Pass tab. */
-export function useMyPasses(studentId: string | null | undefined) {
-  return useQuery({
-    queryKey: ["my-passes", studentId],
-    enabled: !!studentId,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("gate_passes")
-        .select(
-          "id, pass_number, status, reason, destination, out_at, expected_in_at, created_at, qr_token_hash",
-        )
-        .eq("student_id", studentId!)
-        .is("deleted_at", null)
-        .order("created_at", { ascending: false })
-        .limit(20);
-      return data ?? [];
-    },
-  });
-}
-
-/** Complaint categories for a property — used by ComplaintForm. */
-export function useComplaintCategories(propertyId: string | null | undefined) {
-  return useQuery({
-    queryKey: ["complaint-categories", propertyId],
-    enabled: !!propertyId,
-    staleTime: 5 * 60_000,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("complaint_categories")
-        .select("id, name, display_order")
-        .eq("property_id", propertyId!)
-        .eq("is_active", true)
-        .is("deleted_at", null)
-        .order("display_order");
-      return data ?? [];
-    },
-  });
-}
-
-/** Student's own complaints. */
-export function useMyComplaints(studentId: string | null | undefined, propertyId: string | null | undefined) {
-  return useQuery({
-    queryKey: ["complaints", { studentId, propertyId }],
-    enabled: !!studentId,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("complaints")
-        .select(
-          "id, complaint_number, title, description, status, priority, created_at, updated_at, complaint_categories(name)",
-        )
-        .eq("student_id", studentId!)
-        .is("deleted_at", null)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-}
-
-/** Comments on a single complaint. */
-export function useComplaintComments(complaintId: string | null | undefined) {
-  return useQuery({
-    queryKey: ["complaint-comments", complaintId],
-    enabled: !!complaintId,
-    queryFn: async () => {
-      const { data: comments, error } = await supabase
-        .from("complaint_comments")
-        .select("id, body, author_user_id, created_at")
-        .eq("complaint_id", complaintId!)
-        .order("created_at", { ascending: true });
-      if (error) throw error;
-      const rows = comments ?? [];
-
-      const authorIds = [...new Set(rows.map((c) => c.author_user_id))];
-      const nameMap = new Map<string, string>();
-      if (authorIds.length > 0) {
-        const { data: profiles } = await supabase
-          .from("profiles")
-          .select("id, full_name")
-          .in("id", authorIds);
-        for (const p of profiles ?? []) nameMap.set(p.id, p.full_name);
-      }
-
-      return rows.map((c) => ({
-        ...c,
-        authorName: nameMap.get(c.author_user_id) ?? "—",
-      }));
-    },
-  });
-}
-
-/** Invoices for a student. Shared by home summary and Fees tab. */
-export function useStudentInvoices(studentId: string | null | undefined) {
-  return useQuery({
-    queryKey: ["student-invoices", studentId],
-    enabled: !!studentId,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("invoices")
-        .select(
-          "id, invoice_number, issue_date, due_date, status, total_paise, paid_paise, balance_paise, currency",
-        )
-        .eq("student_id", studentId!)
-        .is("deleted_at", null)
-        .order("issue_date", { ascending: false });
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-}
-
-/** Mess feedback submitted by this student (to disable duplicate submissions). */
-export function useMyMessFeedback(studentId: string | null | undefined) {
-  return useQuery({
-    queryKey: ["my-mess-feedback", studentId],
-    enabled: !!studentId,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("mess_feedback")
-        .select("mess_menu_id, rating")
-        .eq("student_id", studentId!);
-      return new Map((data ?? []).map((f) => [f.mess_menu_id, f.rating]));
-    },
-  });
-}
-
-/** Notices for a property, newest first. Home uses a small limit; list uses more. */
-export function usePropertyNotices(
-  propertyId: string | null | undefined,
-  options?: { limit?: number },
-) {
-  const limit = options?.limit ?? 5;
-  return useQuery({
-    queryKey: ["property-notices", propertyId, limit],
-    enabled: !!propertyId,
-    queryFn: async () => {
-      let q = supabase
-        .from("notices")
-        .select("id, title, body, created_at")
-        .eq("property_id", propertyId!)
-        .eq("status", "PUBLISHED")
-        .is("deleted_at", null)
-        .order("created_at", { ascending: false });
-      if (limit > 0) {
-        q = q.limit(limit);
-      }
-      const { data } = await q;
-      return data ?? [];
-    },
-  });
-}
-
-/** Single published notice by id (detail screen). */
-export function usePropertyNotice(noticeId: string | null | undefined) {
-  return useQuery({
-    queryKey: ["property-notice", noticeId],
-    enabled: !!noticeId,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("notices")
-        .select("id, title, body, created_at")
-        .eq("id", noticeId!)
-        .eq("status", "PUBLISHED")
-        .is("deleted_at", null)
-        .maybeSingle();
+    staleTime: 0,
+    refetchInterval: (query) => (query.state.data === true ? false : 30_000),
+    queryFn: async (): Promise<boolean> => {
+      const { data: session } = await supabase.auth.getSession();
+      const userId = session.session?.user.id;
+      if (!userId) return false;
+      const { data, error } = await supabase.rpc("is_student_kyc_verified", {
+        _user_id: userId,
+      });
       if (error) throw new Error(error.message);
-      return data;
+      return data === true;
     },
   });
+  const { refetch } = q;
+  useFocusEffect(
+    useCallback(() => {
+      if (studentId) void refetch();
+    }, [refetch, studentId]),
+  );
+  return {
+    complete: q.data ?? false,
+    isLoading: q.isLoading,
+    /** The first read failed (no cached answer). */
+    isError: q.isError && q.data === undefined,
+    refetch: () => void refetch(),
+  };
 }
-
-// ---------------------------------------------------------------------------
-// Finance helpers (mirrors web's src/lib/finance.ts)
-// ---------------------------------------------------------------------------
-
-/** Formats paise integer to a human-readable INR string using en-IN locale. */
-export function formatInr(paise: number | null | undefined): string {
-  const n = typeof paise === "number" ? paise : 0;
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(n / 100);
-}
-
-// ---------------------------------------------------------------------------
-// UI helpers
-// ---------------------------------------------------------------------------
-
-export function getGreeting(hour: number): string {
-  if (hour >= 5 && hour < 12) return "Good Morning";
-  if (hour >= 12 && hour < 17) return "Good Afternoon";
-  if (hour >= 17 && hour < 21) return "Good Evening";
-  return "Good Night";
-}
-
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-export const INVOICE_STATUS_LABEL: Record<string, string> = {
-  DRAFT: "Draft",
-  ISSUED: "Issued",
-  PARTIALLY_PAID: "Part Paid",
-  PAID: "Paid",
-  OVERDUE: "Overdue",
-  VOID: "Void",
-  PARTIALLY_REFUNDED: "Part Refunded",
-  REFUNDED: "Refunded",
-};

@@ -1,68 +1,42 @@
+/**
+ * Signed-out chrome (login, OTP): one scaffold and the phone / password
+ * fields, built on the design primitives and semantic tokens so light,
+ * dark and large text all work (Phase 1 reference screen).
+ *
+ * - `AuthScaffold`: safe-area ground + keyboard-avoiding scroll, content
+ *   centred and capped at a readable width on tablets.
+ * - `AuthBrandHeader`: the brand lockup (image, theme-aware) with an optional
+ *   title and subtitle; shrinks while the keyboard is open.
+ * - `PhoneField` / `PasswordField`: `TextInputField` with the "+91" prefix
+ *   and the show/hide toggle (44pt, labelled).
+ * - `AuthFooterLink`: "New here? Apply to a hostel".
+ *
+ * No glass here: the login card is content on a solid surface.
+ */
 import { Eye, EyeOff } from "lucide-react-native";
 import type { ReactNode, RefObject } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Svg, { Path } from "react-native-svg";
 
+import { Text } from "@/design/Text";
+import { TextInputField } from "@/design/TextInputField";
 import { useThemedBrandLogo } from "@/theme/brand-logo";
+import { useCSSColor } from "@/theme/use-theme-colors";
 
-/** Warm minimal canvas — no boxed card shells. */
-export const AUTH_INK = "#111111";
-export const AUTH_MUTED = "#787774";
-export const AUTH_BORDER = "#EAEAEA";
-export const AUTH_CANVAS = "#FBFBFA";
-export const AUTH_SURFACE = "#FFFFFF";
-
-export function GoogleMark() {
-  return (
-    <Svg width={18} height={18} viewBox="0 0 48 48">
-      <Path
-        fill="#FFC107"
-        d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3.1l5.7-5.7C34.2 6.1 29.4 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.5-.4-3.5z"
-      />
-      <Path
-        fill="#FF3D00"
-        d="M6.3 14.7l6.6 4.8C14.7 16 19 12 24 12c3.1 0 5.8 1.2 8 3.1l5.7-5.7C34.2 6.1 29.4 4 24 4 16.3 4 9.6 8.3 6.3 14.7z"
-      />
-      <Path
-        fill="#4CAF50"
-        d="M24 44c5.2 0 10-2 13.6-5.2l-6.3-5.3C29.3 35.1 26.8 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"
-      />
-      <Path
-        fill="#1976D2"
-        d="M43.6 20.5H42V20H24v8h11.3c-1.1 3.2-4.2 5.6-7.6 6.5l.1.1 6.3 5.3C32.5 41.3 44 36 44 24c0-1.3-.1-2.5-.4-3.5z"
-      />
-    </Svg>
-  );
-}
+/** Content column width cap (phones fill the width; tablets stay readable). */
+const MAX_CONTENT_WIDTH = 460;
 
 export function AuthScaffold({
   scrollRef,
   onScrollY,
   children,
 }: {
-  scrollRef: RefObject<ScrollView | null>;
-  onScrollY: (y: number) => void;
+  scrollRef?: RefObject<ScrollView | null>;
+  onScrollY?: (y: number) => void;
   children: ReactNode;
 }) {
-  const { isDark } = useThemedBrandLogo();
-  const canvas = isDark ? "#0B1220" : AUTH_CANVAS;
-
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: canvas }}
-      edges={["top", "left", "right"]}
-    >
+    <SafeAreaView className="flex-1 bg-background" edges={["top", "left", "right", "bottom"]}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -73,16 +47,18 @@ export function AuthScaffold({
           contentContainerStyle={{
             flexGrow: 1,
             justifyContent: "center",
-            paddingHorizontal: 28,
-            paddingVertical: 32,
+            paddingHorizontal: 20,
+            paddingVertical: 24,
           }}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
+          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           showsVerticalScrollIndicator={false}
-          onScroll={(e) => onScrollY(e.nativeEvent.contentOffset.y)}
+          onScroll={onScrollY ? (e) => onScrollY(e.nativeEvent.contentOffset.y) : undefined}
           scrollEventThrottle={16}
         >
-          {children}
+          <View style={{ width: "100%", maxWidth: MAX_CONTENT_WIDTH, alignSelf: "center", gap: 20 }}>
+            {children}
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -91,85 +67,36 @@ export function AuthScaffold({
 
 export function AuthBrandHeader({
   title,
-  compact,
+  subtitle,
+  compact = false,
 }: {
-  /** Optional heading under the lockup (e.g. Join Hostylia). Brand + tagline live in the logo. */
   title?: string;
+  subtitle?: string;
   compact?: boolean;
 }) {
-  const { isDark, source } = useThemedBrandLogo();
-  const height = compact ? 56 : 84;
-
+  const { source, aspect } = useThemedBrandLogo();
+  const height = compact ? 40 : 56;
   return (
-    <View
-      style={{
-        alignItems: "center",
-        marginBottom: compact ? 20 : 36,
-        width: "100%",
-      }}
-    >
+    <View className="items-center gap-4">
       <Image
         source={source}
-        style={{ width: "100%", height }}
+        style={{ height, width: Math.min(height * aspect, 240) }}
         resizeMode="contain"
+        accessibilityRole="image"
         accessibilityLabel="Hostylia"
       />
       {title ? (
-        <Text
-          style={{
-            marginTop: 16,
-            fontSize: compact ? 20 : 24,
-            fontWeight: "700",
-            color: isDark ? "#F9FAFB" : AUTH_INK,
-            letterSpacing: -0.4,
-            textAlign: "center",
-          }}
-        >
-          {title}
-        </Text>
+        <View className="items-center gap-1.5 px-2">
+          <Text variant={compact ? "title2" : "title1"} className="text-center tracking-tight">
+            {title}
+          </Text>
+          {subtitle && !compact ? (
+            <Text variant="callout" color="muted" className="text-center">
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
       ) : null}
-    </View>
-  );
-}
-
-export function FieldLabel({ children }: { children: string }) {
-  return (
-    <Text
-      style={{
-        fontSize: 12,
-        fontWeight: "600",
-        color: AUTH_MUTED,
-        letterSpacing: 0.4,
-        marginBottom: 8,
-      }}
-    >
-      {children}
-    </Text>
-  );
-}
-
-export function AuthFieldShell({
-  fieldRef,
-  children,
-}: {
-  fieldRef?: RefObject<View | null>;
-  children: ReactNode;
-}) {
-  return (
-    <View
-      ref={fieldRef}
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        height: 52,
-        borderRadius: 10,
-        backgroundColor: AUTH_SURFACE,
-        borderWidth: 1,
-        borderColor: AUTH_BORDER,
-        paddingHorizontal: 14,
-      }}
-    >
-      {children}
     </View>
   );
 }
@@ -179,44 +106,45 @@ export function PhoneField({
   value,
   onChangeText,
   onFocus,
-  editable,
-  accessibilityLabel,
+  onSubmitEditing,
+  isDisabled,
+  label,
   placeholder,
+  errorMessage,
 }: {
   fieldRef?: RefObject<View | null>;
   value: string;
   onChangeText: (v: string) => void;
   onFocus?: () => void;
-  editable?: boolean;
-  accessibilityLabel: string;
+  onSubmitEditing?: () => void;
+  isDisabled?: boolean;
+  label: string;
   placeholder: string;
+  errorMessage?: string | null;
 }) {
   return (
-    <AuthFieldShell fieldRef={fieldRef}>
-      <Text style={{ fontSize: 15, fontWeight: "600", color: AUTH_INK }}>
-        +91
-      </Text>
-      <View
-        style={{
-          width: 1,
-          height: 20,
-          backgroundColor: AUTH_BORDER,
-          marginHorizontal: 12,
-        }}
-      />
-      <TextInput
-        style={{ flex: 1, fontSize: 16, color: AUTH_INK, paddingVertical: 0 }}
-        keyboardType="phone-pad"
-        placeholder={placeholder}
-        placeholderTextColor="#C4C4C0"
-        value={value}
-        onChangeText={onChangeText}
-        editable={editable}
-        onFocus={onFocus}
-        accessibilityLabel={accessibilityLabel}
-        testID="login-phone-input"
-      />
-    </AuthFieldShell>
+    <TextInputField
+      fieldRef={fieldRef}
+      label={label}
+      value={value}
+      onChangeText={onChangeText}
+      onFocus={onFocus}
+      onSubmitEditing={onSubmitEditing}
+      isDisabled={isDisabled}
+      errorMessage={errorMessage}
+      placeholder={placeholder}
+      keyboardType="phone-pad"
+      textContentType="telephoneNumber"
+      autoComplete="tel"
+      returnKeyType="go"
+      leading={
+        <Text variant="body" className="pl-1 font-semibold" style={{ fontVariant: ["tabular-nums"] }}>
+          +91
+        </Text>
+      }
+      accessibilityHint="+91"
+      testID="login-phone-input"
+    />
   );
 }
 
@@ -225,206 +153,61 @@ export function PasswordField({
   value,
   onChangeText,
   onFocus,
+  onSubmitEditing,
   show,
   onToggleShow,
   showLabel,
   hideLabel,
+  label,
   placeholder,
-  accessibilityLabel,
+  isDisabled,
 }: {
   fieldRef?: RefObject<View | null>;
   value: string;
   onChangeText: (v: string) => void;
   onFocus?: () => void;
+  onSubmitEditing?: () => void;
   show: boolean;
   onToggleShow: () => void;
   showLabel: string;
   hideLabel: string;
+  label: string;
   placeholder: string;
-  accessibilityLabel: string;
+  isDisabled?: boolean;
 }) {
+  const muted = useCSSColor("mutedForeground");
   return (
-    <AuthFieldShell fieldRef={fieldRef}>
-      <TextInput
-        style={{ flex: 1, fontSize: 16, color: AUTH_INK, paddingVertical: 0 }}
-        secureTextEntry={!show}
-        autoComplete="password"
-        placeholder={placeholder}
-        placeholderTextColor="#C4C4C0"
-        value={value}
-        onChangeText={onChangeText}
-        onFocus={onFocus}
-        accessibilityLabel={accessibilityLabel}
-      />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={show ? hideLabel : showLabel}
-        hitSlop={8}
-        onPress={onToggleShow}
-        style={{ paddingLeft: 8, paddingVertical: 8 }}
-      >
-        {show ? (
-          <EyeOff size={20} color={AUTH_MUTED} strokeWidth={2} />
-        ) : (
-          <Eye size={20} color={AUTH_MUTED} strokeWidth={2} />
-        )}
-      </Pressable>
-    </AuthFieldShell>
-  );
-}
-
-export function NavyButton({
-  label,
-  onPress,
-  loading,
-  disabled,
-}: {
-  label: string;
-  onPress: () => void;
-  loading?: boolean;
-  disabled?: boolean;
-}) {
-  const inactive = Boolean(disabled || loading);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      testID="login-primary-cta"
-      disabled={inactive}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        opacity: pressed ? 0.88 : inactive ? 0.5 : 1,
-      })}
-    >
-      {/* Inner View — NativeWind cssInterop drops backgroundColor on Pressable style fns */}
-      <View
-        style={{
-          height: 54,
-          borderRadius: 10,
-          backgroundColor: "#0B1F3A",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {loading ? (
-          <ActivityIndicator color="#FFFFFF" />
-        ) : (
-          <Text
-            style={{
-              color: "#FFFFFF",
-              fontSize: 16,
-              fontWeight: "700",
-              letterSpacing: 0.2,
-            }}
-          >
-            {label}
-          </Text>
-        )}
-      </View>
-    </Pressable>
-  );
-}
-
-export function GoogleButton({
-  label,
-  onPress,
-  disabled,
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        opacity: pressed || disabled ? 0.85 : 1,
-      })}
-    >
-      <View
-        style={{
-          height: 54,
-          borderRadius: 10,
-          borderWidth: 1,
-          borderColor: "#c7c4c4",
-          backgroundColor: "#FFFFFF",
-          alignItems: "center",
-          justifyContent: "center",
-          flexDirection: "row",
-        }}
-      >
-        <View style={{ width: 18, height: 18 }}>
-          <GoogleMark />
-        </View>
-        <Text
-          numberOfLines={1}
-          style={{
-            marginLeft: 10,
-            fontSize: 15,
-            fontWeight: "600",
-            color: "#111111",
-            includeFontPadding: false,
-            textAlignVertical: "center",
-            lineHeight: 20,
-          }}
+    <TextInputField
+      fieldRef={fieldRef}
+      label={label}
+      value={value}
+      onChangeText={onChangeText}
+      onFocus={onFocus}
+      onSubmitEditing={onSubmitEditing}
+      isDisabled={isDisabled}
+      placeholder={placeholder}
+      secureTextEntry={!show}
+      autoComplete="current-password"
+      textContentType="password"
+      autoCapitalize="none"
+      autoCorrect={false}
+      returnKeyType="go"
+      trailing={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={show ? hideLabel : showLabel}
+          onPress={onToggleShow}
+          className="items-center justify-center active:opacity-60"
+          style={{ width: 44, height: 44 }}
         >
-          {label}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
-
-export function OrDivider({ label }: { label: string }) {
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        marginVertical: 24,
-      }}
-    >
-      <View style={{ flex: 1, height: 1, backgroundColor: AUTH_BORDER }} />
-      <Text
-        style={{
-          fontSize: 11,
-          fontWeight: "600",
-          color: AUTH_MUTED,
-          letterSpacing: 1.1,
-        }}
-      >
-        {label}
-      </Text>
-      <View style={{ flex: 1, height: 1, backgroundColor: AUTH_BORDER }} />
-    </View>
-  );
-}
-
-export function AuthError({ message }: { message: string | null }) {
-  if (!message) return null;
-  return (
-    <View
-      style={{
-        marginTop: 14,
-        borderRadius: 8,
-        borderWidth: 1,
-        borderColor: "rgba(159,47,45,0.15)",
-        backgroundColor: "#FDEBEC",
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-      }}
-    >
-      <Text
-        style={{ fontSize: 13, color: "#9F2F2D", lineHeight: 18 }}
-        accessibilityRole="alert"
-      >
-        {message}
-      </Text>
-    </View>
+          {show ? (
+            <EyeOff size={20} color={muted} strokeWidth={2} />
+          ) : (
+            <Eye size={20} color={muted} strokeWidth={2} />
+          )}
+        </Pressable>
+      }
+    />
   );
 }
 
@@ -440,12 +223,16 @@ export function AuthFooterLink({
   return (
     <Pressable
       accessibilityRole="link"
+      accessibilityLabel={`${prompt} ${action}`}
       onPress={onPress}
-      style={{ alignItems: "center", marginTop: 28, paddingVertical: 8 }}
+      className="items-center justify-center self-center px-3 active:opacity-60"
+      style={{ minHeight: 44 }}
     >
-      <Text style={{ fontSize: 14, color: AUTH_MUTED, lineHeight: 20 }}>
+      <Text variant="subhead" color="muted" className="text-center">
         {prompt}{" "}
-        <Text style={{ fontWeight: "700", color: AUTH_INK }}>{action}</Text>
+        <Text variant="subhead" color="primary" className="font-semibold">
+          {action}
+        </Text>
       </Text>
     </Pressable>
   );

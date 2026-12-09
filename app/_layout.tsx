@@ -1,13 +1,13 @@
+// First: Sentry must be up before any other module is evaluated (sentry-init.ts).
+import "@/lib/sentry-init";
 import "@/i18n";
 import "../global.css";
 
-import { useFonts } from "expo-font";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { Stack, useNavigationContainerRef, type ErrorBoundaryProps } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { HeroUINativeProvider } from "heroui-native";
-import { type ReactNode, useMemo, useState } from "react";
-import { View } from "react-native";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
   SafeAreaProvider,
@@ -15,10 +15,74 @@ import {
 } from "react-native-safe-area-context";
 
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { RootErrorScreen } from "@/components/RootErrorScreen";
 import { SessionGuard } from "@/components/SessionGuard";
 import { ThemeBootstrap } from "@/components/ThemeBootstrap";
+import { BiometricLock } from "@/features/auth/components/BiometricLock";
+import { configurePushPresentation } from "@/features/push/presentation";
+import { PushBindings } from "@/features/push/PushBindings";
+import { PushPrimingHost } from "@/features/push/PushPrimingHost";
+import { useActionSheetOptions } from "@/features/shell/header";
+import { installAppLifecycle } from "@/lib/app-active";
 import { createAppQueryClient } from "@/lib/query-client";
-import { displayFontMap } from "@/theme/fonts";
+import { holdSplash } from "@/lib/splash";
+import {
+  isSentryEnabled,
+  registerNavigationContainer,
+  Sentry,
+  setSentryUser,
+} from "@/lib/sentry";
+import { supabase } from "@/lib/supabase";
+import { useNavColors } from "@/theme/use-theme-colors";
+
+// Keep the native splash up until the theme and the first screen are ready
+// (src/lib/splash.ts), so nothing flashes the wrong scheme.
+holdSplash();
+
+// Foreground push presentation (Phase 6): installed before any push can arrive.
+configurePushPresentation();
+
+// AppState wiring (src/lib/app-active.ts): query polls pause and the Supabase
+// token refresh stops in the background; Realtime channels close after a grace.
+installAppLifecycle();
+
+/** Root error boundary (V16): friendly copy with "Try again" and "Sign out". */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <RootErrorScreen {...props} />;
+}
+
+/** Navigation tracing and the opaque user id for Sentry; renders nothing. */
+function SentryBindings() {
+  const navigationRef = useNavigationContainerRef();
+
+  useEffect(() => {
+    registerNavigationContainer(navigationRef);
+  }, [navigationRef]);
+
+  useEffect(() => {
+    if (!isSentryEnabled) return;
+    void supabase.auth.getSession().then(({ data }) => {
+      setSentryUser(data.session?.user.id ?? null);
+    });
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSentryUser(session?.user.id ?? null);
+    });
+    return () => {
+      data.subscription.unsubscribe();
+    };
+  }, []);
+
+  return null;
+}
+
+/**
+ * Status-bar icons follow the resolved theme: the OS setting or the in-app
+ * light/dark override (Uniwind), so they stay readable on Android edge-to-edge.
+ */
+function ThemedStatusBar() {
+  const { statusBarStyle } = useNavColors();
+  return <StatusBar style={statusBarStyle} />;
+}
 
 /** Extra gap below the status bar so toasts clear battery / Wi‑Fi icons. */
 const TOAST_TOP_GAP = 12;
@@ -52,13 +116,40 @@ function AppProviders({ children }: { children: ReactNode }) {
   );
 }
 
-export default function RootLayout() {
-  const [queryClient] = useState(() => createAppQueryClient());
-  const [fontsLoaded] = useFonts(displayFontMap);
+/** The root Stack; a component so its sheet options can read theme colours. */
+function RootStack() {
+  const actionSheetOptions = useActionSheetOptions();
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="index" />
+      <Stack.Screen name="(auth)" />
+      <Stack.Screen name="+not-found" />
+      <Stack.Screen name="student" />
+      <Stack.Screen name="warden" />
+      <Stack.Screen name="parent" />
+      <Stack.Screen name="admin" />
+      <Stack.Screen name="accountant" />
+      {/* Shared across roles; each sets its own native header. */}
+      <Stack.Screen name="notifications" />
+      <Stack.Screen name="change-password" />
+      <Stack.Screen name="notification-settings" />
+      {/* Notification priming (Phase 6): a full-height sheet over the role shell. */}
+      <Stack.Screen name="push-priming" options={actionSheetOptions} />
+    </Stack>
+  );
+}
 
-  if (!fontsLoaded) {
-    return <View className="flex-1 bg-background" />;
-  }
+function RootLayout() {
+  return (
+    <>
+      <SentryBindings />
+      <RootContent />
+    </>
+  );
+}
+
+function RootContent() {
+  const [queryClient] = useState(() => createAppQueryClient());
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -66,20 +157,13 @@ export default function RootLayout() {
         <ThemeBootstrap>
           <AppProviders>
             <QueryClientProvider client={queryClient}>
-              <StatusBar style="dark" />
+              <ThemedStatusBar />
               <SessionGuard />
+              <PushBindings />
               <OfflineBanner />
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="index" />
-                <Stack.Screen name="login" />
-                <Stack.Screen name="otp" />
-                <Stack.Screen name="signup" />
-                <Stack.Screen name="unsupported-role" />
-                <Stack.Screen name="+not-found" />
-                <Stack.Screen name="(student)" />
-                <Stack.Screen name="(parent)" />
-                <Stack.Screen name="(warden)" />
-              </Stack>
+              <RootStack />
+              <PushPrimingHost />
+              <BiometricLock />
             </QueryClientProvider>
           </AppProviders>
         </ThemeBootstrap>
@@ -87,3 +171,5 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+export default isSentryEnabled ? Sentry.wrap(RootLayout) : RootLayout;

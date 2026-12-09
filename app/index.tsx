@@ -1,56 +1,61 @@
-import { Redirect, type Href } from "expo-router";
-import { ActivityIndicator, Text, View } from "react-native";
-import { useTranslation } from "react-i18next";
-import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { type Href, Redirect } from "expo-router";
+import { useEffect, useState } from "react";
 
-import { destinationForRole } from "@/lib/role-redirect";
+import { useAppLock } from "@/features/auth/biometric";
+import { authRoutes, runPostLoginPipeline } from "@/features/auth/post-login";
+import { ShellError, ShellLoading } from "@/features/shell/RoleShellGate";
+import { useReleaseSplash } from "@/lib/splash";
 import { supabase } from "@/lib/supabase";
-import { useResolvedRole } from "@/lib/user-role";
-import { colors } from "@/theme/colors";
 
+/**
+ * Launch gate: session → (biometric unlock, if enabled) → post-login pipeline
+ * (link → activate invites → workspace → permissions) → role group.
+ */
 export default function IndexScreen() {
-  const { t } = useTranslation();
+  const lock = useAppLock();
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [href, setHref] = useState<Href | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let mounted = true;
     void supabase.auth.getSession().then(({ data }) => {
       if (mounted) setSession(data.session);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next);
-    });
     return () => {
       mounted = false;
-      sub.subscription.unsubscribe();
     };
   }, []);
 
-  const roleQuery = useResolvedRole();
-  const hasSession = Boolean(session);
+  const userId = session?.user.id ?? null;
 
-  if (session === undefined || (hasSession && roleQuery.isLoading)) {
-    return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator color={colors.primary} />
-        <Text className="mt-3 text-sm text-muted-foreground">{t("common.loading")}</Text>
-      </View>
-    );
-  }
+  // The splash stays up while the session and workspace resolve; it lifts for
+  // the outcome (login, role shell, error) or for the biometric lock screen.
+  useReleaseSplash(session === null || href !== null || failed || lock === "locked");
 
-  if (!hasSession) {
-    return <Redirect href="/login" />;
-  }
+  useEffect(() => {
+    if (!userId || lock !== "unlocked") return;
+    let mounted = true;
+    setFailed(false);
+    runPostLoginPipeline({ force: attempt > 0 })
+      .then((result) => {
+        if (mounted) setHref(result.href);
+      })
+      .catch(() => {
+        if (mounted) setFailed(true);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [userId, lock, attempt]);
 
-  if (roleQuery.isError) {
-    return (
-      <View className="flex-1 items-center justify-center bg-background px-6">
-        <Text className="text-center text-destructive">{t("common.errorGeneric")}</Text>
-      </View>
-    );
-  }
+  if (session === null) return <Redirect href={authRoutes.login} />;
+  if (href) return <Redirect href={href} />;
 
-  const href = destinationForRole(roleQuery.data?.role ?? null);
-  return <Redirect href={href as Href} />;
+  // Retry flips `failed` off, so the loading screen shows while it re-resolves.
+  if (failed) return <ShellError onRetry={() => setAttempt((n) => n + 1)} />;
+
+  return <ShellLoading />;
 }

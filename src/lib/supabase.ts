@@ -3,6 +3,25 @@ import { createClient } from "@supabase/supabase-js";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
+import type { Database } from "./db.types";
+
+/** Generated row/insert/update/enum helpers, e.g. `Tables<"students">`, `Enums<"app_role">`. */
+export type {
+  Database,
+  Enums,
+  Json,
+  Tables,
+  TablesInsert,
+  TablesUpdate,
+} from "./db.types";
+
+type PublicFunctions = Database["public"]["Functions"];
+/** Args of a deployed public RPC, e.g. `RpcArgs<"fn_parent_linked_children">`. */
+export type RpcArgs<T extends keyof PublicFunctions> = PublicFunctions[T]["Args"];
+/** Return type of a deployed public RPC. */
+export type RpcReturns<T extends keyof PublicFunctions> =
+  PublicFunctions[T]["Returns"];
+
 /**
  * SecureStore has a ~2048 byte value limit on some platforms for a single key.
  * Large JWTs are chunked across keys when needed.
@@ -90,7 +109,8 @@ const ExpoSecureStoreAdapter = {
 };
 
 export const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
-const supabasePublishableKey =
+/** Publishable (anon) key: the `apikey` header for raw REST calls (e.g. storage uploads with progress). */
+export const supabasePublishableKey =
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 
 if (!supabaseUrl || !supabasePublishableKey) {
@@ -104,7 +124,7 @@ if (!supabaseUrl || !supabasePublishableKey) {
   );
 }
 
-export const supabase = createClient(
+export const supabase = createClient<Database>(
   supabaseUrl || "https://invalid.supabase.co",
   supabasePublishableKey || "invalid-anon-key",
   {

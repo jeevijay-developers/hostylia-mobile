@@ -14,6 +14,7 @@ import {
   type ViewStyle,
 } from "react-native";
 
+import { TextInputField, type TextInputFieldProps } from "@/design/TextInputField";
 import { useKeyboardFieldScroll } from "@/hooks/use-keyboard-field-scroll";
 
 type KbApi = ReturnType<typeof useKeyboardFieldScroll>;
@@ -95,6 +96,9 @@ export function KeyboardAwareScroll({
           onScroll={(event) => kb.onScroll(event.nativeEvent.contentOffset.y)}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
+          // Native large-title / transparent headers and the iOS tab bar inset
+          // the content (V2 shell); callers may override.
+          contentInsetAdjustmentBehavior="automatic"
           {...scrollProps}
           contentContainerStyle={[
             contentContainerStyle,
@@ -108,23 +112,22 @@ export function KeyboardAwareScroll({
   );
 }
 
-/** For Modals / FlatList shells — lifts content when the keyboard opens. */
-export function KeyboardAwareView({
-  children,
-  style,
-  offset = 0,
-}: {
-  children: ReactNode;
-  style?: StyleProp<ViewStyle>;
-  offset?: number;
-}) {
+/**
+ * A `TextInputField` that scrolls itself above the keyboard inside a
+ * `KeyboardAwareScroll` (iOS + Android), keeping the caller's `onFocus`.
+ */
+export function KeyboardAwareTextField({ onFocus, ...props }: TextInputFieldProps) {
   return (
-    <KeyboardAvoidingView
-      style={[{ flex: 1 }, style]}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={offset}
-    >
-      {children}
-    </KeyboardAvoidingView>
+    <KeyboardAwareField>
+      {(api) => (
+        <TextInputField
+          {...props}
+          onFocus={(event) => {
+            api.onFocus();
+            onFocus?.(event);
+          }}
+        />
+      )}
+    </KeyboardAwareField>
   );
 }

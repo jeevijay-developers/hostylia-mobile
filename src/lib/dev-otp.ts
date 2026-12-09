@@ -1,16 +1,25 @@
 /**
- * Temporary phone-auth stub while Supabase SMS provider is not configured.
- * Accepts OTP `123456` and signs into seeded dev accounts (student / warden)
- * or creates a throwaway student session for other numbers.
- * Remove once phone OTP is live.
+ * Dev-only phone-auth stub. Metro sets `__DEV__` to false in release/Play builds,
+ * so OTP `123456` and `*.hostylia.local` seeded sessions never ship in production AABs.
+ * Production OTP: Supabase Auth Send SMS hook → Edge `send-sms-hook` → MSG91.
+ *
+ * Seeded Auth users matching `*@hostylia.local` / `*@dev.hostylia.local` were
+ * banned in production Auth before public listing (2026-09).
  */
 import { INTENDED_STUDENT_ROLE, syncProfileAfterAuth } from "@/lib/auth-session";
 import { supabase } from "@/lib/supabase";
 
 export const DEV_HARDCODED_OTP = "123456";
 
-/** Never enabled in release/Play builds. Metro replaces `__DEV__` with false. */
-export const DEV_OTP_STUB_ENABLED = __DEV__;
+/**
+ * Never enabled in release/Play builds. Metro inlines `__DEV__` as `false` in
+ * release bundles and constant-folds every `__DEV__ ? … : …` below, so the
+ * seeded accounts, their emails and STUB_PASSWORD are dead-code-eliminated.
+ * `EXPO_PUBLIC_APP_ENV=production` additionally forces it off in a dev-client
+ * build pointed at production.
+ */
+export const DEV_OTP_STUB_ENABLED =
+  __DEV__ && process.env.EXPO_PUBLIC_APP_ENV !== "production";
 
 export type DevTestRole = "STUDENT" | "WARDEN";
 
@@ -25,7 +34,8 @@ export interface DevTestAccount {
 }
 
 /** Seeded Supabase users with real tenant / role data for mobile QA. */
-export const DEV_TEST_ACCOUNTS: DevTestAccount[] = [
+export const DEV_TEST_ACCOUNTS: DevTestAccount[] = __DEV__
+  ? [
   {
     phoneSuffix: "7000000009",
     displayPhone: "7000000009",
@@ -40,9 +50,14 @@ export const DEV_TEST_ACCOUNTS: DevTestAccount[] = [
     email: "warden.mobile.test@hostylia.local",
     fullName: "Mobile Test Warden",
   },
-];
+]
+  : [];
 
-const STUB_PASSWORD = "HostyliaDevOtp123!";
+const STUB_PASSWORD = __DEV__ ? "HostyliaDevOtp123!" : "";
+
+function assertDevStub(): void {
+  if (!DEV_OTP_STUB_ENABLED) throw new Error("Dev OTP stub is disabled in this build.");
+}
 
 export function isDevHardcodedOtp(token: string): boolean {
   return DEV_OTP_STUB_ENABLED && token.trim() === DEV_HARDCODED_OTP;
@@ -58,7 +73,7 @@ export function matchDevTestAccount(phoneE164: string): DevTestAccount | null {
 
 function stubEmailForPhone(phoneE164: string): string {
   const digits = phoneE164.replace(/\D/g, "");
-  return `otp.${digits}@dev.hostylia.local`;
+  return __DEV__ ? `otp.${digits}@dev.hostylia.local` : "";
 }
 
 async function signInDevTestAccount(
@@ -97,6 +112,7 @@ async function signInDevTestAccount(
  * navigate past the auth gate (student / warden / parent shells via resolveAndGo).
  */
 export async function enterAppWithDevOtp(phoneE164: string): Promise<void> {
+  assertDevStub();
   const seeded = matchDevTestAccount(phoneE164);
   if (seeded) {
     await signInDevTestAccount(seeded, phoneE164);
