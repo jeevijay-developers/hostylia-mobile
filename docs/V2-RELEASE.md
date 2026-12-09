@@ -4,6 +4,8 @@ Written 2026-12-08 at the end of V2-PLAN Phase 7. Follow it top to bottom. Every
 against the two working trees and, read-only, against the live project `umznrrdqduynifpatslb` on
 2026-12-08. Anything that could not be checked is marked **OWNER TODO**.
 
+**RELEASED 2026-12-09:** web merged into `main` (`67c1ac7`) and live on Vercel; 13 Edge Functions deployed (`razorpay-refund` not); all 38 migrations applied to `umznrrdqduynifpatslb` after a rolled-back rehearsal; §2.2 checks all matched. Open: `RAZORPAY_WEBHOOK_SECRET` unset (webhook 503), `DEV_TEST_PHONES` still set, `types.ts` not regenerated (17 tsc errors with fresh types), SQL suite never executed, store builds not started. Details: web `docs/MEMORY.md`.
+
 **Updated 2026-12-09** for the production-readiness batch: migrations 30–36 (`20261208092800` …
 `20261209090100`), the Edge Function changes of the same audit, the Warden cash-collection toggle (owner
 decision 2026-12-09) and §8.4. That batch exists only in the two working trees: it is **not committed, not
