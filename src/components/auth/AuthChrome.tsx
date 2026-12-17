@@ -36,7 +36,7 @@ export function AuthScaffold({
   children: ReactNode;
 }) {
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["top", "left", "right", "bottom"]}>
+    <SafeAreaView style={{ flex: 1 }} className="bg-background" edges={["top", "left", "right", "bottom"]}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -44,6 +44,7 @@ export function AuthScaffold({
       >
         <ScrollView
           ref={scrollRef}
+          style={{ flex: 1 }}
           contentContainerStyle={{
             flexGrow: 1,
             justifyContent: "center",

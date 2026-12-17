@@ -8,6 +8,8 @@ import { ShellError, ShellLoading } from "@/features/shell/RoleShellGate";
 import { useReleaseSplash } from "@/lib/splash";
 import { supabase } from "@/lib/supabase";
 
+const STARTUP_TIMEOUT_MS = 12000;
+
 /**
  * Launch gate: session → (biometric unlock, if enabled) → post-login pipeline
  * (link → activate invites → workspace → permissions) → role group.
@@ -21,24 +23,35 @@ export default function IndexScreen() {
 
   useEffect(() => {
     let mounted = true;
-    void supabase.auth.getSession().then(({ data }) => {
-      if (mounted) setSession(data.session);
-    });
+    void supabase.auth.getSession().then(
+      ({ data, error }) => {
+        if (!mounted) return;
+        if (error) setFailed(true);
+        else setSession(data.session);
+      },
+      () => {
+        if (mounted) setFailed(true);
+      },
+    );
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [attempt]);
 
   const userId = session?.user.id ?? null;
 
-  // The splash stays up while the session and workspace resolve; it lifts for
-  // the outcome (login, role shell, error) or for the biometric lock screen.
-  useReleaseSplash(session === null || href !== null || failed || lock === "locked");
+  const ready = session === null || href !== null || failed || lock === "locked";
+  useReleaseSplash(ready);
+
+  useEffect(() => {
+    if (ready) return;
+    const timer = setTimeout(() => setFailed(true), STARTUP_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [ready, attempt]);
 
   useEffect(() => {
     if (!userId || lock !== "unlocked") return;
     let mounted = true;
-    setFailed(false);
     runPostLoginPipeline({ force: attempt > 0 })
       .then((result) => {
         if (mounted) setHref(result.href);
@@ -54,8 +67,17 @@ export default function IndexScreen() {
   if (session === null) return <Redirect href={authRoutes.login} />;
   if (href) return <Redirect href={href} />;
 
-  // Retry flips `failed` off, so the loading screen shows while it re-resolves.
-  if (failed) return <ShellError onRetry={() => setAttempt((n) => n + 1)} />;
+  if (failed) {
+    return (
+      <ShellError
+        onRetry={() => {
+          setSession(undefined);
+          setFailed(false);
+          setAttempt((n) => n + 1);
+        }}
+      />
+    );
+  }
 
   return <ShellLoading />;
 }

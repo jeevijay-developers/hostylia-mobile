@@ -47,12 +47,6 @@ export function applyThemePreference(preference: AppThemePreference): void {
   if (isNative) Appearance.setColorScheme(preference);
 }
 
-export async function initThemePreference(): Promise<AppThemePreference> {
-  const preference = await loadThemePreference();
-  applyThemePreference(preference);
-  return preference;
-}
-
 export async function setThemePreference(preference: AppThemePreference): Promise<void> {
   applyThemePreference(preference);
   await saveThemePreference(preference);

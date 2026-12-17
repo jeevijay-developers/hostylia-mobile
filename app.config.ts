@@ -228,9 +228,7 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
     android: {
       adaptiveIcon: {
         backgroundColor: CANVAS,
-        foregroundImage: "./assets/android-icon-foreground.png",
-        backgroundImage: "./assets/android-icon-background.png",
-        monochromeImage: "./assets/android-icon-monochrome.png",
+        foregroundImage: "./assets/icon.png",
       },
       package: "com.hostylia.mobile",
       versionCode: 1,
@@ -269,11 +267,11 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
         "expo-splash-screen",
         {
           backgroundColor: CANVAS,
-          image: "./assets/splash-icon.png",
-          imageWidth: 200,
+          image: "./assets/icon.png",
+          imageWidth: 144,
           dark: {
             backgroundColor: CANVAS_DARK,
-            image: "./assets/splash-icon.png",
+            image: "./assets/icon.png",
           },
         },
       ],

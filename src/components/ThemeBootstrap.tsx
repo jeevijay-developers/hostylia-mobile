@@ -4,7 +4,7 @@ import { Platform } from "react-native";
 
 import { clearLegacyLanguagePreference } from "@/i18n/preference";
 import { releaseSplash } from "@/lib/splash";
-import { initThemePreference } from "@/theme/preference";
+import { applyThemePreference, loadThemePreference, type AppThemePreference } from "@/theme/preference";
 import { palette } from "@/theme/tokens";
 import { useColorSchemeName } from "@/theme/use-theme-colors";
 
@@ -23,27 +23,33 @@ function SystemBackground() {
 }
 
 /**
- * Restores the persisted theme (light | dark | system) before anything renders.
- * The native splash is held (src/lib/splash.ts) until it is applied, so a saved
- * override never flashes the OS scheme. The app is English only (D-EN), so the
- * legacy saved-language key is just deleted, off the critical path.
+ * Restores the saved theme before mounting the app. If device storage stalls,
+ * start with the OS theme while the startup screen is still visible.
  */
 export function ThemeBootstrap({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    void (async () => {
+    let settled = false;
+    function finish(preference: AppThemePreference) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
       try {
-        void clearLegacyLanguagePreference();
-        await initThemePreference();
+        applyThemePreference(preference);
+      } catch {
+        // Keep the current theme if the platform cannot apply the preference.
       } finally {
-        if (!cancelled) setReady(true);
+        setReady(true);
         releaseSplash("boot");
       }
-    })();
+    }
+    const timer = setTimeout(() => finish("system"), 1500);
+    void clearLegacyLanguagePreference();
+    void loadThemePreference().then(finish, () => finish("system"));
     return () => {
-      cancelled = true;
+      settled = true;
+      clearTimeout(timer);
     };
   }, []);
 

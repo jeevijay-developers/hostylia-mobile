@@ -8,16 +8,13 @@
  * `markFreshSignIn` → `runPostLoginPipeline`, the neutral reset-password
  * notice and the dev OTP stub.
  *
- * Material: a solid card on the background (content, not chrome), the CTA
- * is a solid primary button (the brand gradient is reserved for the brand
- * mark). Sections settle in with `Reveal`; the mode switch cross-fades.
+ * The sign-in form is visible as soon as the startup screen clears.
  */
 import { useRouter, type Href } from "expo-router";
 import { Fingerprint, LogIn, MessageSquareText, ScanFace } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
-import Animated from "react-native-reanimated";
 
 import {
   AuthBrandHeader,
@@ -31,9 +28,7 @@ import {
   Banner,
   Button,
   Card,
-  fadeIn,
   IconWell,
-  Reveal,
   SegmentedControl,
   Text,
   TextInputField,
@@ -194,135 +189,129 @@ export default function LoginScreen() {
 
   return (
     <AuthScaffold scrollRef={kb.scrollRef} onScrollY={kb.onScroll}>
-      <Reveal index={0}>
-        <AuthBrandHeader
-          compact={kb.keyboardOpen}
-          title={t("login.title")}
-          subtitle={t("login.subtitle")}
-        />
-      </Reveal>
+      <AuthBrandHeader
+        compact={kb.keyboardOpen}
+        title={t("login.title")}
+        subtitle={t("login.subtitle")}
+      />
 
       {envMissing ? <Banner tone="danger" description={t("auth.missingEnv")} /> : null}
 
-      <Reveal index={1}>
-        <Card className="gap-5 p-5">
-          <SegmentedControl<Mode>
-            options={[
-              { value: "phone", label: t("auth.phoneTab") },
-              { value: "email", label: t("auth.emailTab") },
-            ]}
-            value={mode}
-            onChange={(next) => {
-              setMode(next);
-              setError(null);
-              setNotice(null);
-            }}
-            isDisabled={busy}
-            accessibilityLabel={t("login.modeLabel")}
-          />
+      <Card className="gap-5 p-5">
+        <SegmentedControl<Mode>
+          options={[
+            { value: "phone", label: t("auth.phoneTab") },
+            { value: "email", label: t("auth.emailTab") },
+          ]}
+          value={mode}
+          onChange={(next) => {
+            setMode(next);
+            setError(null);
+            setNotice(null);
+          }}
+          isDisabled={busy}
+          accessibilityLabel={t("login.modeLabel")}
+        />
 
-          {mode === "phone" ? (
-            <Animated.View key="phone" entering={fadeIn} style={{ gap: 20 }}>
-              <PhoneField
-                fieldRef={phoneFieldRef}
-                label={t("auth.phoneNumber")}
-                value={phone}
+        {mode === "phone" ? (
+          <View key="phone" style={{ gap: 20 }}>
+            <PhoneField
+              fieldRef={phoneFieldRef}
+              label={t("auth.phoneNumber")}
+              value={phone}
+              onChangeText={(v) => {
+                setPhone(sanitizePhoneKeystroke(v));
+                clearMessages();
+              }}
+              onFocus={() => kb.onFieldFocus(phoneFieldRef)}
+              onSubmitEditing={() => void onSendOtp()}
+              isDisabled={busy}
+              placeholder="98765 43210"
+            />
+            <Text variant="footnote" color="muted" className="-mt-2">
+              {t("login.phoneHelp")}
+            </Text>
+            <Button
+              label={t("auth.sendOtp")}
+              icon={MessageSquareText}
+              size="lg"
+              isFullWidth
+              isLoading={busy}
+              haptic="impact"
+              onPress={() => void onSendOtp()}
+              testID="login-primary-cta"
+            />
+          </View>
+        ) : (
+          <View key="email" style={{ gap: 16 }}>
+            <TextInputField
+              fieldRef={emailFieldRef}
+              label={t("auth.emailLabel")}
+              value={email}
+              onChangeText={(v) => {
+                setEmail(v);
+                clearMessages();
+              }}
+              onFocus={() => kb.onFieldFocus(emailFieldRef)}
+              isDisabled={busy}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="username"
+              returnKeyType="next"
+              placeholder={t("auth.emailPlaceholder")}
+              testID="login-email-input"
+            />
+            <View className="gap-1">
+              <PasswordField
+                fieldRef={passwordFieldRef}
+                label={t("auth.passwordLabel")}
+                value={password}
                 onChangeText={(v) => {
-                  setPhone(sanitizePhoneKeystroke(v));
+                  setPassword(v);
                   clearMessages();
                 }}
-                onFocus={() => kb.onFieldFocus(phoneFieldRef)}
-                onSubmitEditing={() => void onSendOtp()}
+                onFocus={() => kb.onFieldFocus(passwordFieldRef)}
+                onSubmitEditing={() => void onEmailSignIn()}
                 isDisabled={busy}
-                placeholder="98765 43210"
+                show={showPassword}
+                onToggleShow={() => setShowPassword((s) => !s)}
+                showLabel={t("auth.showPassword")}
+                hideLabel={t("auth.hidePassword")}
+                placeholder={t("auth.passwordPlaceholder")}
               />
-              <Text variant="footnote" color="muted" className="-mt-2">
-                {t("login.phoneHelp")}
-              </Text>
-              <Button
-                label={t("auth.sendOtp")}
-                icon={MessageSquareText}
-                size="lg"
-                isFullWidth
-                isLoading={busy}
-                haptic="impact"
-                onPress={() => void onSendOtp()}
-                testID="login-primary-cta"
-              />
-            </Animated.View>
-          ) : (
-            <Animated.View key="email" entering={fadeIn} style={{ gap: 16 }}>
-              <TextInputField
-                fieldRef={emailFieldRef}
-                label={t("auth.emailLabel")}
-                value={email}
-                onChangeText={(v) => {
-                  setEmail(v);
-                  clearMessages();
-                }}
-                onFocus={() => kb.onFieldFocus(emailFieldRef)}
-                isDisabled={busy}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="email"
-                textContentType="username"
-                returnKeyType="next"
-                placeholder={t("auth.emailPlaceholder")}
-                testID="login-email-input"
-              />
-              <View className="gap-1">
-                <PasswordField
-                  fieldRef={passwordFieldRef}
-                  label={t("auth.passwordLabel")}
-                  value={password}
-                  onChangeText={(v) => {
-                    setPassword(v);
-                    clearMessages();
-                  }}
-                  onFocus={() => kb.onFieldFocus(passwordFieldRef)}
-                  onSubmitEditing={() => void onEmailSignIn()}
-                  isDisabled={busy}
-                  show={showPassword}
-                  onToggleShow={() => setShowPassword((s) => !s)}
-                  showLabel={t("auth.showPassword")}
-                  hideLabel={t("auth.hidePassword")}
-                  placeholder={t("auth.passwordPlaceholder")}
-                />
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityHint={t("login.forgotHint")}
-                  onPress={() => void onForgotPassword()}
-                  disabled={busy}
-                  className="items-end justify-center self-end active:opacity-60"
-                  style={{ minHeight: 44 }}
-                >
-                  <Text variant="subhead" color="primary" className="font-semibold">
-                    {t("login.forgotPassword")}
-                  </Text>
-                </Pressable>
-              </View>
-              <Button
-                label={t("auth.signInCta")}
-                icon={LogIn}
-                size="lg"
-                isFullWidth
-                isLoading={busy}
-                haptic="impact"
-                onPress={() => void onEmailSignIn()}
-                testID="login-primary-cta"
-              />
-            </Animated.View>
-          )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityHint={t("login.forgotHint")}
+                onPress={() => void onForgotPassword()}
+                disabled={busy}
+                className="items-end justify-center self-end active:opacity-60"
+                style={{ minHeight: 44 }}
+              >
+                <Text variant="subhead" color="primary" className="font-semibold">
+                  {t("login.forgotPassword")}
+                </Text>
+              </Pressable>
+            </View>
+            <Button
+              label={t("auth.signInCta")}
+              icon={LogIn}
+              size="lg"
+              isFullWidth
+              isLoading={busy}
+              haptic="impact"
+              onPress={() => void onEmailSignIn()}
+              testID="login-primary-cta"
+            />
+          </View>
+        )}
 
-          {error ? <Banner tone="danger" description={error} /> : null}
-          {notice ? <Banner tone="info" description={notice} /> : null}
-        </Card>
-      </Reveal>
+        {error ? <Banner tone="danger" description={error} /> : null}
+        {notice ? <Banner tone="info" description={notice} /> : null}
+      </Card>
 
-      <Reveal index={2}>
-        <BiometricHint />
-      </Reveal>
+      <BiometricHint />
 
       {DEV_OTP_STUB_ENABLED && mode === "phone" ? (
         <Card surface="secondary" className="gap-1">
@@ -340,16 +329,14 @@ export default function LoginScreen() {
         </Card>
       ) : null}
 
-      <Reveal index={3}>
-        <View className="gap-1">
-          <AuthFooterLink
-            prompt={t("auth.newHere")}
-            action={t("auth.applyToHostel")}
-            onPress={() => openWebPage(APPLY_URL)}
-          />
-          <AuthLegalFooter />
-        </View>
-      </Reveal>
+      <View className="gap-1">
+        <AuthFooterLink
+          prompt={t("auth.newHere")}
+          action={t("auth.applyToHostel")}
+          onPress={() => openWebPage(APPLY_URL)}
+        />
+        <AuthLegalFooter />
+      </View>
     </AuthScaffold>
   );
 }

@@ -17,6 +17,7 @@ import {
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { RootErrorScreen } from "@/components/RootErrorScreen";
 import { SessionGuard } from "@/components/SessionGuard";
+import { StartupScreen } from "@/components/StartupScreen";
 import { ThemeBootstrap } from "@/components/ThemeBootstrap";
 import { BiometricLock } from "@/features/auth/components/BiometricLock";
 import { configurePushPresentation } from "@/features/push/presentation";
@@ -35,8 +36,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import { useNavColors } from "@/theme/use-theme-colors";
 
-// Keep the native splash up until the theme and the first screen are ready
-// (src/lib/splash.ts), so nothing flashes the wrong scheme.
+// Hand off the native splash once the in-app startup screen has laid out.
 holdSplash();
 
 // Foreground push presentation (Phase 6): installed before any push can arrive.
@@ -168,6 +168,7 @@ function RootContent() {
           </AppProviders>
         </ThemeBootstrap>
       </SafeAreaProvider>
+      <StartupScreen />
     </GestureHandlerRootView>
   );
 }

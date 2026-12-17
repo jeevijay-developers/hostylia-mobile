@@ -8,6 +8,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { authRoutes } from "@/features/auth/post-login";
 import { signOutCompletely } from "@/features/auth/sign-out";
 import { captureError } from "@/lib/sentry";
+import { hideNativeSplash } from "@/lib/splash";
 import { maxFontScale } from "@/theme/typography";
 import { useThemeColors } from "@/theme/use-theme-colors";
 
@@ -32,6 +33,7 @@ export function RootErrorScreen({ error, retry }: ErrorBoundaryProps) {
   const [busy, setBusy] = useState<"retry" | "signOut" | null>(null);
 
   useEffect(() => {
+    hideNativeSplash();
     setEventId(captureError(error, { boundary: "root" }));
   }, [error]);
 
