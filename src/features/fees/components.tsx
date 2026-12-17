@@ -20,13 +20,11 @@ import {
   ExternalLink,
   FileText,
   FlaskConical,
-  Globe,
   Hourglass,
   IndianRupee,
   ReceiptText,
   RefreshCw,
   Send,
-  Smartphone,
   Undo2,
   Wallet,
 } from "lucide-react-native";
@@ -69,12 +67,10 @@ import { useCSSColor } from "@/theme/use-theme-colors";
 
 import {
   PayError,
-  createRazorpayOrder,
-  hasNativeRazorpay,
+  createPaymentOrder,
   isProductionBuild,
-  openNativeCheckout,
   type CheckoutOutcome,
-  type RazorpayOrder,
+  type PaymentOrder,
 } from "./checkout";
 import { FeeDocumentError, shareInvoicePdf, shareReceiptPdf, type FeeDocumentOptions } from "./documents";
 import { isFeesQueryKey } from "./keys";
@@ -641,34 +637,31 @@ function payErrorText(code: PayError["code"], payer: FeesPayer, t: (key: string)
 }
 
 /**
- * Paying one invoice, end to end (web StudentFeesScreen `pay` + razorpay.ts,
+ * Paying one invoice, end to end (web StudentFeesScreen `pay` + easebuzz.ts,
  * web ParentPaymentsScreen for the guardian payer):
- * 1. Native SDK present → create the order, open checkout. Absent (Expo Go,
- *    an old build) → explain, offer the website or the in-app web checkout.
+ * 1. Create the Easebuzz checkout, open its hosted page in the in-app WebView
+ *    (works in every build, no native SDK).
  * 2. Checkout says "paid" → the confirmation sheet waits for the WEBHOOK row
  *    (never marks paid itself). Cancel / failure → toast + re-read fees now
  *    and twice more (a UPI app may still complete it).
  * 3. Simulation mode → test sheet in test builds, a warning in production.
  * Only one order at a time: every Pay button locks while one is created.
- * `razorpay-create-order` decides who may pay (student: self + KYC; guardian:
+ * `easebuzz-create-order` decides who may pay (student: self + KYC; guardian:
  * live link with `can_pay_fees`, B17); the client never records money.
  */
 export function usePayInvoice(studentId: string | null | undefined, options: PayInvoiceOptions) {
   const { t } = useTranslation();
   const notify = useNotify();
-  const openWebPage = useOpenWebPage();
   const qc = useQueryClient();
-  const primary = useCSSColor("primary");
-  const { payer, prefill, webFeesUrl, documents } = options;
+  const { payer, documents } = options;
   const [payingId, setPayingId] = useState<string | null>(null);
-  const [unavailableFor, setUnavailableFor] = useState<StudentInvoiceRow | null>(null);
-  const [webCheckout, setWebCheckout] = useState<{ order: RazorpayOrder; invoiceId: string; invoiceNumber: string } | null>(null);
+  const [webCheckout, setWebCheckout] = useState<{ order: PaymentOrder; invoiceId: string } | null>(null);
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
   const [simulated, setSimulated] = useState<Simulated | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const payingRef = useRef(false);
   // The notification priming sheet never slides up during checkout or its confirmation.
-  useHoldPushPriming(!!payingId || !!unavailableFor || !!webCheckout || !!confirm || !!simulated);
+  useHoldPushPriming(!!payingId || !!webCheckout || !!confirm || !!simulated);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -679,7 +672,7 @@ export function usePayInvoice(studentId: string | null | undefined, options: Pay
     timers.current = [4_000, 12_000].map((ms) => setTimeout(refreshFees, ms));
   };
 
-  const onOutcome = (order: RazorpayOrder, invoiceId: string, outcome: CheckoutOutcome) => {
+  const onOutcome = (order: PaymentOrder, invoiceId: string, outcome: CheckoutOutcome) => {
     if (outcome.kind === "submitted") {
       haptics.impact();
       setConfirm({ paymentOrderId: order.payment_order_id, invoiceId, amountPaise: order.amount_paise });
@@ -703,29 +696,20 @@ export function usePayInvoice(studentId: string | null | undefined, options: Pay
     notify.error(t("fees.pay.notStarted"), t("fees.pay.failureHint"));
   };
 
-  const start = async (invoice: StudentInvoiceRow, mode: "native" | "web") => {
+  const start = async (invoice: StudentInvoiceRow) => {
     // Synchronous lock: `payingId` state is stale until the next render, so two
-    // taps in one frame would otherwise create two orders / open checkout twice.
+    // taps in one frame would otherwise create two checkouts / open it twice.
     if (payingRef.current) return;
     payingRef.current = true;
     setPayingId(invoice.id);
     try {
-      const res = await createRazorpayOrder(invoice.id);
+      const res = await createPaymentOrder(invoice.id);
       if (res.kind === "simulated") {
         refreshFees();
         setSimulated({ amountPaise: res.amountPaise, paymentNumber: res.paymentNumber });
         return;
       }
-      if (mode === "web") {
-        setWebCheckout({ order: res.order, invoiceId: invoice.id, invoiceNumber: invoice.invoice_number });
-        return;
-      }
-      const outcome = await openNativeCheckout(res.order, {
-        description: t("fees.pay.checkoutDescription", { number: invoice.invoice_number }),
-        themeColor: primary,
-        prefill,
-      });
-      onOutcome(res.order, invoice.id, outcome);
+      setWebCheckout({ order: res.order, invoiceId: invoice.id });
     } catch (e) {
       handleError(e);
     } finally {
@@ -735,33 +719,14 @@ export function usePayInvoice(studentId: string | null | undefined, options: Pay
   };
 
   const pay = (invoice: StudentInvoiceRow) => {
-    if (payingRef.current || payingId || confirm) return;
-    if (!hasNativeRazorpay()) {
-      setUnavailableFor(invoice);
-      return;
-    }
-    void start(invoice, "native");
+    if (payingRef.current || payingId || confirm || webCheckout) return;
+    void start(invoice);
   };
 
   const element = (
     <>
-      <PayUnavailableSheet
-        invoice={unavailableFor}
-        isBusy={!!payingId}
-        onClose={() => setUnavailableFor(null)}
-        onUseInApp={(invoice) => {
-          setUnavailableFor(null);
-          void start(invoice, "web");
-        }}
-        onOpenWebsite={() => {
-          setUnavailableFor(null);
-          openWebPage(webFeesUrl, refreshSoon);
-        }}
-      />
       <WebCheckoutModal
         order={webCheckout?.order ?? null}
-        description={t("fees.pay.checkoutDescription", { number: webCheckout?.invoiceNumber ?? "" })}
-        prefill={prefill}
         onFinish={(outcome) => {
           const current = webCheckout;
           setWebCheckout(null);
@@ -782,57 +747,6 @@ export function usePayInvoice(studentId: string | null | undefined, options: Pay
 }
 
 export type PayInvoiceFlow = ReturnType<typeof usePayInvoice>;
-
-function PayUnavailableSheet({
-  invoice,
-  isBusy,
-  onClose,
-  onUseInApp,
-  onOpenWebsite,
-}: {
-  invoice: StudentInvoiceRow | null;
-  isBusy: boolean;
-  onClose: () => void;
-  onUseInApp: (invoice: StudentInvoiceRow) => void;
-  onOpenWebsite: () => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <Sheet
-      isOpen={!!invoice}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      title={t("fees.pay.unavailableTitle")}
-      description={t("fees.pay.unavailableBody")}
-    >
-      <View className="gap-2">
-        <Button
-          label={t("fees.pay.openWebsite")}
-          icon={Globe}
-          size="lg"
-          isFullWidth
-          onPress={onOpenWebsite}
-          accessibilityHint={t("fees.pay.openWebsiteHint")}
-        />
-        <Button
-          label={t("fees.pay.useWebCheckout")}
-          icon={Smartphone}
-          variant="outline"
-          size="lg"
-          isFullWidth
-          isLoading={isBusy}
-          onPress={() => {
-            if (invoice) onUseInApp(invoice);
-          }}
-        />
-        <Text variant="footnote" color="muted" className="text-center">
-          {t("fees.pay.webhookNote")}
-        </Text>
-      </View>
-    </Sheet>
-  );
-}
 
 /** Waits for the signed webhook; never claims "paid" on the checkout callback. */
 function PaymentConfirmSheet({
@@ -928,7 +842,7 @@ function PaymentConfirmSheet({
  * moved" dialog. Production builds: never a success, a warning that says what
  * actually happened (REL-1): the invoice was recorded as paid by a TEST
  * payment, no money moved, contact the office. Simulation mode must be off in
- * production, and `razorpay-create-order` refuses it outright with live keys
+ * production, and `easebuzz-create-order` refuses it outright in the live environment
  * (409, mapped to "unavailable" in checkout.ts).
  */
 function SimulatedPaymentSheet({ result, onClose }: { result: Simulated | null; onClose: () => void }) {

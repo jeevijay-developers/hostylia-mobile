@@ -162,17 +162,6 @@ function sentryPluginProps(): { organization?: string; project?: string; url?: s
   return props;
 }
 
-/** Razorpay Android SDK keep rules (minify/R8 is on for release builds). */
-const RAZORPAY_PROGUARD_RULES = [
-  "-keepattributes *Annotation*",
-  "-dontwarn com.razorpay.**",
-  "-keep class com.razorpay.** {*;}",
-  "-optimizations !method/inlining/",
-  "-keepclasseswithmembers class * {",
-  "  public void onPayment*(...);",
-  "}",
-].join("\n");
-
 export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
   const apsEnvironment = resolveApsEnvironment();
   const googleServicesFile = resolveGoogleServicesFile(projectRoot);
@@ -211,7 +200,7 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
         usesNonExemptEncryption: false,
       },
       infoPlist: {
-        // UPI apps Razorpay may hand off to via UPI intent (V17).
+        // UPI apps the Easebuzz payment page may hand off to via UPI intent (V17).
         LSApplicationQueriesSchemes: ["tez", "phonepe", "paytmmp", "bhim"],
       },
       privacyManifests: {
@@ -336,7 +325,6 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
             usesCleartextTraffic: false,
             enableMinifyInReleaseBuilds: true,
             enableShrinkResourcesInReleaseBuilds: true,
-            extraProguardRules: RAZORPAY_PROGUARD_RULES,
           },
         },
       ],

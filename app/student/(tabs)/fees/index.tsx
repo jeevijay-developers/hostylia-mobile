@@ -11,7 +11,7 @@
  *   more than one year; each card opens the invoice and, when the student may
  *   pay (`finance` edit, web canPay) and something is owed, has Pay.
  * - Next due strip (earliest still-owed invoice due today or later).
- * - Pay → `usePayInvoice` (native Razorpay, webhook confirmation; never
+ * - Pay → `usePayInvoice` (Easebuzz in-app checkout, webhook confirmation; never
  *   marked paid from the client).
  * KYC-gated like web (the screen never mounts before KYC is verified), so the
  * old inline KYC banner and disabled states are gone.

@@ -1,82 +1,27 @@
 /**
- * Razorpay Standard Checkout in a WebView: the V17 fallback for builds
- * without the native SDK (Expo Go, an old dev client). Moved from
- * src/components/student/RazorpayCheckoutModal.tsx and student-payments.ts.
+ * Easebuzz hosted payment page in a WebView (the app's only checkout).
  *
- * - UPI intent: Checkout navigates to `upi://…`, an app scheme (`tez://`,
+ * - UPI intent: the page navigates to `upi://…`, an app scheme (`tez://`,
  *   `phonepe://`, `paytmmp://`) or an Android `intent://…#Intent;scheme=upi;…`
  *   URL; those are handed to the OS instead of loading in the WebView.
- * - The page's callbacks only say how Checkout closed. They are NOT proof of
- *   payment: the screen then waits for the webhook (`usePaymentConfirmation`).
+ * - When Easebuzz is done it posts to the web app's `/api/easebuzz/return`,
+ *   which redirects to `…/api/easebuzz/return?to=app&result=…`. That URL is
+ *   intercepted here and closes the modal. The result only says how checkout
+ *   ended. It is NOT proof of payment: the screen then waits for the webhook
+ *   (`usePaymentConfirmation`).
  */
 import { X } from "lucide-react-native";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, Modal, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 
 import { IconButton, Text } from "@/design";
-import { useThemeColors } from "@/theme/use-theme-colors";
 
-import type { CheckoutOutcome, RazorpayOrder } from "./checkout";
+import type { CheckoutOutcome, PaymentOrder } from "./checkout";
 
 export type CheckoutPrefill = { name?: string; email?: string; contact?: string };
-
-function escapeHtml(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-function buildCheckoutHtml(options: {
-  order: RazorpayOrder;
-  description: string;
-  prefill?: CheckoutPrefill;
-  themeColor: string;
-  background: string;
-  foreground: string;
-  loadingLabel: string;
-}): string {
-  const cssColor = (value: string) => value.replace(/[^#0-9a-zA-Z]/g, "");
-  const payload = {
-    key: options.order.key_id,
-    amount: options.order.amount_paise,
-    currency: options.order.currency || "INR",
-    order_id: options.order.order_id,
-    name: "Hostylia",
-    description: options.description,
-    prefill: {
-      name: options.prefill?.name ?? "",
-      email: options.prefill?.email ?? "",
-      contact: options.prefill?.contact ?? "",
-    },
-    theme: { color: options.themeColor },
-  };
-  const json = JSON.stringify(payload).replace(/</g, "\\u003c");
-  return `<!DOCTYPE html>
-<html>
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-  <style>html,body{margin:0;background:${cssColor(options.background)};color:${cssColor(options.foreground)};font-family:system-ui}</style>
-</head>
-<body>
-  <p style="padding:16px;font-size:14px">${escapeHtml(options.loadingLabel)}</p>
-  <script>
-    (function () {
-      var post = function (m) { window.ReactNativeWebView.postMessage(JSON.stringify(m)); };
-      var options = ${json};
-      options.handler = function () { post({ type: "success" }); };
-      options.modal = { ondismiss: function () { post({ type: "dismiss" }); } };
-      var rzp = new Razorpay(options);
-      rzp.on("payment.failed", function (resp) {
-        var d = resp && resp.error && resp.error.description;
-        post({ type: "failed", message: typeof d === "string" ? d : null });
-      });
-      rzp.open();
-    })();
-  </script>
-</body>
-</html>`;
-}
 
 /** `intent://pay?…#Intent;scheme=upi;package=…;end` → `upi://pay?…`. */
 function intentToUrl(url: string): string | null {
@@ -99,66 +44,73 @@ function shouldLoadInWebView(url: string): boolean {
   return false;
 }
 
-function parseMessage(raw: string): CheckoutOutcome {
+/** `…/api/easebuzz/return?to=app&result=…` → outcome; null for any other URL. */
+function returnOutcome(url: string): CheckoutOutcome | null {
+  if (!/^https:\/\/[^/]+\/api\/easebuzz\/return\?/i.test(url)) return null;
+  let result: string | null = null;
   try {
-    const msg: unknown = JSON.parse(raw);
-    const type = typeof msg === "object" && msg !== null ? Reflect.get(msg, "type") : null;
-    if (type === "success") return { kind: "submitted" };
-    if (type === "failed") {
-      const message: unknown = typeof msg === "object" && msg !== null ? Reflect.get(msg, "message") : null;
-      return { kind: "failed", message: typeof message === "string" ? message : null };
-    }
+    result = new URL(url).searchParams.get("result");
   } catch {
-    // fall through
+    result = null;
   }
-  return { kind: "cancelled" };
+  // The POST from Easebuzz itself (no result yet) is left to load; its redirect carries the result.
+  if (!result) return null;
+  if (result === "success" || result === "pending") return { kind: "submitted" };
+  if (result === "cancelled") return { kind: "cancelled" };
+  return { kind: "failed", message: null };
 }
 
 export function WebCheckoutModal({
   order,
-  description,
-  prefill,
   onFinish,
 }: {
-  order: RazorpayOrder | null;
-  description: string;
-  prefill?: CheckoutPrefill;
+  order: PaymentOrder | null;
   /** Checkout closed (not proof of payment). */
   onFinish: (outcome: CheckoutOutcome) => void;
 }) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  // One outcome per checkout: the return URL can be seen by both the load guard and the
+  // navigation listener (Android does not always ask before following a redirect).
+  const finishedFor = useRef<string | null>(null);
   if (!order) return null;
 
-  const html = buildCheckoutHtml({
-    order,
-    description,
-    prefill,
-    themeColor: colors.primary,
-    background: colors.background,
-    foreground: colors.foreground,
-    loadingLabel: t("student.checkoutOpening"),
-  });
+  const finish = (outcome: CheckoutOutcome) => {
+    if (finishedFor.current === order.txnid) return;
+    finishedFor.current = order.txnid;
+    onFinish(outcome);
+  };
+
+  const shouldLoad = (url: string): boolean => {
+    const outcome = returnOutcome(url);
+    if (outcome) {
+      finish(outcome);
+      return false;
+    }
+    return shouldLoadInWebView(url);
+  };
 
   return (
-    <Modal visible animationType="slide" onRequestClose={() => onFinish({ kind: "cancelled" })}>
+    <Modal visible animationType="slide" onRequestClose={() => finish({ kind: "cancelled" })}>
       <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
         <View className="flex-row items-center justify-between border-b border-border py-1 pl-4 pr-2">
           <Text variant="headline" className="flex-1" accessibilityRole="header">
             {t("student.checkoutTitle")}
           </Text>
-          <IconButton icon={X} accessibilityLabel={t("common.close")} onPress={() => onFinish({ kind: "cancelled" })} />
+          <IconButton icon={X} accessibilityLabel={t("common.close")} onPress={() => finish({ kind: "cancelled" })} />
         </View>
         <WebView
-          originWhitelist={["*"]}
-          source={{ html, baseUrl: "https://checkout.razorpay.com" }}
+          source={{ uri: order.pay_url }}
+          originWhitelist={["https://*", "upi://*", "intent://*", "tez://*", "phonepe://*", "paytmmp://*", "bhim://*"]}
           javaScriptEnabled
           domStorageEnabled
           startInLoadingState
           setSupportMultipleWindows={false}
-          onShouldStartLoadWithRequest={(req) => shouldLoadInWebView(req.url)}
-          onMessage={(event) => onFinish(parseMessage(event.nativeEvent.data))}
+          onShouldStartLoadWithRequest={(req) => shouldLoad(req.url)}
+          onNavigationStateChange={(nav) => {
+            const outcome = returnOutcome(nav.url);
+            if (outcome) finish(outcome);
+          }}
         />
       </View>
     </Modal>

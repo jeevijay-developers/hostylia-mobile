@@ -15,7 +15,7 @@
  * - Next due strip, the invoices (status + year filters, Pay on each card),
  *   the latest payments (each opens its receipt; "See all").
  * - Pay → the student pay flow with the GUARDIAN payer: order from
- *   `razorpay-create-order` (B17 guardian lookup), native Razorpay checkout,
+ *   `easebuzz-create-order` (B17 guardian lookup), Easebuzz in-app checkout,
  *   paid only once the signed webhook row exists (confirmation sheet), one
  *   order at a time. Never optimistic.
  * - Links: `?pay=<token>` (Home "Pay") opens the invoice to pay first and starts

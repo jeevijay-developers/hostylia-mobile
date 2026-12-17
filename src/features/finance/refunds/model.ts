@@ -13,7 +13,7 @@
  * - the reason is optional in the live function until B21 ships; the app
  *   always requires 3–500 characters (contract §B21 "identical before and
  *   after"), as web's approveRefundSchema does.
- * Approval does NOT move money: payout (razorpay-refund / manual payout)
+ * Approval does NOT move money: payout (easebuzz-refund / manual payout)
  * stays on web (V2-PLAN §9).
  */
 import { REFUND_REASON_MAX, REFUND_REASON_MIN } from "@/features/fees/model";

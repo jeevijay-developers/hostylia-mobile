@@ -10,7 +10,7 @@
  *   tiles (an odd last one spans the row, laid out horizontally).
  * - `FeesDueCard`: outstanding (paise → ₹), overdue pill, next due, Pay CTA
  *   (navigates to Fees; paying happens there and is confirmed only by the
- *   Razorpay webhook).
+ *   Easebuzz webhook).
  * - `AlertsStrip`: only what no card on screen already shows (unread chat,
  *   a complaint waiting for the child, leave today), two at most + "N more".
  */

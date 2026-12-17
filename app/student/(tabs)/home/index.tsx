@@ -15,7 +15,7 @@
  * refresh reloads every section.
  *
  * Money stays integer paise; the Pay CTA only navigates (payment happens on
- * Fees, confirmed by the Razorpay webhook).
+ * Fees, confirmed by the Easebuzz webhook).
  */
 import { useRouter } from "expo-router";
 import {

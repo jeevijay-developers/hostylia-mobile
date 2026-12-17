@@ -7,8 +7,8 @@
  * KYC verified). Keys: `feesKeys` (`[tenantId, studentId, "fees", …]`).
  *
  * Writes:
- * - Paying never writes from the client: `razorpay-create-order` (Edge
- *   Function) creates the order, and only the signed Razorpay webhook records
+ * - Paying never writes from the client: `easebuzz-create-order` (Edge
+ *   Function) creates the order, and only the hash-verified Easebuzz webhook records
  *   the payment. `usePaymentConfirmation` polls for that webhook row.
  * - Refund request (D7): a direct RLS insert (`refunds_student_insert`), the
  *   path the contract allows ONLY once B20 (ownership guard) is deployed. The
@@ -160,7 +160,7 @@ export type ConfirmationState =
   | { kind: "timeout" };
 
 /**
- * Waits for the signed `razorpay-webhook` to record the payment for one
+ * Waits for the hash-verified `easebuzz-webhook` to record the payment for one
  * order. The checkout callback is NEVER proof of payment: this only reports
  * "confirmed" once a `payments` row with that `payment_order_id` and a
  * received status is readable under RLS. Polls with backoff, and also

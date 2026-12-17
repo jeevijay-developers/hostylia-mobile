@@ -81,7 +81,7 @@ export function matchesFilter(row: InvoiceLike, filter: FeeFilter, today: string
   return filter === "all" || feeCategory(row, today) === filter;
 }
 
-/** Statuses `razorpay-create-order` / record_manual_payment accept a payment against. */
+/** Statuses `easebuzz-create-order` / record_manual_payment accept a payment against. */
 export const PAYABLE_INVOICE_STATUSES = ["ISSUED", "PARTIALLY_PAID", "OVERDUE"] as const;
 
 /** A student may start an online payment for this invoice (web: canPay && isOutstanding). */
@@ -146,7 +146,7 @@ export function isReceivedPayment(status: string): boolean {
   return RECEIVED_PAYMENT_STATUSES.includes(status);
 }
 
-/** Razorpay simulation mode (D11): a recorded payment with no real money behind it. */
+/** Payment simulation mode (D11): a recorded payment with no real money behind it. */
 export function isSimulatedProvider(provider: string | null | undefined): boolean {
   return provider === "simulated";
 }

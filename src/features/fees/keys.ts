@@ -24,7 +24,7 @@ export const feesKeys = {
     [tenantId, studentId ?? null, FEES_DOMAIN, "refunds"] as const,
   refundablePayments: (tenantId: string | null, studentId: Id) =>
     [tenantId, studentId ?? null, FEES_DOMAIN, "refundable-payments"] as const,
-  /** Webhook confirmation poll for one Razorpay order (never cached across intents). */
+  /** Webhook confirmation poll for one Easebuzz checkout (never cached across intents). */
   confirmation: (tenantId: string | null, studentId: Id, paymentOrderId: string) =>
     [tenantId, studentId ?? null, FEES_DOMAIN, "confirmation", paymentOrderId] as const,
 };
