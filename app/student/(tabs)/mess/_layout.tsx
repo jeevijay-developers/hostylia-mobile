@@ -1,15 +1,15 @@
-/** Mess tab Stack: native large-title header (avatar · title · bell). */
+/**
+ * Mess tab Stack. The Mess root draws its own glass header (lockup · bell ·
+ * avatar; "Mess") over the ambient ground, so its native header is hidden.
+ */
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 
-import { useStudentTabRootOptions } from "@/features/shell/header";
-
 export default function StudentMessStack() {
   const { t } = useTranslation();
-  const root = useStudentTabRootOptions(t("student.messTitle"));
   return (
     <Stack>
-      <Stack.Screen name="index" options={root} />
+      <Stack.Screen name="index" options={{ headerShown: false, title: t("student.messTitle") }} />
     </Stack>
   );
 }

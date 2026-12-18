@@ -38,6 +38,8 @@ export interface StudentSelf {
   /** When the student joined the hostel (admission record). */
   joined_at: string | null;
   property_name: string | null;
+  /** The property's city (Home header: "Residency • City"). */
+  property_city: string | null;
   allocation: {
     id: string;
     bed_id: string | null;
@@ -46,7 +48,8 @@ export interface StudentSelf {
     status: string;
     beds: {
       code: string;
-      rooms: { room_number: string } | null;
+      /** `room_type` (SINGLE / DOUBLE / …) and `capacity` give the Room sheet's "Occupancy". */
+      rooms: { room_number: string; room_type: string | null; capacity: number | null } | null;
       floors: { name: string; floor_number: number } | null;
       blocks: { name: string } | null;
     } | null;
@@ -80,7 +83,7 @@ export function useStudentSelf() {
       let studentQuery = supabase
         .from("students")
         .select(
-          "id, tenant_id, property_id, full_name, phone, email, admission_number, status, is_minor, gender, date_of_birth, academic_institute, course_name, academic_year, photo_path, joined_at, properties(name)",
+          "id, tenant_id, property_id, full_name, phone, email, admission_number, status, is_minor, gender, date_of_birth, academic_institute, course_name, academic_year, photo_path, joined_at, properties(name, city)",
         )
         .eq("profile_id", u.user.id)
         .is("deleted_at", null);
@@ -99,7 +102,7 @@ export function useStudentSelf() {
       const { data: alloc, error: allocError } = await supabase
         .from("allocations")
         .select(
-          "id, bed_id, room_id, block_id, status, beds(code, rooms(room_number), floors(name, floor_number), blocks(name))",
+          "id, bed_id, room_id, block_id, status, beds(code, rooms(room_number, room_type, capacity), floors(name, floor_number), blocks(name))",
         )
         .eq("student_id", s.id)
         .is("deleted_at", null)
@@ -110,7 +113,7 @@ export function useStudentSelf() {
       if (allocError) throw new Error(allocError.message);
 
       const row = s as typeof s & {
-        properties?: { name?: string } | null;
+        properties?: { name?: string; city?: string | null } | null;
         photo_path?: string | null;
       };
       const { properties: _properties, ...studentFields } = row;
@@ -127,9 +130,10 @@ export function useStudentSelf() {
       }
 
       return {
-        ...(studentFields as unknown as Omit<StudentSelf, "allocation" | "property_name" | "photo_path">),
+        ...(studentFields as unknown as Omit<StudentSelf, "allocation" | "property_name" | "property_city" | "photo_path">),
         photo_path: photoPath,
         property_name: row.properties?.name ?? null,
+        property_city: row.properties?.city ?? null,
         allocation: (alloc as StudentSelf["allocation"]) ?? null,
       };
     },

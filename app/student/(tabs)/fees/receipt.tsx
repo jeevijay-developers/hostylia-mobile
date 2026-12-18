@@ -15,7 +15,7 @@ import { StudentKycGate } from "@/features/student/kyc/components";
 function StudentReceiptScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
   const viewer = useStudentFeesViewer();
-  return <ReceiptView viewer={viewer} paymentId={typeof params.id === "string" ? params.id : null} />;
+  return <ReceiptView viewer={viewer} paymentId={typeof params.id === "string" ? params.id : null} isGlassGround />;
 }
 
 export default function StudentReceiptRoute() {

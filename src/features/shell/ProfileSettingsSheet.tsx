@@ -1,14 +1,17 @@
 /**
  * Profile & Settings sheet (V2-PLAN §4), one role-aware implementation for
- * every shell. Each role's outer Stack presents it as a native form sheet
- * (`/<role>/settings`, options from `useProfileSheetOptions`), opened by the
- * header avatar; it sits inside the role's providers, so it can read the
- * shell snapshot, the admin's property and the parent's selected child.
+ * the staff and parent shells. Each role's outer Stack presents it as a
+ * native form sheet (`/<role>/settings`, options from
+ * `useProfileSheetOptions`), opened by the header avatar; it sits inside the
+ * role's providers, so it can read the shell snapshot, the admin's property
+ * and the parent's selected child. Students get the full-screen glass
+ * Profile hub instead (`src/features/student/profile-hub`); the account
+ * actions both share live in `./account-actions`.
  *
  * Layout (iOS Settings style, grouped rows on solid cards):
- *  1. Who and where: avatar, name, role, hostel. Student / Warden / Hostel
- *     Admin / Accountant / Parent: opens their Profile screen (view + edit;
- *     the parent's also lists linked children and what each link shares).
+ *  1. Who and where: avatar, name, role, hostel. Warden / Hostel Admin /
+ *     Accountant / Parent: opens their Profile screen (view + edit; the
+ *     parent's also lists linked children and what each link shares).
  *  2. Role items from the §4 table, each only when permitted. Items whose
  *     screens do not exist yet are omitted. Parent: the selected child (child
  *     switcher), Complaints, Notices, Leave (B15) and Emergency contact. Staff rows (Notices, Mess,
@@ -17,25 +20,22 @@
  *     (reports_view) and Fee plans (fee_plans_view), all read-only, opened
  *     in the Dashboard tab.
  *  3. For every role: workspace switcher (>1 workspace), notifications
- *     (phone alert status → Notifications settings), language, theme,
+ *     (phone alert status → Notifications settings), theme,
  *     biometric unlock, change password, "Continue on web" (Admin and
  *     Accountant), legal links, account deletion, sign out, app version.
  *
  * Rows that navigate close the sheet first, then open the target in the
  * shell underneath (the pop and the push are queued in order by expo-router).
  */
-import * as Application from "expo-application";
 import { useRouter, type Href } from "expo-router";
 import {
   Bell,
   Building2,
   CalendarRange,
   ChartNoAxesColumn,
-  DoorOpen,
   ExternalLink,
   FileText,
   Hourglass,
-  IdCard,
   PiggyBank,
   ReceiptText,
   Tags,
@@ -47,12 +47,11 @@ import {
   Shield,
   Siren,
   Trash2,
-  Undo2,
   type LucideIcon,
 } from "lucide-react-native";
 import { Fragment, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { useAccountDeletionPrompt, useOpenLegalUrl } from "@/components/LegalLinks";
 import {
@@ -70,7 +69,6 @@ import {
 } from "@/design";
 import { BiometricUnlockSetting } from "@/features/auth/components/BiometricUnlockSetting";
 import { WorkspaceSwitcher } from "@/features/auth/components/WorkspaceSwitcher";
-import { useSignOut } from "@/features/auth/sign-out";
 import { useWorkspace } from "@/features/auth/use-workspace";
 import { unreadBadge } from "@/features/staff/messages/model";
 import { useStaffUnreadChatCount } from "@/features/staff/messages/queries";
@@ -86,20 +84,15 @@ import { useParentChatUnread } from "@/features/parent/chat";
 import { childPlacementLine } from "@/features/parent/format";
 import { useOwnGuardian } from "@/features/parent/profile";
 import { useParentScope } from "@/features/parent/scope";
-import { usePushPermission } from "@/features/push/permission";
-import { pushStatusDetailKey, pushStatusVisual, usePushBackendLive } from "@/features/push/status";
 import { useBackendCapability } from "@/lib/backend-capabilities";
-import { accountantStack, adminStack, parentStack, parentTab, sharedRoutes, studentStack, wardenStack } from "@/lib/routes";
-import { stayStage } from "@/features/move-out/components";
-import { useMyMoveOutNotice } from "@/features/move-out/queries";
-import { useKycOverview } from "@/features/student/kyc/queries";
-import { useActiveStudentId, useStudentSelf } from "@/lib/student-queries";
+import { accountantStack, adminStack, parentStack, parentTab, sharedRoutes, wardenStack } from "@/lib/routes";
 import { WEB_APP_ORIGIN } from "@/lib/web-app";
 import { useShellNavigate } from "@/lib/shell-navigation";
 import type { StatusTone } from "@/theme/status";
 import type { AppThemePreference } from "@/theme/preference";
 import { useCSSColor } from "@/theme/use-theme-colors";
 
+import { THEME_OPTIONS, useAppVersionLabel, useConfirmSignOut, usePushStatusSummary } from "./account-actions";
 import { useAdminProperty } from "./admin-property";
 import { useMyProfileSummary } from "./header";
 import { useShellWorkspace } from "./shell-workspace";
@@ -255,19 +248,6 @@ function IdentityCard({
   );
 }
 
-function StudentIdentity() {
-  const student = useStudentSelf();
-  // Web StudentModuleGuard "profile": no link when the hostel turned the Profile module off.
-  const canProfile = useShellWorkspace().permissions.can("profile_view");
-  return (
-    <IdentityCard
-      name={student.data?.full_name}
-      photoPath={student.data?.photo_path}
-      profileHref={canProfile ? studentStack.profile : undefined}
-    />
-  );
-}
-
 /** Parent: the guardian's own name (hostel record) and photo; opens My profile. */
 function ParentIdentity() {
   const scope = useParentScope();
@@ -290,99 +270,6 @@ function StaffIdentity({ profileHref }: { profileHref?: Href }) {
 }
 
 // ─── Role items (V2-PLAN §4 table) ──────────────────────────────────────────
-
-function StudentItems() {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const closeThen = useCloseThen();
-  const { permissions } = useShellWorkspace();
-  const canKyc = permissions.can("profile_view");
-  return (
-    <SettingsGroup title={t("account.sections.hostel")}>
-      {[
-        permissions.can("notices_view") ? (
-          <SettingsRow
-            key="notices"
-            icon={Megaphone}
-            title={t("account.items.notices")}
-            onPress={() => closeThen(() => router.push(studentStack.notices))}
-          />
-        ) : null,
-        // Web shows leave on the attendance page: both need attendance view.
-        permissions.can("attendance_view") ? (
-          <SettingsRow
-            key="leave"
-            icon={CalendarRange}
-            tone="info"
-            title={t("account.items.leave")}
-            onPress={() => closeThen(() => router.push(studentStack.leave))}
-          />
-        ) : null,
-        permissions.can("attendance_view") ? (
-          <SettingsRow
-            key="attendance"
-            icon={ChartNoAxesColumn}
-            title={t("account.items.attendance")}
-            onPress={() => closeThen(() => router.push(studentStack.attendance))}
-          />
-        ) : null,
-        canKyc ? (
-          <StudentKycRow key="kyc" onPress={() => closeThen(() => router.push(studentStack.kyc))} />
-        ) : null,
-        // Refunds live in the Fees tab Stack, which exists only with finance_view.
-        permissions.can("finance_view") ? (
-          <SettingsRow
-            key="refunds"
-            icon={Undo2}
-            title={t("account.items.refunds")}
-            onPress={() => closeThen(() => router.push(studentStack.refunds))}
-          />
-        ) : null,
-        // The allocation (and its notice) is readable with profile view (RLS).
-        canKyc ? (
-          <StudentGiveNoticeRow
-            key="give-notice"
-            onPress={() => closeThen(() => router.push(studentStack.giveNotice))}
-          />
-        ) : null,
-      ]}
-    </SettingsGroup>
-  );
-}
-
-/** Give notice, with the notice stage as the trailing value once one was submitted. */
-function StudentGiveNoticeRow({ onPress }: { onPress: () => void }) {
-  const { t } = useTranslation();
-  const studentId = useActiveStudentId();
-  const notice = useMyMoveOutNotice(studentId);
-  const stage = notice.data ? stayStage(notice.data.status) : null;
-  return (
-    <SettingsRow
-      icon={DoorOpen}
-      tone={stage ? stage.tone : "warning"}
-      title={t("account.items.giveNotice")}
-      value={stage ? t(stage.labelKey) : undefined}
-      onPress={onPress}
-    />
-  );
-}
-
-/** KYC documents, with the overall state as the trailing value (web profile KYC badge). */
-function StudentKycRow({ onPress }: { onPress: () => void }) {
-  const { t } = useTranslation();
-  const studentId = useActiveStudentId();
-  const kyc = useKycOverview(studentId);
-  const value = kyc.isLoading || kyc.isError ? undefined : t(`studentKyc.overall.${kyc.overall}`);
-  return (
-    <SettingsRow
-      icon={IdCard}
-      tone={kyc.overall === "rejected" ? "danger" : kyc.overall === "verified" ? "success" : "brand"}
-      title={t("account.items.kyc")}
-      value={value}
-      onPress={onPress}
-    />
-  );
-}
 
 /**
  * Warden and Hostel Admin: the same staff modules, routed per shell. The rows
@@ -685,11 +572,7 @@ function PreferencesGroup() {
             accessibilityLabel={t("shell.settings.theme")}
             value={theme.preference}
             onChange={(next) => void theme.setPreference(next)}
-            options={[
-              { value: "system", label: t("shell.settings.themeSystem") },
-              { value: "light", label: t("shell.settings.themeLight") },
-              { value: "dark", label: t("shell.settings.themeDark") },
-            ]}
+            options={THEME_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) }))}
           />
         </View>
       </Card>
@@ -706,10 +589,9 @@ function NotificationsGroup() {
   const { t } = useTranslation();
   const router = useRouter();
   const closeThen = useCloseThen();
-  const permission = usePushPermission();
-  const live = usePushBackendLive();
-  const visual = permission ? pushStatusVisual(permission) : null;
-  const detailKey = permission ? pushStatusDetailKey(permission, live) : null;
+  const status = usePushStatusSummary();
+  const visual = status?.visual ?? null;
+  const detailKey = status?.detailKey ?? null;
   return (
     <SettingsGroup title={t("account.sections.notifications")}>
       {[
@@ -801,19 +683,10 @@ function HelpGroup({ showWebLink }: { showWebLink: boolean }) {
 export function ProfileSettingsSheet() {
   const { t } = useTranslation();
   const router = useRouter();
-  const signOut = useSignOut();
+  const confirmSignOut = useConfirmSignOut();
+  const version = useAppVersionLabel();
   const { workspace } = useShellWorkspace();
   const role = workspace.role;
-  const version = [Application.nativeApplicationVersion, Application.nativeBuildVersion]
-    .filter(Boolean)
-    .join(" · ");
-
-  function confirmSignOut() {
-    Alert.alert(t("common.signOut"), t("common.signOutConfirm"), [
-      { text: t("common.cancel"), style: "cancel" },
-      { text: t("common.signOut"), style: "destructive", onPress: () => void signOut() },
-    ]);
-  }
 
   return (
     <SheetScreen
@@ -824,10 +697,7 @@ export function ProfileSettingsSheet() {
       }}
       contentClassName="gap-6"
     >
-
-      {role === "STUDENT" ? (
-        <StudentIdentity />
-      ) : role === "PARENT" ? (
+      {role === "PARENT" ? (
         <ParentIdentity />
       ) : (
         <StaffIdentity
@@ -843,7 +713,6 @@ export function ProfileSettingsSheet() {
         />
       )}
 
-      {role === "STUDENT" ? <StudentItems /> : null}
       {role === "WARDEN" ? <StaffItems role="WARDEN" /> : null}
       {role === "HOSTEL_ADMIN" ? <StaffItems role="HOSTEL_ADMIN" propertyRow={<AdminPropertyRow key="property" />} /> : null}
       {role === "ACCOUNTANT" ? <AccountantItems /> : null}

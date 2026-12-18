@@ -2,8 +2,8 @@
  * Student fees UI pieces shared by the Fees tab, invoice, payments, receipt
  * and refund screens.
  *
- * - `usePayInvoice`: the whole pay flow (order → native checkout or the
- *   fallback → webhook confirmation), rendered by `payFlow.element`.
+ * - `usePayInvoice`: the whole pay flow (review → order → in-app checkout →
+ *   webhook confirmation), rendered by `payFlow.element` (sheets in PaySheets).
  *   Parameterised by the payer: the student for themself, or a linked
  *   guardian (Parent Fees, B17) for the selected child.
  * - `useShareFeeDocument`: on-device receipt / invoice PDFs (expo-print).
@@ -20,10 +20,7 @@ import {
   ExternalLink,
   FileText,
   FlaskConical,
-  Hourglass,
   IndianRupee,
-  ReceiptText,
-  RefreshCw,
   Send,
   Undo2,
   Wallet,
@@ -57,7 +54,7 @@ import {
   TonePill,
   useNotify,
 } from "@/design";
-import { notePushPrimingMoment, useHoldPushPriming } from "@/features/push/priming";
+import { useHoldPushPriming } from "@/features/push/priming";
 import { useOpenWebPage } from "@/hooks/use-open-web-page";
 import { useFormatters, type Formatters } from "@/lib/format";
 import { formatInProperty } from "@/lib/property-time";
@@ -68,11 +65,10 @@ import { useCSSColor } from "@/theme/use-theme-colors";
 import {
   PayError,
   createPaymentOrder,
-  isProductionBuild,
   type CheckoutOutcome,
   type PaymentOrder,
 } from "./checkout";
-import { FeeDocumentError, shareInvoicePdf, shareReceiptPdf, type FeeDocumentOptions } from "./documents";
+import type { FeeDocumentOptions } from "./documents";
 import { isFeesQueryKey } from "./keys";
 import {
   FEE_FILTERS,
@@ -97,12 +93,18 @@ import {
 } from "./model";
 import {
   RefundRequestError,
-  usePaymentConfirmation,
   useRefundablePayments,
   useRequestRefund,
   type RefundablePayment,
   type StudentPaymentRow,
 } from "./queries";
+import {
+  PaymentConfirmSheet,
+  ReviewPaymentSheet,
+  SimulatedPaymentSheet,
+  type PendingConfirm,
+  type SimulatedResult,
+} from "./PaySheets";
 import { WebCheckoutModal, type CheckoutPrefill } from "./WebCheckoutModal";
 
 const TABULAR = { fontVariant: ["tabular-nums" as const] };
@@ -209,37 +211,6 @@ export function FeesHero({
       </Text>
       {pill}
       {footer}
-    </Card>
-  );
-}
-
-export function QuickAction({
-  icon,
-  label,
-  onPress,
-  isDisabled,
-  accessibilityHint,
-}: {
-  icon: typeof Wallet;
-  label: string;
-  onPress: () => void;
-  isDisabled?: boolean;
-  accessibilityHint?: string;
-}) {
-  return (
-    <Card
-      onPress={onPress}
-      isDisabled={isDisabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: !!isDisabled }}
-      className={cx("min-h-24 flex-1 items-start justify-between gap-3 p-3.5", isDisabled && "opacity-50")}
-    >
-      <IconWell icon={icon} tone="brand" size={36} />
-      <Text variant="subhead" className="font-semibold" numberOfLines={2}>
-        {label}
-      </Text>
     </Card>
   );
 }
@@ -415,11 +386,58 @@ export function NextDueCard({
 const ALL_YEARS = "all";
 
 /**
- * The Invoices section: native segmented status filter (All / Paid / Pending
- * / Overdue, web buckets, with counts), a billing-year filter when invoices
- * span more than one year, and the invoice cards (Pay on each when the
- * viewer may pay and something is owed). Shared by the student and parent
- * Fees tabs; filters are local view state.
+ * Invoice list filters (local view state): web status buckets (All / Paid /
+ * Pending / Overdue) and the billing year. `visible` is what to list.
+ */
+export function useInvoiceFilters(rows: readonly StudentInvoiceRow[], today: string) {
+  const [filter, setFilter] = useState<FeeFilter>("all");
+  const [year, setYear] = useState<string>(ALL_YEARS);
+  const years = useMemo(() => invoiceYears(rows), [rows]);
+  const inYear = useMemo(() => (year === ALL_YEARS ? rows : rows.filter((r) => invoiceYear(r) === year)), [rows, year]);
+  const visible = useMemo(() => inYear.filter((r) => matchesFilter(r, filter, today)), [inYear, filter, today]);
+  return { filter, setFilter, year, setYear, years, inYear, visible, today };
+}
+
+export type InvoiceFilters = ReturnType<typeof useInvoiceFilters>;
+
+/** Native segmented status filter (with counts) + a year chip row when invoices span years. */
+export function InvoiceFilterBar({ filters }: { filters: InvoiceFilters }) {
+  const { t } = useTranslation();
+  const { filter, setFilter, year, setYear, years, inYear, today } = filters;
+  const filterOptions = FEE_FILTERS.map((f) => ({
+    value: f,
+    label: `${t(`fees.filters.${f}`)} ${inYear.filter((r) => matchesFilter(r, f, today)).length}`,
+  }));
+  return (
+    <>
+      <SegmentedControl
+        options={filterOptions}
+        value={filter}
+        onChange={setFilter}
+        accessibilityLabel={t("fees.filters.label")}
+      />
+      {years.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <View className="flex-row gap-2" accessibilityRole="radiogroup" accessibilityLabel={t("fees.filters.yearLabel")}>
+            <ChoiceChip
+              label={t("fees.filters.allYears")}
+              isSelected={year === ALL_YEARS}
+              onPress={() => setYear(ALL_YEARS)}
+            />
+            {years.map((y) => (
+              <ChoiceChip key={y} label={y} isSelected={year === y} onPress={() => setYear(y)} />
+            ))}
+          </View>
+        </ScrollView>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The Invoices section: the filter bar and the invoice cards (Pay on each
+ * when the viewer may pay and something is owed). Parent Fees tab; the
+ * student Fees tab uses the glass `GlassInvoiceBrowser`.
  */
 export function InvoiceBrowser({
   rows,
@@ -440,15 +458,8 @@ export function InvoiceBrowser({
   emptyBody: string;
 }) {
   const { t } = useTranslation();
-  const [filter, setFilter] = useState<FeeFilter>("all");
-  const [year, setYear] = useState<string>(ALL_YEARS);
-  const years = useMemo(() => invoiceYears(rows), [rows]);
-  const inYear = useMemo(() => (year === ALL_YEARS ? rows : rows.filter((r) => invoiceYear(r) === year)), [rows, year]);
-  const visible = useMemo(() => inYear.filter((r) => matchesFilter(r, filter, today)), [inYear, filter, today]);
-  const filterOptions = FEE_FILTERS.map((f) => ({
-    value: f,
-    label: `${t(`fees.filters.${f}`)} ${inYear.filter((r) => matchesFilter(r, f, today)).length}`,
-  }));
+  const filters = useInvoiceFilters(rows, today);
+  const { visible, filter } = filters;
 
   return (
     <>
@@ -459,26 +470,7 @@ export function InvoiceBrowser({
         </Card>
       ) : (
         <>
-          <SegmentedControl
-            options={filterOptions}
-            value={filter}
-            onChange={setFilter}
-            accessibilityLabel={t("fees.filters.label")}
-          />
-          {years.length > 1 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View className="flex-row gap-2" accessibilityRole="radiogroup" accessibilityLabel={t("fees.filters.yearLabel")}>
-                <ChoiceChip
-                  label={t("fees.filters.allYears")}
-                  isSelected={year === ALL_YEARS}
-                  onPress={() => setYear(ALL_YEARS)}
-                />
-                {years.map((y) => (
-                  <ChoiceChip key={y} label={y} isSelected={year === y} onPress={() => setYear(y)} />
-                ))}
-              </View>
-            </ScrollView>
-          ) : null}
+          <InvoiceFilterBar filters={filters} />
           {visible.length === 0 ? (
             <Card>
               <EmptyState icon={FileText} title={t(`fees.invoices.emptyFilter.${filter}`)} isCompact />
@@ -574,44 +566,9 @@ export function RefundRow({
 
 // ─── Documents ──────────────────────────────────────────────────────────────
 
-/**
- * One PDF at a time (web useDownloader); errors become a toast. `options`
- * (FeeDocumentOptions): the accountant's PDFs leave out the resident's
- * contact details (V2-PLAN S3).
- */
-export function useShareFeeDocument(studentId: string | null | undefined, options: FeeDocumentOptions = {}) {
-  const includeContact = options.includeContact ?? true;
-  const residentName = options.residentName;
-  const { t } = useTranslation();
-  const notify = useNotify();
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const run = async (id: string, kind: "receipt" | "invoice") => {
-    if (busyId || !studentId) return;
-    setBusyId(id);
-    try {
-      if (kind === "receipt") await shareReceiptPdf(id, studentId, { includeContact, residentName });
-      else await shareInvoicePdf(id, studentId, { includeContact, residentName });
-    } catch (e) {
-      const code = e instanceof FeeDocumentError ? e.code : "load";
-      notify.error(
-        t(kind === "receipt" ? "fees.documents.receiptFailed" : "fees.documents.invoiceFailed"),
-        t(`fees.documents.errors.${code}`),
-      );
-    } finally {
-      setBusyId(null);
-    }
-  };
-  return {
-    busyId,
-    shareReceipt: (paymentId: string) => void run(paymentId, "receipt"),
-    shareInvoice: (invoiceId: string) => void run(invoiceId, "invoice"),
-  };
-}
+export { useShareFeeDocument } from "./use-share-fee-document";
 
 // ─── Pay flow ───────────────────────────────────────────────────────────────
-
-type PendingConfirm = { paymentOrderId: string; invoiceId: string; amountPaise: number };
-type Simulated = { amountPaise: number; paymentNumber: string | null };
 
 /** Who is paying: the student for themself, or a linked guardian for the child. */
 export type FeesPayer = "student" | "guardian";
@@ -639,7 +596,8 @@ function payErrorText(code: PayError["code"], payer: FeesPayer, t: (key: string)
 /**
  * Paying one invoice, end to end (web StudentFeesScreen `pay` + easebuzz.ts,
  * web ParentPaymentsScreen for the guardian payer):
- * 1. Create the Easebuzz checkout, open its hosted page in the in-app WebView
+ * 1. "Review payment" shows the invoice and the amount; Continue creates the
+ *    Easebuzz checkout and opens its hosted page in the in-app WebView
  *    (works in every build, no native SDK).
  * 2. Checkout says "paid" → the confirmation sheet waits for the WEBHOOK row
  *    (never marks paid itself). Cancel / failure → toast + re-read fees now
@@ -656,12 +614,13 @@ export function usePayInvoice(studentId: string | null | undefined, options: Pay
   const { payer, documents } = options;
   const [payingId, setPayingId] = useState<string | null>(null);
   const [webCheckout, setWebCheckout] = useState<{ order: PaymentOrder; invoiceId: string } | null>(null);
+  const [review, setReview] = useState<StudentInvoiceRow | null>(null);
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
-  const [simulated, setSimulated] = useState<Simulated | null>(null);
+  const [simulated, setSimulated] = useState<SimulatedResult | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const payingRef = useRef(false);
   // The notification priming sheet never slides up during checkout or its confirmation.
-  useHoldPushPriming(!!payingId || !!webCheckout || !!confirm || !!simulated);
+  useHoldPushPriming(!!review || !!payingId || !!webCheckout || !!confirm || !!simulated);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -704,6 +663,7 @@ export function usePayInvoice(studentId: string | null | undefined, options: Pay
     setPayingId(invoice.id);
     try {
       const res = await createPaymentOrder(invoice.id);
+      setReview(null);
       if (res.kind === "simulated") {
         refreshFees();
         setSimulated({ amountPaise: res.amountPaise, paymentNumber: res.paymentNumber });
@@ -711,6 +671,7 @@ export function usePayInvoice(studentId: string | null | undefined, options: Pay
       }
       setWebCheckout({ order: res.order, invoiceId: invoice.id });
     } catch (e) {
+      setReview(null);
       handleError(e);
     } finally {
       payingRef.current = false;
@@ -718,13 +679,22 @@ export function usePayInvoice(studentId: string | null | undefined, options: Pay
     }
   };
 
+  /** Opens "Review payment"; its Continue creates the order. */
   const pay = (invoice: StudentInvoiceRow) => {
-    if (payingRef.current || payingId || confirm || webCheckout) return;
-    void start(invoice);
+    if (payingRef.current || payingId || confirm || webCheckout || review) return;
+    setReview(invoice);
   };
 
   const element = (
     <>
+      <ReviewPaymentSheet
+        invoice={review}
+        isStarting={!!review && payingId === review.id}
+        onContinue={() => {
+          if (review) void start(review);
+        }}
+        onClose={() => setReview(null)}
+      />
       <WebCheckoutModal
         order={webCheckout?.order ?? null}
         onFinish={(outcome) => {
@@ -743,141 +713,10 @@ export function usePayInvoice(studentId: string | null | undefined, options: Pay
     </>
   );
 
-  return { pay, payingId, isBusy: !!payingId || !!confirm, element };
+  return { pay, payingId, isBusy: !!review || !!payingId || !!confirm, element };
 }
 
 export type PayInvoiceFlow = ReturnType<typeof usePayInvoice>;
-
-/** Waits for the signed webhook; never claims "paid" on the checkout callback. */
-function PaymentConfirmSheet({
-  studentId,
-  pending,
-  documents,
-  onClose,
-}: {
-  studentId: string | null | undefined;
-  pending: PendingConfirm | null;
-  documents?: FeeDocumentOptions;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const fmt = useFormatters();
-  const primary = useCSSColor("primary");
-  const docs = useShareFeeDocument(studentId, documents);
-  const { state, checkAgain } = usePaymentConfirmation(
-    studentId,
-    pending ? { paymentOrderId: pending.paymentOrderId, invoiceId: pending.invoiceId } : null,
-  );
-  const announced = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (state.kind === "confirmed" && announced.current !== state.payment.id) {
-      announced.current = state.payment.id;
-      haptics.success();
-      // A meaningful moment to offer receipt / reminder alerts, shown once this sheet closes.
-      notePushPrimingMoment("payment");
-    }
-  }, [state]);
-
-  let icon = <ActivityIndicator color={primary} size="large" accessibilityLabel={t("fees.confirm.waiting")} />;
-  let title = t("fees.confirm.title");
-  let body = t("fees.confirm.body");
-  let actions = (
-    <Button label={t("fees.confirm.close")} variant="ghost" size="lg" isFullWidth onPress={onClose} />
-  );
-  if (state.kind === "confirmed") {
-    icon = <IconWell icon={CircleCheck} tone="success" size={56} shape="circle" />;
-    title = t("fees.confirm.doneTitle");
-    body = t("fees.confirm.doneBody", { number: state.payment.payment_number });
-    actions = (
-      <View className="gap-2">
-        <Button
-          label={t("fees.documents.shareReceipt")}
-          icon={ReceiptText}
-          size="lg"
-          isFullWidth
-          isLoading={docs.busyId === state.payment.id}
-          onPress={() => docs.shareReceipt(state.payment.id)}
-        />
-        <Button label={t("common.done")} variant="ghost" size="lg" isFullWidth onPress={onClose} />
-      </View>
-    );
-  } else if (state.kind === "timeout") {
-    icon = <IconWell icon={Hourglass} tone="warning" size={56} shape="circle" />;
-    title = t("fees.confirm.slowTitle");
-    body = t("fees.confirm.slowBody");
-    actions = (
-      <View className="gap-2">
-        <Button label={t("fees.confirm.checkAgain")} icon={RefreshCw} size="lg" isFullWidth onPress={checkAgain} />
-        <Button label={t("fees.confirm.close")} variant="ghost" size="lg" isFullWidth onPress={onClose} />
-      </View>
-    );
-  }
-
-  const amount = state.kind === "confirmed" ? state.payment.amount_paise : (pending?.amountPaise ?? 0);
-  return (
-    <Sheet
-      isOpen={!!pending}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      title={title}
-    >
-      <View className="items-center gap-3 pb-2" accessibilityLiveRegion="polite">
-        {icon}
-        <Text variant="title1" className="font-bold" style={TABULAR}>
-          {fmt.money(amount)}
-        </Text>
-        <Text variant="subhead" color="muted" className="text-center">
-          {body}
-        </Text>
-      </View>
-      {actions}
-    </Sheet>
-  );
-}
-
-/**
- * Simulation mode (D11). Test builds: the web "SIMULATED — no real money
- * moved" dialog. Production builds: never a success, a warning that says what
- * actually happened (REL-1): the invoice was recorded as paid by a TEST
- * payment, no money moved, contact the office. Simulation mode must be off in
- * production, and `easebuzz-create-order` refuses it outright in the live environment
- * (409, mapped to "unavailable" in checkout.ts).
- */
-function SimulatedPaymentSheet({ result, onClose }: { result: Simulated | null; onClose: () => void }) {
-  const { t } = useTranslation();
-  const fmt = useFormatters();
-  useEffect(() => {
-    if (result) haptics.warning();
-  }, [result]);
-  return (
-    <Sheet
-      isOpen={!!result}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      title={isProductionBuild ? t("fees.simulated.prodTitle") : t("fees.simulated.title")}
-    >
-      <View className="items-center gap-3 pb-2">
-        <IconWell icon={FlaskConical} tone="warning" size={56} shape="circle" />
-        <TonePill tone="warning" icon={FlaskConical} size="md" label={t("fees.simulated.pill")} />
-        <Text variant="title1" className="font-bold" style={TABULAR}>
-          {fmt.money(result?.amountPaise ?? 0)}
-        </Text>
-        {result?.paymentNumber ? (
-          <Text variant="footnote" color="muted" style={TABULAR}>
-            {result.paymentNumber}
-          </Text>
-        ) : null}
-        <Text variant="subhead" color="muted" className="text-center">
-          {isProductionBuild ? t("fees.simulated.prodBody") : t("fees.simulated.body")}
-        </Text>
-      </View>
-      <Button label={t("common.done")} size="lg" isFullWidth onPress={onClose} />
-    </Sheet>
-  );
-}
 
 // ─── Refund request ─────────────────────────────────────────────────────────
 

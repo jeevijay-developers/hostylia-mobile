@@ -19,6 +19,8 @@
  * - Rating + feedback once resolved (one rating per complaint).
  * - Not found (bad id, or not the student's own: RLS returns no row), error
  *   + retry, skeleton; pull to refresh.
+ * Glass look (2026-12): ambient ground, frosted summary / details / status
+ * cards and glass chips; the native header stays.
  */
 import * as Clipboard from "expo-clipboard";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -39,24 +41,26 @@ import {
 } from "lucide-react-native";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import {
+  AmbientGround,
   Banner,
   Button,
-  Card,
   EmptyState,
+  FrostCard,
+  GlassCardTitle,
+  GlassChip,
+  GlassIconWell,
   IconButton,
-  IconWell,
   KeyValueRow,
   Reveal,
   ScreenRefreshControl,
-  ScreenView,
   SkeletonCard,
-  Text,
   Timeline,
-  TonePill,
+  useGlassInk,
+  useGlassToneGlyph,
   useNotify,
   useScreenBottomPadding,
 } from "@/design";
@@ -64,11 +68,10 @@ import {
   AddComplaintPhotosSheet,
   ComplaintConversation,
   ComplaintPhotoGrid,
-  ComplaintPriorityPill,
   ComplaintRatingCard,
-  ComplaintStatusPill,
   ReopenComplaintSheet,
 } from "@/features/complaints/components";
+import { ComplaintPriorityChip, ComplaintStatusChip } from "@/features/complaints/glass/ComplaintGlassList";
 import {
   categoryVisual,
   complaintLocation,
@@ -102,15 +105,19 @@ import { useFormatters, type Formatters } from "@/lib/format";
 import { usePropertyToday } from "@/lib/property-time";
 import { studentTab } from "@/lib/routes";
 import { useStudentSelf } from "@/lib/student-queries";
-import { useCSSColor } from "@/theme/use-theme-colors";
+import { useGlassUi } from "@/theme/use-theme-colors";
 
 const longDate = (fmt: Formatters) => (iso: string) => `${fmt.date(iso)}, ${fmt.time(iso)}`;
 
 function SummaryCard({ complaint }: { complaint: StudentComplaint }) {
   const { t } = useTranslation();
   const notify = useNotify();
+  const c = useGlassUi();
+  const ink = useGlassInk();
   const status = complaintStatusVisual(complaint.status);
   const category = categoryVisual(complaint.category_name);
+  const categoryGlyph = useGlassToneGlyph(category.tone);
+  const statusGlyph = useGlassToneGlyph(status.tone);
   const number = complaint.complaint_number || t("complaints.numberFallback");
 
   const copy = async () => {
@@ -123,15 +130,15 @@ function SummaryCard({ complaint }: { complaint: StudentComplaint }) {
   };
 
   return (
-    <Card className="gap-4 p-5">
+    <FrostCard radius={22} style={styles.card}>
       <View className="flex-row items-start gap-3">
-        <IconWell icon={category.icon} tone={category.tone} size={44} />
+        <GlassIconWell icon={category.icon} color={categoryGlyph.color} fill={categoryGlyph.fill} size={48} iconSize={26} />
         <View className="min-w-0 flex-1 gap-1">
-          <Text variant="title3" accessibilityRole="header">
+          <Text style={[styles.title, ink.title]} accessibilityRole="header" maxFontSizeMultiplier={1.4}>
             {complaint.title || t("complaints.untitled")}
           </Text>
           <View className="flex-row items-center gap-1">
-            <Text variant="subhead" color="muted" style={{ fontVariant: ["tabular-nums"] }} numberOfLines={1}>
+            <Text style={[styles.number, ink.muted]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
               {number}
             </Text>
             {complaint.complaint_number ? (
@@ -146,21 +153,21 @@ function SummaryCard({ complaint }: { complaint: StudentComplaint }) {
         </View>
       </View>
       <View className="flex-row flex-wrap gap-2">
-        <ComplaintStatusPill status={complaint.status} size="md" />
-        <ComplaintPriorityPill priority={complaint.priority} size="md" />
+        <ComplaintStatusChip status={complaint.status} size="md" />
+        <ComplaintPriorityChip priority={complaint.priority} size="md" />
       </View>
-      <View className="flex-row items-start gap-3 rounded-xl bg-surface-secondary p-3">
-        <IconWell icon={status.icon} tone={status.tone} size={32} shape="circle" />
+      <View style={[styles.statusNote, { backgroundColor: c.fieldFill, borderColor: c.fieldRim }]}>
+        <GlassIconWell icon={status.icon} color={statusGlyph.color} fill={statusGlyph.fill} size={34} iconSize={19} />
         <View className="min-w-0 flex-1 gap-0.5">
-          <Text variant="subhead" className="font-semibold">
+          <Text style={[styles.noteTitle, ink.title]} maxFontSizeMultiplier={1.4}>
             {t(status.heroKey)}
           </Text>
-          <Text variant="footnote" color="muted">
+          <Text style={[styles.noteBody, ink.muted]} maxFontSizeMultiplier={1.4}>
             {complaintStatusDescription(complaint, t)}
           </Text>
         </View>
       </View>
-    </Card>
+    </FrostCard>
   );
 }
 
@@ -174,7 +181,8 @@ function InfoCard({
   fmt: Formatters;
 }) {
   const { t } = useTranslation();
-  const brand = useCSSColor("primary");
+  const c = useGlassUi();
+  const ink = useGlassInk();
   const isOverdue = isComplaintOverdue(complaint);
   const location = complaintLocation(complaint, bedCode, t);
   const priority = complaintPriorityVisual(complaint.priority);
@@ -216,9 +224,9 @@ function InfoCard({
       trailing: (
         <View className="flex-row">
           {isOverdue ? (
-            <TonePill tone="danger" icon={TimerOff} label={t("complaints.detail.overdue")} />
+            <GlassChip size="sm" tone="danger" icon={TimerOff} label={t("complaints.detail.overdue")} />
           ) : (
-            <TonePill tone="success" icon={CircleCheck} label={t("complaints.detail.onTrack")} />
+            <GlassChip size="sm" tone="success" icon={CircleCheck} label={t("complaints.detail.onTrack")} />
           )}
         </View>
       ),
@@ -234,8 +242,8 @@ function InfoCard({
   }
 
   return (
-    <Card className="gap-1 p-5">
-      <Text variant="headline">{t("complaints.detail.infoTitle")}</Text>
+    <FrostCard radius={22} style={[styles.card, styles.infoCard]}>
+      <GlassCardTitle title={t("complaints.detail.infoTitle")} />
       <View>
         {rows.map((row, i) => (
           <KeyValueRow
@@ -249,18 +257,18 @@ function InfoCard({
           />
         ))}
       </View>
-      <View className="gap-1.5 border-t border-border pt-3">
+      <View style={[styles.description, { borderTopColor: c.divider }]}>
         <View className="flex-row items-center gap-2">
-          <FileText size={18} color={brand} strokeWidth={2} />
-          <Text variant="subhead" color="muted">
+          <FileText size={18} color={c.accentInk} strokeWidth={2} />
+          <Text style={[styles.noteBody, ink.muted]} maxFontSizeMultiplier={1.4}>
             {t("complaints.detail.description")}
           </Text>
         </View>
-        <Text variant="body" selectable>
+        <Text style={[styles.body, ink.body]} selectable maxFontSizeMultiplier={1.5}>
           {complaint.description}
         </Text>
       </View>
-    </Card>
+    </FrostCard>
   );
 }
 
@@ -346,7 +354,7 @@ function StudentComplaintDetailScreen() {
   let body: ReactNode;
   if (isNotFound) {
     body = (
-      <Card>
+      <FrostCard>
         <EmptyState
           icon={SearchX}
           title={t("complaints.detail.notFoundTitle")}
@@ -354,11 +362,11 @@ function StudentComplaintDetailScreen() {
           action={{ label: t("complaints.detail.backToList"), onPress: goBack }}
           isCompact
         />
-      </Card>
+      </FrostCard>
     );
   } else if (complaintQ.isError && !complaint) {
     body = (
-      <Card>
+      <FrostCard>
         <EmptyState
           icon={CircleAlert}
           tone="danger"
@@ -366,7 +374,7 @@ function StudentComplaintDetailScreen() {
           action={{ label: t("common.retry"), onPress: () => void complaintQ.refetch() }}
           isCompact
         />
-      </Card>
+      </FrostCard>
     );
   } else if (!complaint || !studentId) {
     body = <DetailSkeleton />;
@@ -403,10 +411,10 @@ function StudentComplaintDetailScreen() {
           <InfoCard complaint={complaint} bedCode={bedQ.data ?? null} fmt={fmt} />
         </Reveal>
         <Reveal index={3}>
-          <Card className="gap-4 p-5">
-            <Text variant="headline">{t("complaints.timeline.title")}</Text>
+          <FrostCard radius={22} style={styles.card}>
+            <GlassCardTitle title={t("complaints.timeline.title")} />
             <Timeline steps={steps} />
-          </Card>
+          </FrostCard>
         </Reveal>
         <Reveal index={4}>
           <ComplaintPhotoGrid
@@ -447,7 +455,7 @@ function StudentComplaintDetailScreen() {
   }
 
   return (
-    <ScreenView>
+    <AmbientGround>
       <KeyboardAwareScroll
         contentContainerStyle={{ padding: 16, paddingBottom: bottomPadding, gap: 16 }}
         refreshControl={
@@ -496,7 +504,7 @@ function StudentComplaintDetailScreen() {
           initialIndex={viewerIndex ?? 0}
         />
       ) : null}
-    </ScreenView>
+    </AmbientGround>
   );
 }
 
@@ -508,3 +516,15 @@ export default function StudentComplaintDetailRoute() {
     </StudentKycGate>
   );
 }
+
+const styles = StyleSheet.create({
+  card: { gap: 16, padding: 20 },
+  infoCard: { gap: 4 },
+  title: { fontSize: 21, lineHeight: 27, letterSpacing: -0.2 },
+  number: { fontSize: 15, lineHeight: 20, fontVariant: ["tabular-nums"], flexShrink: 1 },
+  statusNote: { flexDirection: "row", alignItems: "flex-start", gap: 12, padding: 12, borderRadius: 16, borderWidth: 1, borderCurve: "continuous" },
+  noteTitle: { fontSize: 15.5, lineHeight: 20 },
+  noteBody: { fontSize: 14, lineHeight: 19 },
+  description: { gap: 6, borderTopWidth: StyleSheet.hairlineWidth * 2, paddingTop: 12, marginTop: 4 },
+  body: { fontSize: 16, lineHeight: 22 },
+});

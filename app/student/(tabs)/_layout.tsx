@@ -1,21 +1,27 @@
 /**
- * Student NativeTabs (V2-PLAN §4): Home · Fees · Gate Pass · Mess · Complaints.
+ * Student tabs (V2-PLAN §4): Home · Fees · Gate Pass · Mess · Complaints.
  *
- * - iOS: system tab bar (Liquid Glass on iOS 26) with SF Symbols, badges and
- *   minimise-on-scroll. Android: Material 3 navigation bar in brand tokens.
- * - Each tab is a folder with its own native Stack (`home/_layout.tsx`, …),
- *   because NativeTabs has no header options.
+ * 2026-12 Liquid Glass redesign: a floating glass capsule (`GlassTabBar`)
+ * with Gate Pass as the raised centre action, on both platforms (real
+ * Liquid Glass on iOS 26+, the frosted recipe elsewhere).
+ *
+ * - Each tab is a folder with its own Stack (`home/_layout.tsx`, …), so the
+ *   tabs navigator shows no header of its own.
  * - Module flags come from the workspace snapshot resolved BEFORE this mounts
- *   (RoleShellGate). A module switched off for the student simply has no
- *   trigger; the set never changes while mounted. The navigator is keyed by
- *   the workspace, so a workspace switch starts from fresh tab stacks.
+ *   (RoleShellGate). A module switched off for the student has `href: null`
+ *   and no item in the bar; the set never changes while mounted. The
+ *   navigator is keyed by the workspace, so a workspace switch starts from
+ *   fresh tab stacks.
+ * - `FloatingTabBarInsetContext` lets `Screen` pad tab roots by the bar.
  */
-import { NativeTabs } from "expo-router/unstable-native-tabs";
+import { Tabs } from "expo-router";
+import { House, MessageSquareText, Utensils, Wallet } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
-import { tabIcon } from "@/design/icons";
+import { FloatingTabBarInsetContext, GateIcon } from "@/design";
+import { GlassTabBar, useFloatingTabBarInset, type GlassTabItem } from "@/features/shell/GlassTabBar";
 import { useShellWorkspace } from "@/features/shell/shell-workspace";
-import { useNativeTabsStyle, useStudentTabBadges } from "@/features/shell/tabs";
+import { useStudentTabBadges } from "@/features/shell/tabs";
 import { useComplaintsRealtime } from "@/features/complaints/queries";
 import { useGatePassesRealtime } from "@/features/gate-pass/queries";
 import { useNoticesRealtime } from "@/features/notices/queries";
@@ -25,8 +31,8 @@ import { useActiveStudentId, useStudentSelf } from "@/lib/student-queries";
 export default function StudentTabsLayout() {
   const { t } = useTranslation();
   const shell = useShellWorkspace();
-  const style = useNativeTabsStyle();
   const badges = useStudentTabBadges();
+  const barInset = useFloatingTabBarInset();
   // One realtime channel for the header bells of every tab.
   useNotificationsRealtime();
 
@@ -44,40 +50,43 @@ export default function StudentTabsLayout() {
   const propertyId = useStudentSelf().data?.property_id ?? null;
   useNoticesRealtime(can("notices_view") ? propertyId : null);
 
+  const items: GlassTabItem[] = [
+    { name: "home", label: t("student.home"), icon: House },
+    ...(showFees ? [{ name: "fees", label: t("student.fees"), icon: Wallet }] : []),
+    ...(showGatePass ? [{ name: "gate-pass", label: t("student.gatePass"), icon: GateIcon, isCenter: true }] : []),
+    ...(showMess ? [{ name: "mess", label: t("student.mess"), icon: Utensils }] : []),
+    ...(showComplaints ? [{ name: "complaints", label: t("student.complaints"), icon: MessageSquareText }] : []),
+  ];
+
   return (
-    <NativeTabs key={shell.key} {...style}>
-      <NativeTabs.Trigger name="home">
-        <NativeTabs.Trigger.Label>{t("student.home")}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon {...tabIcon("home")} />
-      </NativeTabs.Trigger>
-      {showFees ? (
-        <NativeTabs.Trigger name="fees">
-          <NativeTabs.Trigger.Label>{t("student.fees")}</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon {...tabIcon("fees")} />
-          <NativeTabs.Trigger.Badge hidden={!badges.fees}>{badges.fees}</NativeTabs.Trigger.Badge>
-        </NativeTabs.Trigger>
-      ) : null}
-      {showGatePass ? (
-        <NativeTabs.Trigger name="gate-pass">
-          <NativeTabs.Trigger.Label>{t("student.gatePass")}</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon {...tabIcon("gatePass")} />
-        </NativeTabs.Trigger>
-      ) : null}
-      {showMess ? (
-        <NativeTabs.Trigger name="mess">
-          <NativeTabs.Trigger.Label>{t("student.mess")}</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon {...tabIcon("mess")} />
-        </NativeTabs.Trigger>
-      ) : null}
-      {showComplaints ? (
-        <NativeTabs.Trigger name="complaints">
-          <NativeTabs.Trigger.Label>{t("student.complaints")}</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon {...tabIcon("complaints")} />
-          <NativeTabs.Trigger.Badge hidden={!badges.complaints}>
-            {badges.complaints}
-          </NativeTabs.Trigger.Badge>
-        </NativeTabs.Trigger>
-      ) : null}
-    </NativeTabs>
+    <FloatingTabBarInsetContext.Provider value={barInset}>
+      <Tabs
+        key={shell.key}
+        tabBar={(props) => <GlassTabBar {...props} items={items} />}
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: { backgroundColor: "transparent" },
+        }}
+      >
+        <Tabs.Screen name="home" options={{ title: t("student.home") }} />
+        <Tabs.Screen
+          name="fees"
+          options={{ title: t("student.fees"), href: showFees ? undefined : null, tabBarBadge: badges.fees }}
+        />
+        <Tabs.Screen
+          name="gate-pass"
+          options={{ title: t("student.gatePass"), href: showGatePass ? undefined : null }}
+        />
+        <Tabs.Screen name="mess" options={{ title: t("student.mess"), href: showMess ? undefined : null }} />
+        <Tabs.Screen
+          name="complaints"
+          options={{
+            title: t("student.complaints"),
+            href: showComplaints ? undefined : null,
+            tabBarBadge: badges.complaints,
+          }}
+        />
+      </Tabs>
+    </FloatingTabBarInsetContext.Provider>
   );
 }

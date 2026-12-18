@@ -5,8 +5,8 @@
  *       reachable until the newest agreement is SIGNED)
  *     → outer native Stack: the NativeTabs `(tabs)` plus screens pushed above
  *       the tabs (profile, profile-edit, kyc, attendance, leave, leave-detail,
- *       give-notice) and the Profile & Settings form
- *       sheet (`settings`).
+ *       give-notice) and the glass Profile hub (`settings`, full screen,
+ *       its own in-content header).
  * The KYC gate is per screen (`StudentKycGate`), because Home, Profile and
  * KYC documents stay open before verification (web `KYC_OPEN_STUDENT_PATHS`).
  * URLs are real segments (`/student/...`), so nothing collides with other roles.
@@ -17,11 +17,7 @@ import { useTranslation } from "react-i18next";
 
 import { isFeesQueryKey } from "@/features/fees/keys";
 import { AgreementGate } from "@/features/student/AgreementGate";
-import {
-  useInlineScreenOptions,
-  useProfileSheetOptions,
-  useScrollEdgeScreenOptions,
-} from "@/features/shell/header";
+import { useInlineScreenOptions, useScrollEdgeScreenOptions } from "@/features/shell/header";
 import { RoleShellGate, ShellError, ShellLoading } from "@/features/shell/RoleShellGate";
 import { useActiveStudentId } from "@/lib/student-queries";
 import { supabase } from "@/lib/supabase";
@@ -86,7 +82,6 @@ function StudentShell() {
   const qc = useQueryClient();
   const screenOptions = useInlineScreenOptions();
   const scrollEdgeOptions = useScrollEdgeScreenOptions();
-  const sheetOptions = useProfileSheetOptions();
   const { data: resolved } = useResolvedRole();
   const userId = resolved?.userId ?? null;
 
@@ -125,10 +120,7 @@ function StudentShell() {
       <Stack.Screen name="leave" options={{ ...scrollEdgeOptions, title: t("leave.title") }} />
       <Stack.Screen name="leave-detail" options={{ ...scrollEdgeOptions, title: t("leave.detail.title") }} />
       <Stack.Screen name="give-notice" options={{ ...scrollEdgeOptions, title: t("moveOut.title") }} />
-      <Stack.Screen
-        name="settings"
-        options={{ ...sheetOptions, title: t("account.title") }}
-      />
+      <Stack.Screen name="settings" options={{ headerShown: false, title: t("student.profile") }} />
     </Stack>
   );
 }

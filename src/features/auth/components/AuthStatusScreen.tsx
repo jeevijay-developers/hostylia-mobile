@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { BrandLockup } from "@/components/BrandLockup";
+import { BrandLockup } from "@/design/BrandLockup";
 import { IconWell } from "@/design/IconWell";
 import { Reveal } from "@/design/Reveal";
 import { Text } from "@/design/Text";
@@ -35,7 +35,7 @@ export function AuthStatusScreen({
       >
         <Reveal index={0}>
           <View className="items-center">
-            <BrandLockup variant="lockup" height={32} isDecorative />
+            <BrandLockup height={32} isDecorative />
             <View className="mb-5 mt-10">
               <IconWell icon={icon} tone={tone} size={72} shape="circle" />
             </View>

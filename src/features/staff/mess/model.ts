@@ -109,13 +109,13 @@ export function ratingTone(rating: number): StatusTone {
   return "danger";
 }
 
-/** The four student faces with how many ratings fall on each (web MenuFeedbackSheet buckets). */
+/** The five rating faces (Great … Poor) with how many ratings fall on each. */
 export function ratingBuckets(feedback: ReadonlyArray<{ rating: number }>): Array<{
   rating: number;
   face: RatingFace;
   count: number;
 }> {
-  return [5, 4, 3, 1].map((rating) => {
+  return [5, 4, 3, 2, 1].map((rating) => {
     const face = ratingFace(rating).face;
     return { rating, face, count: feedback.filter((f) => ratingFace(f.rating).face === face).length };
   });

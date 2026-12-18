@@ -9,7 +9,6 @@ All SVG illustrations in `src/components/illustrations/` are **hand-crafted orig
 | `LoginHeroIllustration.tsx` | Ascending building columns (echoes brand logo mark) | Original |
 | `FeesIllustration.tsx` | Receipt with coin stack | Original |
 | `GatePassIllustration.tsx` | Open door with QR grid and checkmark badge | Original |
-| `MessIllustration.tsx` | Plate with fork and spoon, thali pattern | Original |
 | `ComplaintsIllustration.tsx` | Speech bubble with checklist items | Original |
 | `ParentIllustration.tsx` | Shield with mini building — trust/safety motif | Original |
 | `WardenIllustration.tsx` | Clipboard with checklist and key badge | Original |

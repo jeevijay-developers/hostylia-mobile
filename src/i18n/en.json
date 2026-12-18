@@ -186,7 +186,8 @@
     "noData": "Nothing to show yet.",
     "optional": "(optional)",
     "clear": "Clear",
-    "done": "Done"
+    "done": "Done",
+    "gettingReady": "Getting things ready…"
   },
   "design": {
     "status": {
@@ -238,6 +239,14 @@
       "not_required": "Not required",
       "not_submitted": "Not submitted",
       "unknown": "Unknown"
+    },
+    "glass": {
+      "charCount": "{{used}}/{{max}}",
+      "charCountA11y": "{{used}} of {{max}} characters",
+      "starValue": "{{rating}} of {{max}} stars",
+      "starNone": "Not rated",
+      "addPhoto": "Add photo",
+      "requiredA11y": "{{label}}, required"
     }
   },
   "shell": {
@@ -318,6 +327,41 @@
     "childHint": "Home, gate pass, attendance, fees and chat follow the child you pick.",
     "version": "Version {{version}}",
     "accountantFooter": "Read-only here. Recording payments, refunds and fee plan changes happen on the web.",
+    "hub": {
+      "editProfile": "Edit profile",
+      "viewProfile": "View profile",
+      "heroA11y": "{{name}}, {{details}}",
+      "sections": {
+        "account": "Account",
+        "support": "Support"
+      },
+      "items": {
+        "personal": "Personal information",
+        "personalSub": "Update your details",
+        "personalViewSub": "See your details",
+        "kyc": "KYC & documents",
+        "kycSub": "Verify and manage your documents",
+        "emergency": "Emergency contact",
+        "emergencySub": "Add or update emergency contacts",
+        "emergencyViewSub": "Who your hostel calls in an emergency",
+        "notifications": "Notifications",
+        "notificationsSub": "Manage alerts and updates",
+        "appearance": "Appearance",
+        "appearanceSub": "App theme and display",
+        "help": "Help & support",
+        "helpSub": "Get help, report issues, or contact us",
+        "privacySub": "Read how we protect your data",
+        "termsSub": "The rules for using Hostylia",
+        "deleteSub": "How to delete your account and data"
+      },
+      "theme": {
+        "title": "Appearance",
+        "description": "Choose how Hostylia looks on this phone.",
+        "systemSub": "Follow your phone's setting",
+        "lightSub": "Bright ground, navy text",
+        "darkSub": "Deep blue ground, easy at night"
+      }
+    },
     "sections": {
       "finance": "Finance",
       "hostel": "Hostel",
@@ -450,11 +494,6 @@
     "otpSentPrefix": "We sent a 6-digit code to ",
     "otpIncomplete": "Enter the 6-digit code.",
     "devOtpHint": "Dev mode: use code {{code}}",
-    "devTestAccountsTitle": "Dev test logins (OTP 123456 for all):",
-    "devTestAccount": {
-      "student": "Student — {{phone}}",
-      "warden": "Warden — {{phone}}"
-    },
     "resendOtp": "Resend OTP",
     "resendIn": "Resend OTP in {{seconds}}s",
     "resendAvailable": "You can now request a new code",
@@ -469,7 +508,9 @@
     "forgotPassword": "Forgot Password?",
     "forgotPasswordSent": "Password reset link sent — check your email.",
     "enterEmailFirst": "Enter your email address first.",
-    "termsPrefix": "By signing in you agree to Hostylia's",
+    "consentPrefix": "I agree to Hostylia's",
+    "consentA11y": "I agree to Hostylia's Terms of Service and Privacy Policy",
+    "consentRequired": "Please agree to the Terms of Service and Privacy Policy to continue.",
     "termsService": "Terms of Service",
     "termsAnd": "and",
     "privacyPolicy": "Privacy Policy",
@@ -501,8 +542,6 @@
     "passwordTooLong": "Password is too long.",
     "forgotPasswordNeutral": "If an account exists for that email, we've sent a password reset link. Open it to set a new password on the web, then sign in here.",
     "signInCta": "Sign in",
-    "newHere": "New here?",
-    "applyToHostel": "Apply to a hostel",
     "errors": {
       "rateLimited": "Too many attempts. Please wait a few minutes and try again.",
       "phoneRegisteredOtherFormat": "This phone number is already registered. Please log in with your existing account.",
@@ -581,11 +620,9 @@
     "mess": "Mess",
     "complaints": "Complaints",
     "profile": "Profile",
-
     "greetingLabel": "Today",
     "greeting": "Hello 👋",
     "greetingSub": "Here's what's happening at your hostel",
-
     "tileRoom": "Room / Bed",
     "tileRoomSub": "Your allocation",
     "tileFees": "Fees due",
@@ -595,14 +632,10 @@
     "tileMess": "Today's mess",
     "tileMessSub": "Meals published",
     "allClear": "All clear",
-
-    "roomSheetTitle": "Your room",
-    "roomSheetProperty": "Property",
     "roomSheetBlock": "Block",
     "roomSheetFloor": "Floor",
     "roomSheetRoom": "Room",
     "roomSheetBed": "Bed",
-    "roomSheetStatus": "Status",
     "roomSheetNoAllocation": "You do not have an active room allocation yet.",
     "roomSheetRequestChange": "Request change",
     "roomSheetReasonLabel": "Why do you want a change?",
@@ -615,7 +648,26 @@
     "roomSheetSuccessDesc": "Your room/bed change request was submitted. The hostel team will follow up.",
     "roomSheetErrorTitle": "Could not submit",
     "roomSheetReasonRequired": "Please enter a reason for the change.",
-
+    "roomAllocation": {
+      "title": "Room allocation",
+      "hostel": "Hostel",
+      "occupancy": "Occupancy",
+      "headlineA11y": "Room {{room}}, {{status}}",
+      "groundFloor": "Ground floor",
+      "floorOrdinal": {
+        "one": "{{n}}st floor",
+        "two": "{{n}}nd floor",
+        "few": "{{n}}rd floor",
+        "other": "{{n}}th floor"
+      },
+      "sharing": {
+        "SINGLE": "Single room",
+        "DOUBLE": "Double sharing",
+        "TRIPLE": "Triple sharing",
+        "DORM": "Dormitory",
+        "beds": "{{count}}-bed sharing"
+      }
+    },
     "noticeTitle": "Notice board",
     "noticePlaceholder": "No active notices from your hostel admin.",
     "noticeSeeAll": "See all",
@@ -625,13 +677,10 @@
     "noticeMissing": "This notice is unavailable or was removed.",
     "recentActivity": "Recent activity",
     "activityEmpty": "No recent activity to show",
-
     "noStudentRecord": "No student record is linked to your account yet. Contact your hostel admin.",
     "noAllocation": "No active room allocation",
-
     "kycBannerTitle": "KYC Required",
     "kycBannerDesc": "Upload your ID documents to unlock hostel services.",
-
     "agreementTitle": "Boarding Agreement",
     "agreementVersion": "Template {{version}}",
     "agreementBody": "HOSTYLIA STANDARD BOARDING AGREEMENT (v1)\n\nBy clicking Accept, you agree to abide by the hostel's code of conduct, rent schedule, notice period, security deposit terms, and grievance procedures as published by the property. This is a click-wrap acceptance recorded with your IP address and timestamp as legal evidence.",
@@ -646,7 +695,6 @@
     "agreementGateDesc": "You must accept your boarding agreement before accessing fees, gate pass, mess and complaints.",
     "agreementAcceptFailed": "Could not accept the agreement. Please try again.",
     "agreementNotSignable": "This agreement can no longer be signed here. Contact the hostel office.",
-
     "feesTitle": "Fees",
     "feesDesc": "Your invoices and payment history.",
     "feesEmpty": "No invoices yet.",
@@ -676,7 +724,6 @@
     "feesPayNoteTest": "Pay with Easebuzz in-app. Payment is confirmed only after Easebuzz notifies the hostel — not by the checkout screen.",
     "checkoutTitle": "Pay securely",
     "checkoutOpening": "Opening the payment page…",
-
     "gatePassTitle": "Gate Pass",
     "gatePassDesc": "Request a pass and show your QR at the gate.",
     "gatePassNew": "New Request",
@@ -699,7 +746,6 @@
     "gatePassQRPreparing": "Preparing QR…",
     "gatePassQRError": "Could not load QR.",
     "gatePassQRRetry": "Retry QR",
-
     "messTitle": "Mess",
     "messDesc": "Today's menu and your feedback.",
     "messEmpty": "No menu published for today.",
@@ -710,7 +756,6 @@
     "messSubmitFeedback": "Submit Feedback",
     "messSubmitting": "Submitting…",
     "messRated": "Rated {{rating}} ★",
-
     "complaintsTitle": "Complaints",
     "complaintsDesc": "Report an issue and track it here.",
     "complaintsNew": "New Complaint",
@@ -736,7 +781,6 @@
     "complaintsNoComments": "No comments yet.",
     "complaintsRoomTag": "Auto-tagging your room from current allocation.",
     "complaintsNoAlloc": "No active allocation — complaint filed against the property.",
-
     "profileName": "Student",
     "profileRole": "Student",
     "profileRoom": "Room",
@@ -1109,12 +1153,21 @@
     "reports": {
       "title": "Reports"
     }
-  }
-,
+  },
   "login": {
     "title": "Welcome back",
-    "subtitle": "Sign in to manage your hostel stay.",
-    "modeLabel": "Sign-in method",
+    "subtitle": "Sign in to your hostel account.",
+    "mobileLabel": "Mobile number",
+    "mobileA11y": "Mobile number, {{prefix}}",
+    "mobilePlaceholder": "Enter mobile number",
+    "emailPlaceholder": "Enter your email",
+    "passwordPlaceholder": "Enter your password",
+    "useOtp": "Sign in with OTP",
+    "usePassword": "Sign in with email and password",
+    "needHelp": "Need help signing in?",
+    "contactSupport": "Contact support",
+    "contactSupportHint": "Opens your email app to write to Hostylia support",
+    "supportSubject": "Help signing in to Hostylia",
     "phoneHelp": "We will text a one-time code to this number.",
     "forgotPassword": "Forgot password?",
     "forgotHint": "Opens password reset",
@@ -1185,27 +1238,27 @@
       "backBy": "Back by {{time}}"
     },
     "form": {
-      "title": "Request a gate pass",
-      "description": "Your warden reviews every request.",
+      "title": "Request gate pass",
+      "description": "Enter your outing details.",
       "reasonPlaceholder": "For example, visiting family",
       "destination": "Destination",
       "destinationPlaceholder": "Where are you going?",
-      "leaveAt": "Leave at",
-      "returnBy": "Return by",
+      "leaveAt": "Departure",
+      "returnBy": "Expected return",
       "backAfter_one": "Back in {{count}} hour",
       "backAfter_other": "Back in {{count}} hours",
       "hours_one": "{{count}} hour",
       "hours_other": "{{count}} hours",
-      "wardenNote": "You will get a notification when the warden decides. Your QR code appears here once the pass is approved.",
+      "wardenNote": "Your request will be sent for approval. You'll get a notification when the warden decides, and the QR appears here once it's approved.",
       "failed": "Could not send the request",
-      "submit": "Send request",
+      "submit": "Submit request",
       "sentTitle": "Request sent",
       "sentBody": "Your warden will review it soon.",
       "errors": {
         "reasonShort": "Add a reason of at least 3 characters.",
         "reasonLong": "Keep the reason under 200 characters.",
         "destinationLong": "Keep the destination under 200 characters.",
-        "returnBeforeLeave": "The return time must be after the leave time."
+        "returnBeforeLeave": "Expected return must be after departure."
       },
       "pastLeave": "This time has already passed.",
       "openPassTitle": "You already have an open pass",
@@ -1213,7 +1266,7 @@
       "openPassBody_other": "{{number}} and {{count}} other passes are still open. You can still send another request.",
       "quickDuration": "Quick return time",
       "summary": "Out {{from}} – back {{to}} (hostel time)",
-      "wardenNoteNoAlerts": "Your warden reviews the request. Its status updates here, and the QR appears here once the pass is approved."
+      "wardenNoteNoAlerts": "Your request will be sent for approval. Its status updates here, and the QR appears here once it's approved."
     },
     "draft": "Draft",
     "leftAt": "Left",
@@ -1268,7 +1321,7 @@
     },
     "errors": {
       "forbidden": "You can't change gate passes right now. Your access may be view-only or your KYC may need attention. Contact the hostel office.",
-      "returnBeforeLeave": "The return time must be after the leave time.",
+      "returnBeforeLeave": "Expected return must be after departure.",
       "notCancellable": "This pass can no longer be cancelled. Pull down to see its latest status.",
       "notScannable": "This pass can no longer be used at the gate. Pull down to see its latest status."
     },
@@ -1334,7 +1387,7 @@
       "done": "Gate pass cancelled"
     },
     "list": {
-      "intro": "Request a pass to go out, then show its QR at the gate.",
+      "subtitle": "Manage your outing passes",
       "all": "All",
       "pending": "Pending",
       "approved": "Approved",
@@ -1387,7 +1440,10 @@
       "a11y": "Room {{room}}, bed {{bed}}",
       "room": "Room {{room}}",
       "bedOnly": "Bed assigned",
-      "bed": "Bed {{bed}}"
+      "bed": "Bed {{bed}}",
+      "valueRoom": "{{room}}",
+      "valueBed": " · Bed {{bed}}",
+      "none": "Not allocated"
     },
     "dues": {
       "title": "Fees",
@@ -1403,7 +1459,13 @@
       "invoices_other": "{{count}} invoices",
       "nextDue": "Next due {{date}}",
       "pay": "Pay now",
-      "payHint": "Opens fees to pay"
+      "payHint": "Opens fees to pay",
+      "heroTitle": "Fees due",
+      "upcoming": "Upcoming",
+      "overdueChip": "Overdue",
+      "dueOn": "Due {{date}}",
+      "viewFees": "View fees",
+      "allClearChip": "All paid"
     },
     "mess": {
       "title": "Today's menu",
@@ -1416,7 +1478,11 @@
         "lunch": "Lunch",
         "snacks": "Snacks",
         "dinner": "Dinner"
-      }
+      },
+      "nextMeal": "Next meal · {{meal}}",
+      "todayMeal": "Today · {{meal}}",
+      "viewMenu": "View menu",
+      "other": "Meal"
     },
     "pass": {
       "title": "Gate pass",
@@ -1425,7 +1491,9 @@
       "backBy": "Back by {{time}}",
       "leaveFrom": "Leave from {{time}}",
       "requestedFor": "Requested for {{time}}",
-      "hint": "Opens the pass details"
+      "hint": "Opens the pass details",
+      "noneShort": "No active pass",
+      "request": "Request"
     },
     "actions": {
       "title": "Quick actions",
@@ -1439,7 +1507,26 @@
     },
     "notices": {
       "seeAllA11y": "See all notices",
-      "error": "Could not load notices"
+      "error": "Could not load notices",
+      "title": "Notices"
+    },
+    "greetingName": "{{greeting}}, {{name}}",
+    "attendance": {
+      "title": "Attendance",
+      "marked": "Marked today",
+      "notMarked": "Not marked yet",
+      "hint": "Opens your attendance",
+      "a11y": "Attendance: {{status}}"
+    },
+    "today": "Today",
+    "quick": {
+      "pass": "Request pass",
+      "complaint": "Raise issue",
+      "leave": "Leave",
+      "notices": "Notices",
+      "fees": "Pay fees",
+      "kyc": "Upload KYC",
+      "profile": "Profile"
     }
   },
   "staff": {
@@ -2549,7 +2636,10 @@
     "notLinkedBody": "Your hostel has not linked a student record to your account yet. Contact the hostel office.",
     "hero": {
       "totalDue": "Total due",
+      "totalOutstanding": "Total outstanding",
       "a11yTotal": "Total due: {{amount}}",
+      "a11yOutstanding": "Total outstanding: {{amount}}",
+      "payHint": "Shows the amount to pay before checkout",
       "allPaid": "All paid",
       "overdue_one": "{{count}} overdue",
       "overdue_other": "{{count}} overdue",
@@ -2557,9 +2647,7 @@
       "pending_other": "{{count}} pending"
     },
     "actions": {
-      "pay": "Pay",
       "payHint": "Opens the invoice due next",
-      "nothingToPay": "Nothing to pay right now",
       "receipts": "Receipts",
       "history": "History",
       "refunds": "Refunds"
@@ -2627,7 +2715,6 @@
     "confirm": {
       "title": "Confirming your payment",
       "body": "Waiting for Easebuzz to confirm the payment. This usually takes a few seconds.",
-      "waiting": "Waiting for confirmation",
       "doneTitle": "Payment received",
       "doneBody": "Receipt {{number}} is ready.",
       "slowTitle": "Still confirming",
@@ -2641,6 +2728,16 @@
       "pill": "Test mode",
       "prodTitle": "Recorded as a test payment",
       "prodBody": "The hostel has payment test mode switched on, so this invoice was marked paid without charging you any money. Contact the hostel office to settle it properly."
+    },
+    "review": {
+      "title": "Review payment",
+      "periodFee": "{{period}} hostel fee",
+      "hostelFee": "Hostel fee",
+      "invoiceAmount": "Invoice amount",
+      "alreadyPaid": "Already paid",
+      "amountToPay": "Amount to pay",
+      "secureNote": "You'll continue to secure checkout.",
+      "continue": "Continue to payment"
     },
     "detail": {
       "title": "Invoice",
@@ -3135,7 +3232,15 @@
         "great": "Great",
         "good": "Good",
         "average": "Average",
+        "fair": "Fair",
         "poor": "Poor"
+      },
+      "stars": {
+        "1": "Poor",
+        "2": "Fair",
+        "3": "Average",
+        "4": "Good",
+        "5": "Great"
       }
     },
     "views": {
@@ -3145,17 +3250,16 @@
       "a11y": "Mess view"
     },
     "hero": {
-      "eyebrow": "Meals available today",
       "count_one": "{{count}} meal",
       "count_other": "{{count}} meals",
-      "unavailable": "Meals unavailable",
       "error": "Couldn't load today's menu",
       "none": "No menu published today",
       "servedNext": "{{served}} served · {{next}} next",
       "nextAt": "{{next}} at {{time}}",
       "allServed": "All meals served",
       "lastServed": "{{served}} served",
-      "noTimes": "Meal timings not set"
+      "noTimes": "Meal timings not set",
+      "todayMeal": "Today's meal"
     },
     "today": {
       "title": "Today's menu",
@@ -3172,10 +3276,8 @@
       "ratingFor": "Rating for {{meal}}",
       "servedAt": "served at {{time}}",
       "today": "today",
-      "servedToday": "Served today",
-      "servedAtToday": "Served today at {{time}}",
       "groupA11y": "Rate today's {{meal}}",
-      "faceA11y": "{{face}} for {{meal}}",
+      "tapToRate": "Tap a star to rate",
       "rateMeal": "Rate {{meal}}",
       "opensAfterFirst": "Feedback opens after the first meal is served.",
       "nextAt": "{{meal}} is at {{time}}.",
@@ -3186,12 +3288,11 @@
       "nextToRateAt": "Next to rate: {{meal}}, after it's served at {{time}}.",
       "raiseComplaint": "Raise a complaint",
       "raiseComplaintHint": "Opens Complaints",
-      "sheetTitle": "Rate {{meal}}",
-      "howWas": "How was {{meal}}?",
-      "commentLabel": "Add a comment (optional)",
-      "commentPlaceholder": "What did you think of today's {{meal}}?",
-      "commentCount": "{{count}}/{{max}}",
-      "send": "Send feedback",
+      "sheetTitle": "Rate your meal",
+      "howWas": "How was your {{meal}}?",
+      "commentLabel": "Your feedback",
+      "commentPlaceholder": "Tell us what worked or what could improve…",
+      "send": "Submit feedback",
       "sentTitle": "Thanks!",
       "sentBody": "Your feedback on {{meal}} was sent.",
       "errors": {
@@ -3232,12 +3333,6 @@
       "ratingsError": "Your ratings couldn't be loaded.",
       "empty_one": "No menus were published in the last {{count}} day.",
       "empty_other": "No menus were published in the last {{count}} days."
-    },
-    "home": {
-      "title": "Today's mess",
-      "hint": "Opens the mess menu",
-      "empty": "No menu published for today yet.",
-      "upNext": "Up next"
     }
   },
   "complaints": {
@@ -3316,7 +3411,7 @@
       "bed": "Bed {{name}}"
     },
     "list": {
-      "intro": "Report a problem in your room or the hostel and follow it until it's fixed.",
+      "subtitle": "Report issues and track fixes",
       "title": "My complaints",
       "all": "All",
       "open": "Open",
@@ -3377,6 +3472,7 @@
       "anonymous": "Submit anonymously",
       "anonymousHint": "Staff won't see your name on this complaint, but your room may still be shown so it can be fixed.",
       "roomTagged": "Your block, room and bed are added from your current room allocation.",
+      "locationFromAllocation": "Your allocated room",
       "noAllocation": "You don't have an active room allocation, so this complaint is filed against the hostel.",
       "roomChangeTitle": "Room/bed change request",
       "roomChangeBannerTitle": "Room or bed change",
@@ -3648,7 +3744,7 @@
       "status": {
         "PENDING_AGREEMENT": "Agreement pending",
         "PENDING_PAYMENT": "Payment pending",
-        "ACTIVE": "Active",
+        "ACTIVE": "Allocated",
         "NOTICE_GIVEN": "Notice given",
         "MOVE_OUT_INSPECTION": "Move-out inspection"
       }

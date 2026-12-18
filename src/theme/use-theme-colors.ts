@@ -4,10 +4,12 @@ import { resolveThemeColors, type ThemeColors } from "@/theme/colors";
 import { resolveToneColors, type StatusTone, type ToneColors } from "@/theme/status";
 import {
   brandGradient,
+  glassUi,
   illustrationColors,
   navColors,
   palette,
   type ColorScheme,
+  type GlassUiColors,
   type IllustrationColors,
   type NavColors,
   type PaletteKey,
@@ -42,6 +44,11 @@ export function useToneColors(tone: StatusTone): ToneColors {
 /** Brand gradient stops for the current scheme (brand mark + occupancy visual only). */
 export function useBrandGradient(): readonly [string, string] {
   return brandGradient[useColorSchemeName()];
+}
+
+/** Liquid Glass shell colours (startup, student Home, glass tab bar). */
+export function useGlassUi(): GlassUiColors {
+  return glassUi[useColorSchemeName()];
 }
 
 /** Inks for the SVG illustrations (src/components/illustrations). */

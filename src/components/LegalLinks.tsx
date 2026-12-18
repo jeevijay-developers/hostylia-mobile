@@ -1,9 +1,9 @@
 import * as WebBrowser from "expo-web-browser";
 import { useCallback } from "react";
-import { Alert, Linking, Pressable, Text, View } from "react-native";
+import { Alert, Linking, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { useNotify } from "@/design";
+import { GlassCheckbox, useNotify } from "@/design";
 import {
   ACCOUNT_DELETION_URL,
   PRIVACY_POLICY_URL,
@@ -11,8 +11,7 @@ import {
   SUPPORT_MAILTO,
   TERMS_OF_SERVICE_URL,
 } from "@/lib/legal";
-import { MIN_TOUCH_TARGET } from "@/theme/tokens";
-import { useThemeColors } from "@/theme/use-theme-colors";
+import { useGlassUi } from "@/theme/use-theme-colors";
 
 /**
  * Opens a legal / support URL. `onFail` runs when nothing could open it.
@@ -79,75 +78,56 @@ export function useAccountDeletionPrompt(): () => void {
   }, [open, t]);
 }
 
-/** 44pt-tall link target; a small horizontal slop keeps neighbours apart. */
-const LINK_TOUCH_STYLE = { minHeight: MIN_TOUCH_TARGET, justifyContent: "center" as const };
-const LINK_HIT_SLOP = { left: 6, right: 6 };
-
-export function LegalLinks({ compact = false }: { compact?: boolean }) {
+/**
+ * Sign-in consent: a checkbox with "I agree to Hostylia's Terms of Service and
+ * Privacy Policy". Tapping the sentence toggles it; the two names open the
+ * documents. The login screen keeps its primary button disabled until ticked.
+ */
+export function TermsConsent({
+  value,
+  onValueChange,
+  isDisabled = false,
+}: {
+  value: boolean;
+  onValueChange: (next: boolean) => void;
+  isDisabled?: boolean;
+}) {
   const { t } = useTranslation();
-  const colors = useThemeColors();
-  const onDeleteAccount = useAccountDeletionPrompt();
+  const c = useGlassUi();
   const open = useOpenLegalUrl();
-
-  const linkStyle = {
-    color: colors.primary,
-    fontSize: compact ? 12 : 13,
-    fontWeight: "600" as const,
-    textDecorationLine: "underline" as const,
-  };
+  const link = [styles.link, { color: c.linkInk }];
 
   return (
-    <View className="gap-2">
-      <View className="flex-row flex-wrap items-center justify-center gap-x-3 gap-y-0">
-        <Pressable
-          onPress={() => open(TERMS_OF_SERVICE_URL)}
-          style={LINK_TOUCH_STYLE}
-          hitSlop={LINK_HIT_SLOP}
-          accessibilityRole="link"
-          accessibilityLabel={t("auth.termsService")}
-        >
-          <Text style={linkStyle}>{t("auth.termsService")}</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => open(PRIVACY_POLICY_URL)}
-          style={LINK_TOUCH_STYLE}
-          hitSlop={LINK_HIT_SLOP}
-          accessibilityRole="link"
-          accessibilityLabel={t("auth.privacyPolicy")}
-        >
-          <Text style={linkStyle}>{t("auth.privacyPolicy")}</Text>
-        </Pressable>
-        <Pressable
-          onPress={onDeleteAccount}
-          style={LINK_TOUCH_STYLE}
-          hitSlop={LINK_HIT_SLOP}
-          accessibilityRole="button"
-          accessibilityLabel={t("legal.deleteAccountTitle")}
-        >
-          <Text style={linkStyle}>{t("legal.deleteAccountTitle")}</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
-
-export function AuthLegalFooter() {
-  const { t } = useTranslation();
-  const colors = useThemeColors();
-  return (
-    <View className="mt-6 items-center px-2">
+    <View style={styles.consent}>
+      <GlassCheckbox
+        value={value}
+        onValueChange={onValueChange}
+        isDisabled={isDisabled}
+        accessibilityLabel={t("auth.consentA11y")}
+        style={styles.checkbox}
+      />
       <Text
-        style={{
-          fontSize: 12,
-          color: colors.mutedForeground,
-          textAlign: "center",
-          lineHeight: 18,
-          marginBottom: 8,
-        }}
+        style={[styles.consentText, { color: c.inkSecondary }]}
+        maxFontSizeMultiplier={1.6}
+        onPress={isDisabled ? undefined : () => onValueChange(!value)}
+        suppressHighlighting
       >
-        {t("auth.termsPrefix")}
+        {t("auth.consentPrefix")}{" "}
+        <Text style={link} accessibilityRole="link" onPress={() => open(TERMS_OF_SERVICE_URL)}>
+          {t("auth.termsService")}
+        </Text>{" "}
+        {t("auth.termsAnd")}{" "}
+        <Text style={link} accessibilityRole="link" onPress={() => open(PRIVACY_POLICY_URL)}>
+          {t("auth.privacyPolicy")}
+        </Text>
       </Text>
-      <LegalLinks compact />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  consent: { flexDirection: "row", alignItems: "center" },
+  checkbox: { marginLeft: -10 },
+  consentText: { flex: 1, fontSize: 14, lineHeight: 20 },
+  link: { fontWeight: "600" },
+});

@@ -1,7 +1,9 @@
 /**
- * Student Complaints tab (Phase 2; web student.complaints.index.tsx +
- * StudentComplaintsHomeScreen / MyComplaintsScreen).
+ * Student Complaints tab — Liquid Glass (2026-12; web
+ * student.complaints.index.tsx + StudentComplaintsHomeScreen / MyComplaintsScreen).
  *
+ * Over the ambient ground: the glass tab header (lockup, bell, avatar;
+ * "Complaints", short subtitle), then:
  * - New complaint (needs `complaints` edit, web canWrite) and Categories &
  *   help; view-only students get a note instead of the action.
  * - Counts (open, in progress, resolved) that double as filters.
@@ -17,40 +19,27 @@
  * The screen never mounts before KYC is verified (StudentKycGate).
  */
 import { useLocalSearchParams, useRouter } from "expo-router";
-import {
-  CircleAlert,
-  CircleCheck,
-  CircleDot,
-  Clock,
-  Eye,
-  LifeBuoy,
-  ListFilter,
-  MessageSquareWarning,
-  Plus,
-  Search,
-  X,
-} from "lucide-react-native";
+import { CircleAlert, Eye, MessageSquareWarning, Search } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import {
   Banner,
-  Button,
-  Card,
   EmptyState,
-  ListSeparator,
+  FrostCard,
+  GlassSectionTitle,
+  GlassScreen,
   Reveal,
-  Screen,
-  SectionHeader,
   SegmentedControl,
-  SkeletonCard,
-  SkeletonListRow,
-  StatTile,
-  Text,
-  TextInputField,
 } from "@/design";
-import { ComplaintFilterSheet, ComplaintListRow } from "@/features/complaints/components";
+import { ComplaintFilterSheet } from "@/features/complaints/components";
+import { ComplaintGlassList, ComplaintsGlassSkeleton } from "@/features/complaints/glass/ComplaintGlassList";
+import {
+  ComplaintActions,
+  ComplaintCountTiles,
+  ComplaintSearchRow,
+} from "@/features/complaints/glass/ComplaintListControls";
 import {
   activeFilterCount,
   categoryOptions,
@@ -66,30 +55,22 @@ import {
 import { MY_COMPLAINTS_LIMIT, useMyComplaints } from "@/features/complaints/queries";
 import { useStudentPermissions } from "@/features/permissions/student";
 import { StudentKycGate } from "@/features/student/kyc/components";
+import { StudentTabHeader } from "@/features/student/StudentTabHeader";
 import { useFormatters } from "@/lib/format";
 import { usePropertyToday } from "@/lib/property-time";
 import { studentStack } from "@/lib/routes";
 import { useStudentSelf } from "@/lib/student-queries";
-import { useCSSColor } from "@/theme/use-theme-colors";
+import { useGlassUi } from "@/theme/use-theme-colors";
 
-function ComplaintsSkeleton() {
+function ComplaintsHeader() {
   const { t } = useTranslation();
-  return (
-    <View className="gap-4" accessibilityRole="progressbar" accessibilityLabel={t("common.loading")}>
-      <SkeletonCard lines={1} />
-      <View className="overflow-hidden rounded-card border border-border bg-card">
-        <SkeletonListRow />
-        <SkeletonListRow />
-        <SkeletonListRow />
-      </View>
-    </View>
-  );
+  return <StudentTabHeader title={t("student.complaintsTitle")} subtitle={t("complaints.list.subtitle")} />;
 }
 
 function StudentComplaintsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const muted = useCSSColor("mutedForeground");
+  const c = useGlassUi();
   const params = useLocalSearchParams<{ new?: string; category?: string; topic?: string }>();
   const student = useStudentSelf();
   const s = student.data;
@@ -108,8 +89,7 @@ function StudentComplaintsScreen() {
   const [listFilters, setListFilters] = useState<ComplaintListFilters>(DEFAULT_LIST_FILTERS);
   const [isFilterOpen, setFilterOpen] = useState(false);
 
-  const openNew = (extra?: { category?: string; topic?: string }) =>
-    router.push({ pathname: studentStack.complaintNew, params: extra ?? {} });
+  const openNew = () => router.push(studentStack.complaintNew);
 
   // Web deep link (?new=1&category=…): open the form once we know the student may raise.
   useEffect(() => {
@@ -130,10 +110,10 @@ function StudentComplaintsScreen() {
     () =>
       sortComplaints(
         rows.filter(
-          (c) =>
-            matchesComplaintFilter(c.status, filter) &&
-            matchesComplaintSearch(c, search) &&
-            matchesListFilters(c, listFilters),
+          (row) =>
+            matchesComplaintFilter(row.status, filter) &&
+            matchesComplaintSearch(row, search) &&
+            matchesListFilters(row, listFilters),
         ),
         listFilters.sort,
       ),
@@ -150,12 +130,17 @@ function StudentComplaintsScreen() {
 
   const openDetail = (id: string) => router.push({ pathname: studentStack.complaintDetail, params: { id } });
   const pickFilter = (next: ComplaintFilter) => setFilter((cur) => (cur === next ? "all" : next));
+  const clearAll = () => {
+    setFilter("all");
+    setSearch("");
+    setListFilters(DEFAULT_LIST_FILTERS);
+  };
 
   if (student.isLoading) {
     return (
-      <Screen>
-        <ComplaintsSkeleton />
-      </Screen>
+      <GlassScreen header={<ComplaintsHeader />} contentClassName="gap-5">
+        <ComplaintsGlassSkeleton />
+      </GlassScreen>
     );
   }
 
@@ -163,61 +148,35 @@ function StudentComplaintsScreen() {
 
   return (
     <>
-      <Screen
+      <GlassScreen
+        header={<ComplaintsHeader />}
+        contentClassName="gap-5"
         refreshing={complaints.isRefetching}
         onRefresh={() => void complaints.refetch()}
-        contentClassName="gap-5"
       >
-        <Reveal index={0}>
-          <Text variant="subhead" color="muted" className="px-1">
-            {t("complaints.list.intro")}
-          </Text>
-        </Reveal>
-
         {!s ? (
-          <EmptyState
-            icon={CircleAlert}
-            title={t("complaints.noRecordTitle")}
-            description={t("student.noStudentRecord")}
-          />
+          <FrostCard>
+            <EmptyState icon={CircleAlert} title={t("complaints.noRecordTitle")} description={t("student.noStudentRecord")} isCompact />
+          </FrostCard>
         ) : (
           <>
             <Reveal index={1}>
-              <View className="gap-3">
-                <View className="flex-row gap-3">
-                  {canRaise ? (
-                    <View className="flex-1">
-                      <Button
-                        label={t("complaints.newCta")}
-                        icon={Plus}
-                        size="lg"
-                        isFullWidth
-                        haptic="impact"
-                        onPress={() => openNew()}
-                      />
-                    </View>
-                  ) : null}
-                  <View className={canRaise ? undefined : "flex-1"}>
-                    <Button
-                      label={t("complaints.helpCta")}
-                      icon={LifeBuoy}
-                      size="lg"
-                      variant="outline"
-                      isFullWidth={!canRaise}
-                      onPress={() => router.push(studentStack.complaintHelp)}
-                    />
-                  </View>
-                </View>
+              <View style={styles.group}>
+                <ComplaintActions
+                  canRaise={canRaise}
+                  onNew={openNew}
+                  onHelp={() => router.push(studentStack.complaintHelp)}
+                />
                 {!permissions.isLoading && !canWrite ? (
                   <Banner tone="neutral" icon={Eye} description={t("complaints.viewOnly")} />
                 ) : null}
               </View>
             </Reveal>
 
-            {complaints.isLoading ? <ComplaintsSkeleton /> : null}
+            {complaints.isLoading ? <ComplaintsGlassSkeleton /> : null}
 
             {complaints.isError && !complaints.data ? (
-              <Card>
+              <FrostCard>
                 <EmptyState
                   icon={CircleAlert}
                   tone="danger"
@@ -226,101 +185,39 @@ function StudentComplaintsScreen() {
                   action={{ label: t("common.retry"), onPress: () => void complaints.refetch() }}
                   isCompact
                 />
-              </Card>
+              </FrostCard>
             ) : null}
 
             {complaints.isSuccess && rows.length === 0 ? (
               <Reveal index={2}>
-                <Card>
+                <FrostCard>
                   <EmptyState
                     icon={MessageSquareWarning}
                     tone="brand"
                     title={t("complaints.list.emptyTitle")}
                     description={canRaise ? t("complaints.list.emptyBody") : t("complaints.list.emptyViewOnly")}
-                    action={canRaise ? { label: t("complaints.newCta"), onPress: () => openNew() } : undefined}
+                    action={canRaise ? { label: t("complaints.newCta"), onPress: openNew } : undefined}
                     isCompact
                   />
-                </Card>
+                </FrostCard>
               </Reveal>
             ) : null}
 
             {complaints.isSuccess && rows.length > 0 ? (
               <>
                 <Reveal index={2}>
-                  <View className="flex-row gap-3">
-                    <View className="flex-1">
-                      <StatTile
-                        icon={CircleDot}
-                        tone="info"
-                        label={t("complaints.list.open")}
-                        value={fmt.count(counts.open)}
-                        onPress={() => pickFilter("open")}
-                        accessibilityHint={t("complaints.list.countHint")}
-                      />
-                    </View>
-                    <View className="flex-1">
-                      <StatTile
-                        icon={Clock}
-                        tone="warning"
-                        label={t("complaints.list.inProgress")}
-                        value={fmt.count(counts.in_progress)}
-                        onPress={() => pickFilter("in_progress")}
-                        accessibilityHint={t("complaints.list.countHint")}
-                      />
-                    </View>
-                    <View className="flex-1">
-                      <StatTile
-                        icon={CircleCheck}
-                        tone="success"
-                        label={t("complaints.list.resolved")}
-                        value={fmt.count(counts.resolved)}
-                        onPress={() => pickFilter("resolved")}
-                        accessibilityHint={t("complaints.list.countHint")}
-                      />
-                    </View>
-                  </View>
+                  <ComplaintCountTiles counts={counts} filter={filter} fmt={fmt} onPick={pickFilter} />
                 </Reveal>
 
                 <Reveal index={3}>
-                  <View className="gap-3">
-                    <SectionHeader title={t("complaints.list.title")} />
-                    <View className="flex-row items-end gap-2">
-                      <View className="flex-1">
-                        <TextInputField
-                          label={t("complaints.list.searchLabel")}
-                          placeholder={t("complaints.list.searchPlaceholder")}
-                          value={search}
-                          onChangeText={setSearch}
-                          returnKeyType="search"
-                          autoCorrect={false}
-                          leading={<Search size={18} color={muted} strokeWidth={2} />}
-                          trailing={
-                            search ? (
-                              <Pressable
-                                onPress={() => setSearch("")}
-                                accessibilityRole="button"
-                                accessibilityLabel={t("common.clear")}
-                                hitSlop={8}
-                                className="items-center justify-center"
-                                style={{ width: 36, height: 36 }}
-                              >
-                                <X size={16} color={muted} strokeWidth={2} />
-                              </Pressable>
-                            ) : undefined
-                          }
-                        />
-                      </View>
-                      <Button
-                        label={
-                          extraFilters > 0
-                            ? t("complaints.filters.openCount", { count: extraFilters })
-                            : t("complaints.filters.open")
-                        }
-                        icon={ListFilter}
-                        variant={extraFilters > 0 ? "secondary" : "outline"}
-                        onPress={() => setFilterOpen(true)}
-                      />
-                    </View>
+                  <View style={styles.group}>
+                    <GlassSectionTitle>{t("complaints.list.title")}</GlassSectionTitle>
+                    <ComplaintSearchRow
+                      search={search}
+                      onSearch={setSearch}
+                      filterCount={extraFilters}
+                      onOpenFilters={() => setFilterOpen(true)}
+                    />
                     <SegmentedControl
                       options={segments}
                       value={filter}
@@ -328,37 +225,19 @@ function StudentComplaintsScreen() {
                       accessibilityLabel={t("complaints.list.filterLabel")}
                     />
                     {visible.length === 0 ? (
-                      <Card>
+                      <FrostCard>
                         <EmptyState
                           icon={Search}
                           title={t("complaints.list.noneForFilter")}
-                          action={
-                            isFiltered
-                              ? {
-                                  label: t("complaints.filters.clearAll"),
-                                  onPress: () => {
-                                    setFilter("all");
-                                    setSearch("");
-                                    setListFilters(DEFAULT_LIST_FILTERS);
-                                  },
-                                }
-                              : undefined
-                          }
+                          action={isFiltered ? { label: t("complaints.filters.clearAll"), onPress: clearAll } : undefined}
                           isCompact
                         />
-                      </Card>
+                      </FrostCard>
                     ) : (
-                      <Card padded={false}>
-                        {visible.map((c, i) => (
-                          <View key={c.id}>
-                            {i > 0 ? <ListSeparator /> : null}
-                            <ComplaintListRow complaint={c} fmt={fmt} onPress={() => openDetail(c.id)} />
-                          </View>
-                        ))}
-                      </Card>
+                      <ComplaintGlassList complaints={visible} fmt={fmt} onOpen={openDetail} />
                     )}
                     {rows.length >= MY_COMPLAINTS_LIMIT ? (
-                      <Text variant="footnote" color="muted" className="text-center">
+                      <Text style={[styles.limitNote, { color: c.inkSecondary }]} maxFontSizeMultiplier={1.4}>
                         {t("complaints.list.limitNote", { count: MY_COMPLAINTS_LIMIT })}
                       </Text>
                     ) : null}
@@ -368,7 +247,7 @@ function StudentComplaintsScreen() {
             ) : null}
           </>
         )}
-      </Screen>
+      </GlassScreen>
       <ComplaintFilterSheet
         isOpen={isFilterOpen}
         onOpenChange={setFilterOpen}
@@ -383,8 +262,13 @@ function StudentComplaintsScreen() {
 /** Web gates this route until KYC is verified (src/lib/kyc.ts): the screen never mounts. */
 export default function StudentComplaintsRoute() {
   return (
-    <StudentKycGate>
+    <StudentKycGate header={<ComplaintsHeader />}>
       <StudentComplaintsScreen />
     </StudentKycGate>
   );
 }
+
+const styles = StyleSheet.create({
+  group: { gap: 12 },
+  limitNote: { fontSize: 13.5, lineHeight: 19, textAlign: "center" },
+});

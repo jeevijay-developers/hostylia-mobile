@@ -119,6 +119,26 @@ export function invoiceYears(rows: readonly StudentInvoiceRow[]): string[] {
   return [...new Set(rows.map(invoiceYear))].sort((a, b) => b.localeCompare(a));
 }
 
+/**
+ * The billing period as a month ("December 2026"), or a month range across
+ * months ("Dec 2026 – Feb 2027"). Null without a billing period. Calendar
+ * dates, so no time zone applies.
+ */
+export function invoicePeriodLabel(
+  row: Pick<StudentInvoiceRow, "billing_period_start" | "billing_period_end">,
+  locale: string,
+): string | null {
+  const start = row.billing_period_start;
+  if (!start) return null;
+  const month = (date: string, style: "long" | "short") =>
+    new Intl.DateTimeFormat(locale, { month: style, year: "numeric", timeZone: "UTC" }).format(
+      new Date(`${date.slice(0, 10)}T12:00:00Z`),
+    );
+  const end = row.billing_period_end;
+  if (!end || end.slice(0, 7) === start.slice(0, 7)) return month(start, "long");
+  return `${month(start, "short")} – ${month(end, "short")}`;
+}
+
 const byDueDate = (a: StudentInvoiceRow, b: StudentInvoiceRow) => a.due_date.localeCompare(b.due_date);
 
 /** The Fees hero + "Pay fees" target + "Next due" strip (web StudentFeesScreen summary). */

@@ -1,15 +1,13 @@
 /**
- * Gate Pass tab Stack: native large-title header (avatar · title · bell) on
- * the list, and the pass detail pushed inside the tab so the tab bar stays.
+ * Gate Pass tab Stack. Both screens draw their own glass header over the
+ * ambient ground (the list: lockup · bell · avatar + "Gate Pass"; the
+ * detail: glass back button + title), so the native header is hidden. The
+ * detail is pushed inside the tab so Back returns to the list.
  */
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 
-import {
-  useInlineScreenOptions,
-  useScrollEdgeScreenOptions,
-  useStudentTabRootOptions,
-} from "@/features/shell/header";
+import { useInlineScreenOptions } from "@/features/shell/header";
 
 /** A deep link straight to a pass still gets the list underneath (Back). */
 export const unstable_settings = { initialRouteName: "index" };
@@ -17,13 +15,10 @@ export const unstable_settings = { initialRouteName: "index" };
 export default function StudentGatePassStack() {
   const { t } = useTranslation();
   const pushed = useInlineScreenOptions();
-  const root = useStudentTabRootOptions(t("student.gatePassTitle"));
-  // The detail keeps every state inside one auto-inset scroll view.
-  const scrollEdge = useScrollEdgeScreenOptions();
   return (
     <Stack screenOptions={pushed}>
-      <Stack.Screen name="index" options={root} />
-      <Stack.Screen name="detail" options={{ ...scrollEdge, title: t("gatePass.detail.title") }} />
+      <Stack.Screen name="index" options={{ headerShown: false, title: t("student.gatePassTitle") }} />
+      <Stack.Screen name="detail" options={{ headerShown: false, title: t("gatePass.detail.title") }} />
     </Stack>
   );
 }

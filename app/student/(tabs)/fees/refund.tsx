@@ -15,7 +15,18 @@ import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { Card, EmptyState, IconWell, KeyValueRow, Reveal, Screen, SkeletonCard, Text, Timeline } from "@/design";
+import {
+  AmbientGround,
+  Card,
+  EmptyState,
+  IconWell,
+  KeyValueRow,
+  Reveal,
+  Screen,
+  SkeletonCard,
+  Text,
+  Timeline,
+} from "@/design";
 import { RefundStatusPill, useFeeDates } from "@/features/fees/components";
 import { isUuid, refundTimeline, refundVisual } from "@/features/fees/model";
 import { useStudentRefunds } from "@/features/fees/queries";
@@ -120,9 +131,16 @@ function StudentRefundDetailScreen() {
   }
 
   return (
-    <Screen refreshing={q.isRefetching} onRefresh={() => void q.refetch()} contentClassName="gap-4">
-      {body}
-    </Screen>
+    <AmbientGround>
+      <Screen
+        className="bg-transparent"
+        refreshing={q.isRefetching}
+        onRefresh={() => void q.refetch()}
+        contentClassName="gap-4"
+      >
+        {body}
+      </Screen>
+    </AmbientGround>
   );
 }
 

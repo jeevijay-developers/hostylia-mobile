@@ -24,6 +24,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import {
+  AmbientGround,
   Banner,
   Button,
   Card,
@@ -59,6 +60,7 @@ export function InvoiceDetailView({
   header,
   autoPay = false,
   onAutoPayHandled,
+  isGlassGround = false,
 }: {
   viewer: FeesViewer;
   invoiceId: string | null;
@@ -66,6 +68,8 @@ export function InvoiceDetailView({
   header?: ReactNode;
   autoPay?: boolean;
   onAutoPayHandled?: () => void;
+  /** Sit on the ambient Liquid Glass ground (student Fees tab). */
+  isGlassGround?: boolean;
 }) {
   const { t } = useTranslation();
   const { studentId } = viewer;
@@ -367,8 +371,9 @@ export function InvoiceDetailView({
   }
 
   return (
-    <>
+    <AmbientGround isOn={isGlassGround}>
       <Screen
+        className={isGlassGround ? "bg-transparent" : undefined}
         bottomInset="tabs"
         refreshing={invoiceQ.isRefetching}
         onRefresh={() => {
@@ -380,6 +385,6 @@ export function InvoiceDetailView({
         {body}
       </Screen>
       {payFlow.element}
-    </>
+    </AmbientGround>
   );
 }

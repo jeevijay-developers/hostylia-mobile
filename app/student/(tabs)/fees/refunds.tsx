@@ -20,6 +20,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import {
+  AmbientGround,
   Banner,
   Button,
   Card,
@@ -134,8 +135,13 @@ function StudentRefundsScreen() {
   }
 
   return (
-    <>
-      <Screen refreshing={q.isRefetching} onRefresh={() => void q.refetch()} contentClassName="gap-4">
+    <AmbientGround>
+      <Screen
+        className="bg-transparent"
+        refreshing={q.isRefetching}
+        onRefresh={() => void q.refetch()}
+        contentClassName="gap-4"
+      >
         <Card className="gap-4 p-5">
           <View className="flex-row items-start gap-3">
             <IconWell icon={Undo2} tone="brand" size={44} />
@@ -160,7 +166,7 @@ function StudentRefundsScreen() {
           onSubmitted={(number) => notify.success(t("fees.refunds.submitted"), number || undefined)}
         />
       ) : null}
-    </>
+    </AmbientGround>
   );
 }
 

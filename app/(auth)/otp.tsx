@@ -4,17 +4,19 @@
  * Same flow as Phase 0: 6-digit code (iOS / Android SMS autofill through
  * `oneTimeCode`), auto-verify on the 6th digit, 30s resend countdown (B6
  * `requestPhoneOtp`), dev stub, then `markFreshSignIn` →
- * `runPostLoginPipeline`. Restyled on the design primitives and tokens:
- * light/dark and large text.
+ * `runPostLoginPipeline`. Liquid Glass look (light + dark) shared with
+ * login: lockup + back, big title, one frosted card (number, code boxes,
+ * Verify, Resend / Change number), Contact support below.
  */
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ChevronLeft, PencilLine, ShieldCheck } from "lucide-react-native";
+import { ArrowRight, ShieldCheck } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { AccessibilityInfo, StyleSheet, Text, type TextInput, View } from "react-native";
 
-import { AuthScaffold } from "@/components/auth/AuthChrome";
-import { Banner, Button, Card, cx, haptics, IconWell, Reveal, Text } from "@/design";
+import { AuthBrandHeader, AuthCard, AuthScaffold, ContactSupportLink } from "@/components/auth/AuthChrome";
+import { OtpCodeInput } from "@/components/auth/OtpCodeInput";
+import { Banner, GlassIconWell, GlassLink, GlowButton, haptics, Reveal } from "@/design";
 import { otpSendErrorKey, otpVerifyErrorKey, postLoginErrorKey, reportAuthError } from "@/features/auth/auth-errors";
 import { markFreshSignIn } from "@/features/auth/biometric";
 import { requestPhoneOtp, verifyPhoneOtp } from "@/features/auth/phone-otp";
@@ -25,8 +27,9 @@ import {
   enterAppWithDevOtp,
   isDevHardcodedOtp,
 } from "@/lib/dev-otp";
+import { useKeyboardFieldScroll } from "@/hooks/use-keyboard-field-scroll";
 import { normalizeIndianMobile, otpCodeSchema } from "@/schemas/auth";
-import { useCSSColor } from "@/theme/use-theme-colors";
+import { useGlassUi } from "@/theme/use-theme-colors";
 
 const RESEND_SECONDS = 30;
 const OTP_LENGTH = 6;
@@ -50,9 +53,11 @@ function formatDisplayPhone(e164: string): string {
 export default function OtpScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const muted = useCSSColor("mutedForeground");
+  const c = useGlassUi();
   const params = useLocalSearchParams<{ phone?: string | string[] }>();
+  const kb = useKeyboardFieldScroll();
   const hiddenInputRef = useRef<TextInput>(null);
+  const codeFieldRef = useRef<View>(null);
   const verifyingRef = useRef(false);
 
   const rawPhone = paramToString(params.phone);
@@ -61,8 +66,9 @@ export default function OtpScreen() {
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Only a rejected code turns the boxes red, never a failed resend. */
+  const [codeInvalid, setCodeInvalid] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
-  const [focused, setFocused] = useState(false);
 
   useEffect(() => {
     if (!phone) {
@@ -101,6 +107,7 @@ export default function OtpScreen() {
     const token = code.trim();
     if (!otpCodeSchema.safeParse(token).success) {
       setError(t("auth.otpIncomplete"));
+      setCodeInvalid(true);
       return;
     }
     verifyingRef.current = true;
@@ -115,6 +122,7 @@ export default function OtpScreen() {
 
       if (DEV_OTP_STUB_ENABLED) {
         setError(t("auth.devOtpHint", { code: DEV_HARDCODED_OTP }));
+        setCodeInvalid(true);
         haptics.error();
         return;
       }
@@ -122,6 +130,7 @@ export default function OtpScreen() {
       const verifyErr = await verifyPhoneOtp(phone, token);
       if (verifyErr) {
         setError(t(otpVerifyErrorKey(verifyErr)));
+        setCodeInvalid(true);
         haptics.error();
         return;
       }
@@ -141,6 +150,7 @@ export default function OtpScreen() {
     if (secondsLeft > 0) return;
     setBusy(true);
     setError(null);
+    setCodeInvalid(false);
     try {
       if (DEV_OTP_STUB_ENABLED) {
         setOtp("");
@@ -170,160 +180,97 @@ export default function OtpScreen() {
     const next = value.replace(/\D/g, "").slice(0, OTP_LENGTH);
     setOtp(next);
     if (error) setError(null);
+    setCodeInvalid(false);
     if (next.length === OTP_LENGTH) {
       void onVerify(next);
     }
   }
 
-  const digits = Array.from({ length: OTP_LENGTH }, (_, i) => otp[i] ?? "");
   const verifyDisabled = busy || otp.length < OTP_LENGTH;
   const displayPhone = formatDisplayPhone(phone);
 
   return (
-    <AuthScaffold>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("common.back")}
-        onPress={goBack}
-        className="-ml-2 flex-row items-center gap-1 self-start px-2 active:opacity-60"
-        style={{ minHeight: 44 }}
-      >
-        <ChevronLeft size={22} color={muted} strokeWidth={2} />
-        <Text variant="callout" color="muted">
-          {t("common.back")}
-        </Text>
-      </Pressable>
+    <AuthScaffold scrollRef={kb.scrollRef} onScrollY={kb.onScroll}>
+      <AuthBrandHeader
+        onBack={goBack}
+        title={t("auth.otpTitle")}
+        subtitle={t("login.otpHint", { count: OTP_LENGTH })}
+      />
 
       <Reveal index={0}>
-        <View className="items-center gap-3">
-          <IconWell icon={ShieldCheck} tone="brand" size={64} shape="circle" />
-          <Text variant="title1" className="text-center tracking-tight">
-            {t("auth.otpTitle")}
-          </Text>
-          <Text variant="callout" color="muted" className="text-center">
-            {t("login.otpSentTo")}
-          </Text>
-          <Text
-            variant="headline"
-            className="text-center"
-            style={{ fontVariant: ["tabular-nums"] }}
-            accessibilityLabel={displayPhone.split("").join(" ")}
-          >
-            {displayPhone}
-          </Text>
-        </View>
-      </Reveal>
+        <AuthCard>
+          <View style={styles.sentTo}>
+            <GlassIconWell icon={ShieldCheck} size={48} />
+            <View style={styles.sentToText}>
+              <Text style={[styles.sentToLabel, { color: c.inkSecondary }]} maxFontSizeMultiplier={1.4}>
+                {t("login.otpSentTo")}
+              </Text>
+              <Text
+                style={[styles.phone, { color: c.ink }]}
+                accessibilityLabel={displayPhone.split("").join(" ")}
+                maxFontSizeMultiplier={1.4}
+              >
+                {displayPhone}
+              </Text>
+            </View>
+          </View>
 
-      <Reveal index={1}>
-        <Card className="gap-5 p-5">
           {DEV_OTP_STUB_ENABLED ? (
             <Banner tone="info" description={t("auth.devOtpHint", { code: DEV_HARDCODED_OTP })} />
           ) : null}
 
-          <Pressable
-            accessibilityRole="none"
-            onPress={() => hiddenInputRef.current?.focus()}
-            style={{ position: "relative" }}
-          >
-            <View className="flex-row gap-2" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              {digits.map((digit, index) => {
-                const isActive = focused && index === Math.min(otp.length, OTP_LENGTH - 1);
-                return (
-                  <View
-                    key={index}
-                    className={cx(
-                      "flex-1 items-center justify-center rounded-2xl bg-default",
-                      error
-                        ? "border-2 border-destructive"
-                        : isActive
-                          ? "border-2 border-primary"
-                          : "border border-border",
-                    )}
-                    style={{ height: 58, maxWidth: 60, borderCurve: "continuous" }}
-                  >
-                    <Text variant="title2" style={{ fontVariant: ["tabular-nums"] }}>
-                      {digit}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
-            <TextInput
-              ref={hiddenInputRef}
-              value={otp}
-              onChangeText={onOtpChange}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              keyboardType="number-pad"
-              textContentType="oneTimeCode"
-              autoComplete="one-time-code"
-              maxLength={OTP_LENGTH}
-              caretHidden
-              autoFocus
-              editable={!busy}
-              style={styles.hiddenInput}
-              accessibilityLabel={t("auth.otpLabel")}
-              accessibilityHint={t("login.otpHint", { count: OTP_LENGTH })}
-            />
-          </Pressable>
+          <OtpCodeInput
+            inputRef={hiddenInputRef}
+            fieldRef={codeFieldRef}
+            onFocus={() => kb.onFieldFocus(codeFieldRef)}
+            value={otp}
+            onChangeText={onOtpChange}
+            length={OTP_LENGTH}
+            isInvalid={codeInvalid}
+            isDisabled={busy}
+            accessibilityLabel={t("auth.otpLabel")}
+            accessibilityHint={t("login.otpHint", { count: OTP_LENGTH })}
+          />
 
           {error ? <Banner tone="danger" description={error} /> : null}
 
-          <Button
+          <GlowButton
             label={t("auth.verifyOtp")}
-            size="lg"
-            isFullWidth
+            tone="brand"
+            trailingIcon={ArrowRight}
+            trailingPlacement="edge"
             isLoading={busy}
             isDisabled={verifyDisabled}
             onPress={() => void onVerify()}
           />
 
-          <View className="flex-row flex-wrap items-center justify-between gap-2">
+          <View style={styles.links}>
             {secondsLeft > 0 ? (
-              <Text
-                variant="subhead"
-                color="muted"
-                style={{ fontVariant: ["tabular-nums"], minHeight: 44, textAlignVertical: "center" }}
-              >
+              <Text style={[styles.countdown, { color: c.inkSecondary }]} maxFontSizeMultiplier={1.4}>
                 {t("auth.resendIn", { seconds: secondsLeft })}
               </Text>
             ) : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t("auth.resendOtp")}
-                accessibilityState={{ disabled: busy }}
-                onPress={() => void onResend()}
-                disabled={busy}
-                className="justify-center active:opacity-60"
-                style={{ minHeight: 44 }}
-              >
-                <Text variant="subhead" color="primary" className="font-semibold">
-                  {t("auth.resendOtp")}
-                </Text>
-              </Pressable>
+              <GlassLink label={t("auth.resendOtp")} onPress={() => void onResend()} isDisabled={busy} size="sm" />
             )}
-            <Pressable
-              accessibilityRole="button"
+            <GlassLink
+              label={t("auth.changePhone")}
               onPress={() => router.replace(authRoutes.login)}
-              className="flex-row items-center gap-1.5 active:opacity-60"
-              style={{ minHeight: 44 }}
-            >
-              <PencilLine size={16} color={muted} strokeWidth={2} />
-              <Text variant="subhead" color="muted">
-                {t("auth.changePhone")}
-              </Text>
-            </Pressable>
+              size="sm"
+            />
           </View>
-        </Card>
+        </AuthCard>
       </Reveal>
+
+      <ContactSupportLink />
     </AuthScaffold>
   );
 }
 
 const styles = StyleSheet.create({
-  hiddenInput: {
-    ...StyleSheet.absoluteFill,
-    opacity: 0.02,
-    color: "transparent",
-  },
+  sentTo: { flexDirection: "row", alignItems: "center", gap: 14 },
+  sentToText: { flex: 1, minWidth: 0, gap: 2 },
+  sentToLabel: { fontSize: 15, lineHeight: 20 },
+  phone: { fontSize: 19, lineHeight: 25, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  links: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 44 },
+  countdown: { fontSize: 15, lineHeight: 20, fontVariant: ["tabular-nums"] },
 });

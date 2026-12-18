@@ -64,7 +64,7 @@ import { attendanceVisual, formatPct, type AttendanceDay, type AttendanceMonthSu
 import { isActiveComplaint, isComplaintOverdue, type StudentComplaint } from "@/features/complaints/model";
 import { PassStatusPill } from "@/features/gate-pass/components";
 import { isPendingPass, passVisual, type StudentPass } from "@/features/gate-pass/model";
-import { summariseDues, type DuesInvoice } from "@/features/student/home-cards";
+import { summariseDues, type DuesInvoice } from "@/features/student/dues";
 import { useAvatarUrl } from "@/lib/avatar";
 import { APP_LOCALE, useFormatters } from "@/lib/format";
 import type { ParentChild } from "@/lib/parent";

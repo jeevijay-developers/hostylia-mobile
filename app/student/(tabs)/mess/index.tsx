@@ -1,14 +1,17 @@
 /**
- * Student Mess tab (Phase 2; web student.mess.tsx + StudentMessScreen).
+ * Student Mess tab (Phase 2; web student.mess.tsx + StudentMessScreen),
+ * Liquid Glass (2026-12, mockup 13): ambient ground, the glass tab header
+ * (lockup · bell · avatar; "Mess"), then frosted cards.
  *
  * - Segments (URL state `?view=today|week|history`): Today, Week, History —
  *   web's Today page + its Weekly Menu and Meal History sheets.
- * - Today: hero (meal count + served / next on the PROPERTY clock), today's
- *   menu (time, items, warden note, Served / Upcoming / Later, your rating),
- *   "How was today's food?" feedback, this week's special, meal timings.
+ * - Today: hero ("Today's meal / Lunch" + serve time, the meal photo with
+ *   its items, served / next on the PROPERTY clock and the meal count),
+ *   today's menu (time, items, warden note, Served / Upcoming / Later, your
+ *   rating), "How was today's food?" feedback, this week's special, timings.
  * - Feedback follows web exactly: today's meals only, only once served (or
- *   an untimed meal the window allows), one rating per meal, faces
- *   Great 5 / Good 4 / Average 3 / Poor 1, optional comment ≤ 500. Needs the
+ *   an untimed meal the window allows), one rating per meal, 1–5 stars
+ *   (stored 1..5), optional comment ≤ 500. Needs the
  *   `mess` edit permission (web canWrite); RLS `can_student_edit_mess` checks
  *   the permission, ownership and KYC again.
  * - Week: published menus for today … today + 6. History: the last 14 days
@@ -23,28 +26,23 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { CalendarX, CircleAlert, History, UserRoundX, UtensilsCrossed } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import {
   Banner,
-  Card,
   EmptyState,
+  FrostCard,
+  GlassSkeletonCard,
+  GlassScreen,
   Reveal,
-  Screen,
   SegmentedControl,
-  SkeletonCard,
-  Text,
+  useGlassInk,
+  type GlassScreenProps,
 } from "@/design";
-import {
-  MealFeedbackCard,
-  MealTimingsCard,
-  MenuDayList,
-  MessHeroCard,
-  RateMealSheet,
-  RatingAside,
-  TodayMenuCard,
-  WeeklySpecialCard,
-} from "@/features/mess/components";
+import { MealFeedbackCard, RateMealSheet } from "@/features/mess/feedback";
+import { MenuDayList, RatingAside } from "@/features/mess/menu-list";
+import { MealTimingsCard, TodayMenuCard, WeeklySpecialCard } from "@/features/mess/today-cards";
+import { MessTodayHero } from "@/features/mess/today-hero";
 import {
   HISTORY_DAYS,
   minutesNowInTimezone,
@@ -65,6 +63,7 @@ import {
 import { useStudentPermissions } from "@/features/permissions/student";
 import { useShellWorkspace } from "@/features/shell/shell-workspace";
 import { StudentKycGate } from "@/features/student/kyc/components";
+import { StudentTabHeader } from "@/features/student/StudentTabHeader";
 import { propertyToday } from "@/lib/property-time";
 import { studentStack } from "@/lib/routes";
 import { useStudentSelf } from "@/lib/student-queries";
@@ -73,6 +72,26 @@ type MessView = "today" | "week" | "history";
 
 function isMessView(v: string | undefined): v is MessView {
   return v === "today" || v === "week" || v === "history";
+}
+
+function MessHeader() {
+  const { t } = useTranslation();
+  return <StudentTabHeader title={t("student.messTitle")} subtitle={t("student.messDesc")} />;
+}
+
+/** The glass tab frame with the Mess header. */
+function MessShell(props: Omit<GlassScreenProps, "header" | "contentClassName">) {
+  return <GlassScreen {...props} header={<MessHeader />} contentClassName="gap-5" />;
+}
+
+/** A muted intro line on the ground (Week / History). */
+function GroundNote({ children }: { children: string }) {
+  const ink = useGlassInk();
+  return (
+    <Text style={[styles.note, ink.muted]} maxFontSizeMultiplier={1.4}>
+      {children}
+    </Text>
+  );
 }
 
 function StudentMessScreen() {
@@ -157,28 +176,28 @@ function StudentMessScreen() {
 
   if (!canView) {
     return (
-      <Screen>
-        <Card>
+      <MessShell>
+        <FrostCard radius={22}>
           <EmptyState icon={UtensilsCrossed} title={t("mess.noAccessTitle")} description={t("mess.noAccessBody")} isCompact />
-        </Card>
-      </Screen>
+        </FrostCard>
+      </MessShell>
     );
   }
 
   if (student.isLoading) {
     return (
-      <Screen>
-        <SkeletonCard lines={3} />
-        <SkeletonCard lines={4} />
-      </Screen>
+      <MessShell>
+        <GlassSkeletonCard lines={3} />
+        <GlassSkeletonCard lines={4} />
+      </MessShell>
     );
   }
 
   if (!s || !propertyId) {
     const isError = student.isError && !s;
     return (
-      <Screen refreshing={student.isRefetching} onRefresh={() => void student.refetch()}>
-        <Card>
+      <MessShell refreshing={student.isRefetching} onRefresh={() => void student.refetch()}>
+        <FrostCard radius={22}>
           <EmptyState
             icon={isError ? CircleAlert : UserRoundX}
             tone={isError ? "danger" : "neutral"}
@@ -187,15 +206,15 @@ function StudentMessScreen() {
             action={isError ? { label: t("common.retry"), onPress: () => void student.refetch() } : undefined}
             isCompact
           />
-        </Card>
-      </Screen>
+        </FrostCard>
+      </MessShell>
     );
   }
 
   return (
     <>
-      <Screen refreshing={refreshing} onRefresh={onRefresh} contentClassName="gap-5">
-        <Reveal index={0}>
+      <MessShell refreshing={refreshing} onRefresh={onRefresh}>
+        <Reveal index={1}>
           <SegmentedControl
             options={viewOptions}
             value={view}
@@ -206,11 +225,11 @@ function StudentMessScreen() {
 
         {view === "today" ? (
           <>
-            <Reveal index={1}>
-              <MessHeroCard schedule={schedule} isLoading={menusLoading} isError={menusError} />
+            <Reveal index={2}>
+              <MessTodayHero schedule={schedule} isLoading={menusLoading} isError={menusError} />
             </Reveal>
 
-            <Reveal index={2}>
+            <Reveal index={3}>
               <TodayMenuCard
                 schedule={schedule}
                 ratings={ratings}
@@ -222,7 +241,7 @@ function StudentMessScreen() {
               />
             </Reveal>
 
-            <Reveal index={3}>
+            <Reveal index={4}>
               <MealFeedbackCard
                 schedule={schedule}
                 ratings={ratings}
@@ -242,12 +261,12 @@ function StudentMessScreen() {
             </Reveal>
 
             {special ? (
-              <Reveal index={4}>
+              <Reveal index={5}>
                 <WeeklySpecialCard menu={special} />
               </Reveal>
             ) : null}
 
-            <Reveal index={5}>
+            <Reveal index={6}>
               <MealTimingsCard
                 schedule={schedule}
                 isLoading={menusLoading}
@@ -259,10 +278,8 @@ function StudentMessScreen() {
         ) : null}
 
         {view === "week" ? (
-          <View className="gap-4">
-            <Text variant="subhead" color="muted" className="px-1">
-              {t("mess.week.description")}
-            </Text>
+          <View style={styles.list}>
+            <GroundNote>{t("mess.week.description")}</GroundNote>
             <MenuDayList
               menus={weekMenus}
               today={today}
@@ -276,10 +293,8 @@ function StudentMessScreen() {
         ) : null}
 
         {view === "history" ? (
-          <View className="gap-4">
-            <Text variant="subhead" color="muted" className="px-1">
-              {t("mess.history.description", { count: HISTORY_DAYS })}
-            </Text>
+          <View style={styles.list}>
+            <GroundNote>{t("mess.history.description", { count: HISTORY_DAYS })}</GroundNote>
             {feedbackError ? (
               <Banner
                 tone="danger"
@@ -301,7 +316,7 @@ function StudentMessScreen() {
             />
           </View>
         ) : null}
-      </Screen>
+      </MessShell>
 
       <RateMealSheet
         isOpen={isRateOpen}
@@ -324,8 +339,13 @@ function StudentMessScreen() {
 /** Web gates this route until KYC is verified (src/lib/kyc.ts): the screen never mounts. */
 export default function StudentMessRoute() {
   return (
-    <StudentKycGate>
+    <StudentKycGate header={<MessHeader />}>
       <StudentMessScreen />
     </StudentKycGate>
   );
 }
+
+const styles = StyleSheet.create({
+  list: { gap: 16 },
+  note: { fontSize: 15, lineHeight: 20, paddingHorizontal: 4 },
+});

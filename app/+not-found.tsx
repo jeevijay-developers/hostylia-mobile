@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { BrandLockup } from "@/components/BrandLockup";
+import { BrandLockup } from "@/design/BrandLockup";
 import { Button } from "@/design/Button";
 import { goBackOrReplace } from "@/lib/navigation";
 import { useReleaseSplash } from "@/lib/splash";
@@ -27,7 +27,7 @@ export default function NotFoundScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "left", "right", "bottom"]}>
       <View className="flex-1 items-center justify-center px-8">
-        <BrandLockup variant="lockup" height={32} isDecorative />
+        <BrandLockup height={32} isDecorative />
 
         <View className="mt-10 mb-6 h-16 w-16 items-center justify-center rounded-2xl bg-default">
           <Compass size={32} color={colors.accent} strokeWidth={1.8} />

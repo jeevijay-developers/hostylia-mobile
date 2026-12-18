@@ -25,6 +25,7 @@ import { Platform, Pressable, View } from "react-native";
 import { cx } from "@/design/cx";
 import { haptics } from "@/design/haptics";
 import { hasExpoUI } from "@/design/native-ui";
+import { dateToHHMM, HHMM, hhmmToDate } from "@/design/picker-values";
 import { Text } from "@/design/Text";
 import { useFormatters } from "@/lib/format";
 import { useColorSchemeName, useCSSColor } from "@/theme/use-theme-colors";
@@ -45,18 +46,6 @@ export type TimeFieldProps = {
 };
 
 const STEP_MINUTES = 15;
-const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
-
-/** "HH:MM" → a Date on a fixed day with those device-local hours / minutes. */
-function toDate(value: string, fallback: string): Date {
-  const m = HHMM.exec(value) ?? HHMM.exec(fallback);
-  return new Date(2000, 0, 1, Number(m?.[1] ?? 8), Number(m?.[2] ?? 0));
-}
-
-function toValue(d: Date): string {
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
 function SmallButton({
   icon: Icon,
   label,
@@ -103,7 +92,7 @@ export function TimeField({
   const tint = useCSSColor("primary");
   const [isPicking, setPicking] = useState(false);
   const hasValue = HHMM.test(value);
-  const date = toDate(value, defaultTime);
+  const date = hhmmToDate(value, defaultTime);
   const shown = hasValue ? fmt.time(date) : t("picker.timeNotSet");
 
   const commit = (next: string) => {
@@ -155,13 +144,13 @@ export function TimeField({
               themeVariant={scheme}
               locale="en_IN"
               disabled={isDisabled}
-              onValueChange={(_event, next) => commit(toValue(next))}
+              onValueChange={(_event, next) => commit(dateToHHMM(next))}
             />
             {clear}
           </>
         ) : (
           <Pressable
-            onPress={() => commit(toValue(date))}
+            onPress={() => commit(dateToHHMM(date))}
             disabled={isDisabled}
             accessibilityRole="button"
             accessibilityLabel={t("picker.setTime", { label })}
@@ -208,7 +197,7 @@ export function TimeField({
             negativeButton={{ label: t("common.cancel") }}
             onValueChange={(_event, next) => {
               setPicking(false);
-              commit(toValue(next));
+              commit(dateToHHMM(next));
             }}
             onDismiss={() => setPicking(false)}
           />
@@ -218,7 +207,7 @@ export function TimeField({
   }
 
   // Fallback: steppers (no native picker module in this build).
-  const step = (minutes: number) => commit(toValue(new Date(date.getTime() + minutes * 60_000)));
+  const step = (minutes: number) => commit(dateToHHMM(new Date(date.getTime() + minutes * 60_000)));
   return (
     <View className={cx(container, "gap-3")} style={{ borderCurve: "continuous" }} testID={testID}>
       {text}

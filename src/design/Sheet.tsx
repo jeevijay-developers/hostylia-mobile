@@ -1,40 +1,49 @@
 /**
  * Sheet: the app's one bottom sheet. It wraps HeroUI `BottomSheet` (which is
- * @gorhom/bottom-sheet underneath, the library the existing sheets already
- * use) so every sheet gets the same chrome:
+ * @gorhom/bottom-sheet underneath) so every sheet gets the same Liquid Glass
+ * chrome (2026-12 mockups):
  * - iOS 26: a Liquid Glass background (`GlassSurface`), blurred backdrop.
- * - Older iOS / Android: HeroUI's solid overlay surface (Material 3 style
- *   modal sheet) over a token scrim.
- * - Title + description wired for accessibility, a labelled close button,
- *   a home-indicator-safe bottom inset, and interactive keyboard handling.
+ * - Older iOS / Android: the painted glass ground (`GlassSheetGround`: blue
+ *   gradient, glowing top rim, corner streak) over a token scrim.
+ * - A cyan grabber pill, a large bold title (announced as a header) with an
+ *   optional description, a glass circle close button (labelled), a
+ *   home-indicator-safe bottom inset, and interactive keyboard handling.
  *
  * Content sizes itself unless `snapPoints` are given. For long content use
  * `SheetScrollView` (gorhom's sheet-aware ScrollView) as the child.
  */
 import { BottomSheetScrollView, type BottomSheetBackgroundProps } from "@gorhom/bottom-sheet";
 import { BottomSheet } from "heroui-native";
+import { X } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { cx } from "@/design/cx";
+import { GlassCircleButton } from "@/design/glass/GlassCircleButton";
+import { GlassSheetGround, SHEET_RADIUS } from "@/design/glass/GlassSheetGround";
 import { GlassSurface, hasLiquidGlass } from "@/design/GlassSurface";
 import { useOverlayPresence } from "@/design/overlay-presence";
-import { radius } from "@/theme/tokens";
+import { useGlassUi } from "@/theme/use-theme-colors";
 
 /** Gorhom sheet-aware ScrollView: use as the Sheet child for long content. */
 export const SheetScrollView = BottomSheetScrollView;
 
 /** Liquid Glass sheet background (iOS 26 only). */
-function GlassSheetBackground({ style, pointerEvents }: BottomSheetBackgroundProps) {
+function LiquidGlassSheetBackground({ style, pointerEvents }: BottomSheetBackgroundProps) {
   return (
     <GlassSurface
       pointerEvents={pointerEvents}
-      radius={radius.sheet}
+      radius={SHEET_RADIUS}
       style={[style, { backgroundColor: "transparent" }]}
     />
   );
+}
+
+/** Painted glass ground (Android, iOS < 26). */
+function PaintedSheetBackground({ style, pointerEvents }: BottomSheetBackgroundProps) {
+  return <GlassSheetGround hasRim style={style} pointerEvents={pointerEvents} />;
 }
 
 export type SheetProps = {
@@ -65,6 +74,7 @@ export function Sheet({
   contentClassName,
 }: SheetProps) {
   const { t } = useTranslation();
+  const c = useGlassUi();
   const insets = useSafeAreaInsets();
   // While open, nothing else (the notification priming sheet) slides up over it.
   useOverlayPresence(isOpen);
@@ -82,19 +92,33 @@ export function Sheet({
           keyboardBehavior="interactive"
           keyboardBlurBehavior="restore"
           android_keyboardInputMode="adjustResize"
-          backgroundComponent={hasLiquidGlass ? GlassSheetBackground : undefined}
-          backgroundClassName={hasLiquidGlass ? "bg-transparent" : undefined}
+          backgroundComponent={hasLiquidGlass ? LiquidGlassSheetBackground : PaintedSheetBackground}
+          backgroundClassName="bg-transparent"
+          handleIndicatorStyle={[styles.grabber, { backgroundColor: c.sheetGrabber }]}
           contentContainerClassName={cx("gap-4", contentClassName)}
           contentContainerProps={{ style: { paddingBottom: Math.max(insets.bottom, 16) + 8 } }}
         >
           {title || hasCloseButton ? (
-            <View className="flex-row items-start gap-3">
-              <View className="min-w-0 flex-1 gap-1">
-                {title ? <BottomSheet.Title maxFontSizeMultiplier={1.8}>{title}</BottomSheet.Title> : null}
-                {description ? <BottomSheet.Description>{description}</BottomSheet.Description> : null}
+            <View style={styles.header}>
+              <View style={styles.headerText}>
+                {title ? (
+                  <BottomSheet.Title style={[styles.title, { color: c.ink }]} maxFontSizeMultiplier={1.6}>
+                    {title}
+                  </BottomSheet.Title>
+                ) : null}
+                {description ? (
+                  <BottomSheet.Description style={[styles.description, { color: c.inkSecondary }]}>
+                    {description}
+                  </BottomSheet.Description>
+                ) : null}
               </View>
               {hasCloseButton ? (
-                <BottomSheet.Close accessibilityLabel={t("common.close")} hitSlop={8} />
+                <GlassCircleButton
+                  icon={X}
+                  size={44}
+                  onPress={() => onOpenChange(false)}
+                  accessibilityLabel={t("common.close")}
+                />
               ) : null}
             </View>
           ) : null}
@@ -105,3 +129,11 @@ export function Sheet({
     </BottomSheet>
   );
 }
+
+const styles = StyleSheet.create({
+  grabber: { width: 52, height: 5, borderRadius: 3 },
+  header: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  headerText: { flex: 1, minWidth: 0, gap: 4, paddingTop: 4 },
+  title: { fontSize: 27, lineHeight: 33, fontWeight: "700", letterSpacing: -0.3 },
+  description: { fontSize: 16, lineHeight: 22 },
+});

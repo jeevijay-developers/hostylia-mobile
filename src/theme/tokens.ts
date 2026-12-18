@@ -604,3 +604,339 @@ export const printColors = {
   good: "#15803d",
   bad: "#b91c1c",
 } as const;
+
+/* ─── Liquid Glass shell (startup + student home) ─────────────────────── */
+
+/**
+ * The 2026-12 "next level" redesign: an airy blue ambient ground, frosted
+ * content cards and a Liquid Glass navigation layer (tab bar, header bell).
+ * Values are sampled from the approved light / dark mockups. Used by the
+ * Liquid Glass kit (`src/design/LiquidGlass.tsx`, `src/design/glass/*`, the
+ * shared `Sheet`), `StartupScreen` and `GlassTabBar`; screens not yet
+ * redesigned keep the semantic palette above.
+ */
+export type GlassUiColors = {
+  /** Ambient ground: vertical gradient stops + soft corner glows. */
+  groundTop: string;
+  groundMid: string;
+  groundBottom: string;
+  glowA: string;
+  glowB: string;
+  /** Text on the ground and on frosted cards. */
+  ink: string;
+  inkSecondary: string;
+  inkTertiary: string;
+  /** Frosted content card: fill, top sheen, rim, shadow. */
+  cardFill: string;
+  cardSheen: string;
+  cardRim: string;
+  cardShadow: string;
+  /** Thin vertical divider inside row cards. */
+  divider: string;
+  /** Icon wells + their glyphs. */
+  wellBlue: string;
+  wellBlueInk: string;
+  wellMint: string;
+  wellMintInk: string;
+  /** Quick action glyphs. */
+  actionPass: string;
+  actionIssue: string;
+  actionLeave: string;
+  actionNotices: string;
+  actionKyc: string;
+  /** Secondary pill buttons ("View menu", "Request"). */
+  pillFill: string;
+  pillRim: string;
+  pillInk: string;
+  /** Fees hero card. */
+  heroFrom: string;
+  heroVia: string;
+  heroTo: string;
+  heroWave: string;
+  heroWaveSoft: string;
+  heroRim: string;
+  heroInk: string;
+  heroButtonFill: string;
+  heroButtonInk: string;
+  heroChipFill: string;
+  heroChipInk: string;
+  heroDangerChipFill: string;
+  heroDangerChipInk: string;
+  heroSuccessChipFill: string;
+  heroSuccessChipInk: string;
+  /** Unread / alert dot (bell). */
+  alertDot: string;
+  /** Navigation-layer glass fill without a live blur (Android, older iOS). */
+  navFill: string;
+  /** Tab bar. */
+  tabActiveFill: string;
+  tabActiveInk: string;
+  tabInk: string;
+  tabCenterFill: string;
+  tabCenterInk: string;
+  tabBadge: string;
+  tabBadgeInk: string;
+  /** Startup screen. */
+  startupGround: string;
+  startupGlow: string;
+  startupShapeFill: string;
+  startupShapeRim: string;
+  startupTrack: string;
+  startupBarFrom: string;
+  startupBarTo: string;
+  startupInk: string;
+  /** Accent glyphs on glass (form label icons, detail row icons, notes). */
+  accentInk: string;
+  /** Bottom sheet ground: vertical gradient, top rim + glow, corner streak, grabber. */
+  sheetGroundTop: string;
+  sheetGroundBottom: string;
+  sheetRim: string;
+  sheetGlow: string;
+  sheetStreak: string;
+  sheetGrabber: string;
+  /** Glass form fields (input, select, picker buttons). */
+  fieldFill: string;
+  fieldRim: string;
+  fieldRimFocus: string;
+  fieldPlaceholder: string;
+  /** Primary glow button, "aqua" tone (sheets): gradient stops, glow, label. */
+  buttonAquaFrom: string;
+  buttonAquaTo: string;
+  buttonAquaGlow: string;
+  /** Primary glow button, "brand" tone (sign in): gradient stops, glow. */
+  buttonBrandFrom: string;
+  buttonBrandTo: string;
+  buttonBrandGlow: string;
+  /** Label on either glow button tone + the white top highlight. */
+  buttonInk: string;
+  buttonSheen: string;
+  /** Text links ("Forgot password?", "Sign in with OTP"). */
+  linkInk: string;
+  /** Destructive outline button (Sign out) + field errors. */
+  dangerFill: string;
+  dangerRim: string;
+  dangerInk: string;
+  dangerGlow: string;
+  /** Star rating. */
+  starFill: string;
+  starGlow: string;
+  starOutline: string;
+  /** Switch. */
+  switchTrackOn: string;
+  switchTrackOff: string;
+  switchThumb: string;
+  /** Checkbox: checked fill + check glyph (unchecked uses the field fill / rim). */
+  checkboxOn: string;
+  checkboxCheck: string;
+  /** Chips: success (Verified / Allocated), info (Dark), neutral glass (dates, times). */
+  chipSuccessFill: string;
+  chipSuccessInk: string;
+  chipInfoFill: string;
+  chipInfoInk: string;
+  chipNeutralFill: string;
+  chipNeutralRim: string;
+  chipNeutralInk: string;
+  /** Dashed "Add photo" tile rim. */
+  dashedRim: string;
+};
+
+export const glassUi: Readonly<Record<ColorScheme, Readonly<GlassUiColors>>> = {
+  light: {
+    groundTop: "#e4f0fd",
+    groundMid: "#eaf5fe",
+    groundBottom: "#c8eafd",
+    glowA: "#cdeffc",
+    glowB: "#d9e6ff",
+    ink: "#0b1f44",
+    inkSecondary: "#4a586e",
+    inkTertiary: "#5d6b82",
+    cardFill: "#ffffff6b",
+    cardSheen: "#ffffffb3",
+    cardRim: "#ffffffd9",
+    cardShadow: "#4a7fb52e",
+    divider: "#a9c3dd",
+    wellBlue: "#cdeefc",
+    wellBlueInk: "#1d4f91",
+    wellMint: "#cff3ec",
+    wellMintInk: "#0f8a6a",
+    actionPass: "#0e8fa0",
+    actionIssue: "#2563eb",
+    actionLeave: "#0f766e",
+    actionNotices: "#6d3bef",
+    actionKyc: "#c2410c",
+    pillFill: "#d6eafe",
+    pillRim: "#ffffffcc",
+    pillInk: "#1257d6",
+    heroFrom: "#0b2f73",
+    heroVia: "#0b4cb4",
+    heroTo: "#0b72f0",
+    heroWave: "#3fe3f0",
+    heroWaveSoft: "#7fd6ff",
+    heroRim: "#9fd4ff99",
+    heroInk: "#ffffff",
+    heroButtonFill: "#eef5ff",
+    heroButtonInk: "#0b2470",
+    heroChipFill: "#f6e3ae",
+    heroChipInk: "#5b4100",
+    heroDangerChipFill: "#ffd6d6",
+    heroDangerChipInk: "#8f1111",
+    heroSuccessChipFill: "#c9f5dd",
+    heroSuccessChipInk: "#0b5b33",
+    alertDot: "#ff2d5f",
+    navFill: "#eaf4fdf7",
+    tabActiveFill: "#cfe3fd",
+    tabActiveInk: "#0057ff",
+    tabInk: "#1a2b45",
+    tabCenterFill: "#e3f3fe",
+    tabCenterInk: "#073e75",
+    tabBadge: "#ff2d5f",
+    tabBadgeInk: "#ffffff",
+    startupGround: "#f3f8fe",
+    startupGlow: "#c4ecfc",
+    startupShapeFill: "#dceefb",
+    startupShapeRim: "#ffffff",
+    startupTrack: "#dcebfa",
+    startupBarFrom: "#1e7bf0",
+    startupBarTo: "#22e3f5",
+    startupInk: "#1d2b45",
+    accentInk: "#0b74c9",
+    sheetGroundTop: "#f7fbff",
+    sheetGroundBottom: "#e2effc",
+    sheetRim: "#ffffffe6",
+    sheetGlow: "#7fc8f04d",
+    sheetStreak: "#9fe3fb",
+    sheetGrabber: "#4aa8e8",
+    fieldFill: "#ffffff8c",
+    fieldRim: "#9fb3cc",
+    fieldRimFocus: "#1e7bf0",
+    fieldPlaceholder: "#66758c",
+    buttonAquaFrom: "#8fe1ff",
+    buttonAquaTo: "#3fa9f5",
+    buttonAquaGlow: "#3fa9f566",
+    buttonBrandFrom: "#0a6cff",
+    buttonBrandTo: "#1ef0fa",
+    buttonBrandGlow: "#1ec8fa66",
+    buttonInk: "#061a3d",
+    buttonSheen: "#ffffff99",
+    linkInk: "#1a3ad6",
+    dangerFill: "#ffffff8c",
+    dangerRim: "#e5484d",
+    dangerInk: "#c62828",
+    dangerGlow: "#e5484d40",
+    starFill: "#f5a524",
+    starGlow: "#f5a52466",
+    starOutline: "#6b7a90",
+    switchTrackOn: "#1e7bf0",
+    switchTrackOff: "#c5d3e3",
+    switchThumb: "#ffffff",
+    checkboxOn: "#1a3ad6",
+    checkboxCheck: "#ffffff",
+    chipSuccessFill: "#c9f5dd",
+    chipSuccessInk: "#0b5b33",
+    chipInfoFill: "#cdeefc",
+    chipInfoInk: "#0b4f7a",
+    chipNeutralFill: "#ffffff99",
+    chipNeutralRim: "#ffffffe6",
+    chipNeutralInk: "#1d3a5f",
+    dashedRim: "#4aa8e8",
+  },
+  dark: {
+    groundTop: "#021632",
+    groundMid: "#020f24",
+    groundBottom: "#00040f",
+    glowA: "#0a4a7a",
+    glowB: "#0b2f6b",
+    ink: "#f2f5fa",
+    inkSecondary: "#9db7d2",
+    inkTertiary: "#b7c6d8",
+    cardFill: "#12305666",
+    cardSheen: "#3f7fc02e",
+    cardRim: "#4f86bd59",
+    cardShadow: "#00000066",
+    divider: "#2e4d6e",
+    wellBlue: "#123e5e",
+    wellBlueInk: "#cfe9ff",
+    wellMint: "#0c4645",
+    wellMintInk: "#4be3b5",
+    actionPass: "#5ee6f0",
+    actionIssue: "#5b9bff",
+    actionLeave: "#5ee0c9",
+    actionNotices: "#a08bfa",
+    actionKyc: "#fdba74",
+    pillFill: "#163a63",
+    pillRim: "#2c6ba8",
+    pillInk: "#5aa9f2",
+    heroFrom: "#041d4a",
+    heroVia: "#0638a8",
+    heroTo: "#0a5cf0",
+    heroWave: "#2fe0f0",
+    heroWaveSoft: "#4fa8ff",
+    heroRim: "#4fd8ffb3",
+    heroInk: "#ffffff",
+    heroButtonFill: "#8fc2f2",
+    heroButtonInk: "#061a57",
+    heroChipFill: "#fbebae",
+    heroChipInk: "#5b4100",
+    heroDangerChipFill: "#ffc9c9",
+    heroDangerChipInk: "#7f0f0f",
+    heroSuccessChipFill: "#bff3d6",
+    heroSuccessChipInk: "#0b5b33",
+    alertDot: "#f56178",
+    navFill: "#0a2140fa",
+    tabActiveFill: "#0f3a75",
+    tabActiveInk: "#3b9bff",
+    tabInk: "#d6dee8",
+    tabCenterFill: "#2f6595",
+    tabCenterInk: "#ffffff",
+    tabBadge: "#f56178",
+    tabBadgeInk: "#ffffff",
+    startupGround: "#040e1e",
+    startupGlow: "#0a5a72",
+    startupShapeFill: "#0a2440",
+    startupShapeRim: "#1e6aa0",
+    startupTrack: "#13294a",
+    startupBarFrom: "#1e7bf0",
+    startupBarTo: "#22e3f5",
+    startupInk: "#c9d3e0",
+    accentInk: "#4fd6f0",
+    sheetGroundTop: "#0c2c55",
+    sheetGroundBottom: "#061a35",
+    sheetRim: "#46c8f5b3",
+    sheetGlow: "#3fd3ff4d",
+    sheetStreak: "#3fe0ff",
+    sheetGrabber: "#5cc8f0",
+    fieldFill: "#0f2e5466",
+    fieldRim: "#3f72a8",
+    fieldRimFocus: "#4fd6f0",
+    fieldPlaceholder: "#8ea4bf",
+    buttonAquaFrom: "#a6ecff",
+    buttonAquaTo: "#4fb6f7",
+    buttonAquaGlow: "#38bdf880",
+    buttonBrandFrom: "#0a6cff",
+    buttonBrandTo: "#19ecfa",
+    buttonBrandGlow: "#19c8fa80",
+    buttonInk: "#061a3d",
+    buttonSheen: "#ffffffb3",
+    linkInk: "#22d3ee",
+    dangerFill: "#2a10244d",
+    dangerRim: "#ff6b7a",
+    dangerInk: "#ff7a85",
+    dangerGlow: "#ff4d6d66",
+    starFill: "#fbbf24",
+    starGlow: "#f59e0b99",
+    starOutline: "#e6eef8",
+    switchTrackOn: "#22c6ee",
+    switchTrackOff: "#1f3a5c",
+    switchThumb: "#ffffff",
+    checkboxOn: "#22d3ee",
+    checkboxCheck: "#04101f",
+    chipSuccessFill: "#4be3b5",
+    chipSuccessInk: "#04261c",
+    chipInfoFill: "#5cd0f5",
+    chipInfoInk: "#04203a",
+    chipNeutralFill: "#16406a99",
+    chipNeutralRim: "#4f86bd80",
+    chipNeutralInk: "#dbe7f5",
+    dashedRim: "#4fd6f0",
+  },
+};

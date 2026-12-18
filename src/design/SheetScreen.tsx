@@ -1,23 +1,25 @@
 /**
  * SheetScreen: the body of a native form-sheet route (Profile & Settings,
- * Switch child, Emergency contact). One frame for all of them:
+ * Switch child, Emergency contact), styled like the in-app `Sheet`:
  * - On iOS 26 the sheet itself is Liquid Glass, so the body paints no ground
- *   (an opaque `bg-background` would flatten it); below iOS 26 and on
- *   Android it uses the app background.
+ *   (an opaque one would flatten it); below iOS 26 and on Android it paints
+ *   the glass sheet ground (`GlassSheetGround`: blue gradient + streak).
  * - `contentInsetAdjustmentBehavior="never"` (the sheet has no bars) and
  *   bottom padding of the safe area + 32, so the last button clears the
  *   home indicator / Android 3-button navigation at the full detent.
- * - A `title2` header, an optional subtitle and an optional close button.
+ * - A large bold title, an optional subtitle and an optional glass close
+ *   button. The native sheet draws its own grabber.
  */
 import { X } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { IconButton } from "@/design/Button";
 import { cx } from "@/design/cx";
+import { GlassCircleButton } from "@/design/glass/GlassCircleButton";
+import { GlassSheetGround } from "@/design/glass/GlassSheetGround";
 import { hasLiquidGlass } from "@/design/GlassSurface";
-import { Text } from "@/design/Text";
+import { useGlassUi } from "@/theme/use-theme-colors";
 
 export type SheetScreenProps = {
   /** Already-translated. */
@@ -33,31 +35,43 @@ export type SheetScreenProps = {
 
 export function SheetScreen({ title, subtitle, closeLabel, onClose, contentClassName, children }: SheetScreenProps) {
   const insets = useSafeAreaInsets();
+  const c = useGlassUi();
   return (
-    <ScrollView
-      className={cx("flex-1", !hasLiquidGlass && "bg-background")}
-      contentContainerClassName={cx("gap-4 px-4 pt-3", contentClassName)}
-      contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
-      contentInsetAdjustmentBehavior="never"
-      nestedScrollEnabled
-      showsVerticalScrollIndicator={false}
-    >
-      <View className="gap-1 pt-2">
-        <View className="flex-row items-center justify-between gap-3">
-          <Text variant="title2" accessibilityRole="header" className="min-w-0 flex-1">
-            {title}
-          </Text>
-          {closeLabel && onClose ? (
-            <IconButton icon={X} variant="tertiary" accessibilityLabel={closeLabel} onPress={onClose} />
+    <View style={styles.flex}>
+      {hasLiquidGlass ? null : <GlassSheetGround pointerEvents="none" style={StyleSheet.absoluteFill} />}
+      <ScrollView
+        style={styles.flex}
+        contentContainerClassName={cx("gap-4 px-4 pt-3", contentClassName)}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+        contentInsetAdjustmentBehavior="never"
+        nestedScrollEnabled
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <View style={styles.row}>
+            <Text style={[styles.title, { color: c.ink }]} accessibilityRole="header" maxFontSizeMultiplier={1.6}>
+              {title}
+            </Text>
+            {closeLabel && onClose ? (
+              <GlassCircleButton icon={X} size={44} accessibilityLabel={closeLabel} onPress={onClose} />
+            ) : null}
+          </View>
+          {subtitle ? (
+            <Text style={[styles.subtitle, { color: c.inkSecondary }]} maxFontSizeMultiplier={1.6}>
+              {subtitle}
+            </Text>
           ) : null}
         </View>
-        {subtitle ? (
-          <Text variant="footnote" color="muted">
-            {subtitle}
-          </Text>
-        ) : null}
-      </View>
-      {children}
-    </ScrollView>
+        {children}
+      </ScrollView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  header: { gap: 4, paddingTop: 8 },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  title: { flex: 1, minWidth: 0, fontSize: 27, lineHeight: 33, fontWeight: "700", letterSpacing: -0.3 },
+  subtitle: { fontSize: 15, lineHeight: 20 },
+});

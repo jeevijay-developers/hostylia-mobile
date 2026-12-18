@@ -1,9 +1,10 @@
 /**
- * Profile & Settings (`/student/settings`), a native form sheet on the outer
- * Stack, opened by the header avatar. One shared, role-aware implementation.
+ * Student Profile hub (`/student/settings`), a full-screen glass page pushed
+ * on the outer Stack by the header avatar (Home and every tab root). Other
+ * roles keep the shared Profile & Settings sheet.
  */
-import { ProfileSettingsSheet } from "@/features/shell/ProfileSettingsSheet";
+import { StudentProfileHub } from "@/features/student/profile-hub/ProfileHubScreen";
 
-export default function SettingsSheetRoute() {
-  return <ProfileSettingsSheet />;
+export default function StudentProfileHubRoute() {
+  return <StudentProfileHub />;
 }

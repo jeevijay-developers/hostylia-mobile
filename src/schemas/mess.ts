@@ -1,6 +1,7 @@
 /**
  * Student mess feedback: the one schema for the mobile rating form. Mirrors
- * web `MealFeedbackCard` (one face rating per meal, optional comment ≤ 500,
+ * web `MealFeedbackCard` (one 1–5 star rating per meal, web offers faces
+ * 5/4/3/1; optional comment ≤ 500,
  * trimmed, empty → null) and the DB (`mess_feedback_rating_check` 1..5,
  * UNIQUE (mess_menu_id, student_id)). Messages are i18n keys.
  */

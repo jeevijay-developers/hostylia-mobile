@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import {
+  AmbientGround,
   Banner,
   Button,
   Card,
@@ -36,7 +37,16 @@ import { isReceivedPayment, isUuid } from "../model";
 import { PAYMENT_LIMIT, useStudentPayments } from "../queries";
 import type { FeesViewer, PaymentsMode } from "../viewer";
 
-export function PaymentsView({ viewer, header }: { viewer: FeesViewer; header?: ReactNode }) {
+export function PaymentsView({
+  viewer,
+  header,
+  isGlassGround = false,
+}: {
+  viewer: FeesViewer;
+  header?: ReactNode;
+  /** Sit on the ambient Liquid Glass ground (student Fees tab). */
+  isGlassGround?: boolean;
+}) {
   const { t } = useTranslation();
   const router = useRouter();
   const params = useLocalSearchParams<{ mode?: string; invoiceId?: string }>();
@@ -122,37 +132,44 @@ export function PaymentsView({ viewer, header }: { viewer: FeesViewer; header?: 
   }
 
   return (
-    <Screen refreshing={q.isRefetching} onRefresh={() => void q.refetch()} contentClassName="gap-4">
-      {header ? <Reveal index={0}>{header}</Reveal> : null}
-      <SegmentedControl
-        options={[
-          { value: "history", label: t("fees.payments.history") },
-          { value: "receipts", label: t("fees.payments.receipts") },
-        ]}
-        value={mode}
-        onChange={setMode}
-        accessibilityLabel={t("fees.payments.modeLabel")}
-      />
-      <Text variant="subhead" color="muted">
-        {mode === "receipts" ? t("fees.payments.receiptsBody") : t("fees.payments.historyBody")}
-      </Text>
-      {mode === "receipts" ? <Banner tone="info" icon={Info} description={t("fees.payments.receiptsHint")} /> : null}
-      {mode === "receipts" && invoiceId ? (
-        <Card className="flex-row items-center justify-between gap-2 py-2 pl-4 pr-2">
-          <Text variant="subhead" color="muted" className="min-w-0 flex-1">
-            {t("fees.payments.invoiceFilter", { number: filterInvoiceNumber ?? "" })}
-          </Text>
-          <Button
-            label={t("fees.payments.showAll")}
-            icon={X}
-            variant="ghost"
-            size="sm"
-            accessibilityLabel={t("fees.payments.showAllA11y")}
-            onPress={() => router.setParams({ invoiceId: undefined })}
-          />
-        </Card>
-      ) : null}
-      {list}
-    </Screen>
+    <AmbientGround isOn={isGlassGround}>
+      <Screen
+        className={isGlassGround ? "bg-transparent" : undefined}
+        refreshing={q.isRefetching}
+        onRefresh={() => void q.refetch()}
+        contentClassName="gap-4"
+      >
+        {header ? <Reveal index={0}>{header}</Reveal> : null}
+        <SegmentedControl
+          options={[
+            { value: "history", label: t("fees.payments.history") },
+            { value: "receipts", label: t("fees.payments.receipts") },
+          ]}
+          value={mode}
+          onChange={setMode}
+          accessibilityLabel={t("fees.payments.modeLabel")}
+        />
+        <Text variant="subhead" color="muted">
+          {mode === "receipts" ? t("fees.payments.receiptsBody") : t("fees.payments.historyBody")}
+        </Text>
+        {mode === "receipts" ? <Banner tone="info" icon={Info} description={t("fees.payments.receiptsHint")} /> : null}
+        {mode === "receipts" && invoiceId ? (
+          <Card className="flex-row items-center justify-between gap-2 py-2 pl-4 pr-2">
+            <Text variant="subhead" color="muted" className="min-w-0 flex-1">
+              {t("fees.payments.invoiceFilter", { number: filterInvoiceNumber ?? "" })}
+            </Text>
+            <Button
+              label={t("fees.payments.showAll")}
+              icon={X}
+              variant="ghost"
+              size="sm"
+              accessibilityLabel={t("fees.payments.showAllA11y")}
+              onPress={() => router.setParams({ invoiceId: undefined })}
+            />
+          </Card>
+        ) : null}
+        {list}
+      </Screen>
+    </AmbientGround>
   );
 }

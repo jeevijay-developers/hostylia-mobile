@@ -47,10 +47,88 @@ export { IconWell, type IconWellProps } from "./IconWell";
 export { APP_ICONS, AppIcon, tabIcon, type AppIconName, type AppIconProps } from "./icons";
 export { hasExpoUI } from "./native-ui";
 export { KeyValueRow, type KeyValueRowProps } from "./KeyValueRow";
+export {
+  AmbientBackground,
+  FrostCard,
+  FrostPill,
+  GateIcon,
+  GlassChrome,
+  useSvgId,
+  type FrostCardProps,
+} from "./LiquidGlass";
+export { BrandLockup, type BrandLockupProps } from "./BrandLockup";
+// Liquid Glass kit (2026-12): content rows, buttons, fields, controls, headers.
+export { PAGE_PADDING, useGlassInk, type GlyphComponent } from "./glass/shared";
+export {
+  GlassCardTitle,
+  GlassChevron,
+  GlassChip,
+  GlassDetailRow,
+  GlassDivider,
+  GlassIconWell,
+  GlassList,
+  GlassListItem,
+  GlassMediaCard,
+  GlassNote,
+  GlassRowCard,
+  GlassSectionTitle,
+  GlassSummaryRow,
+  RowPillButton,
+  type GlassChipTone,
+  type GlassIconWellProps,
+  type GlassListItemProps,
+  type GlassMediaCardProps,
+  type GlassRowCardProps,
+} from "./glass/GlassRows";
+export { GlassLink, GlowButton, type GlassLinkProps, type GlowButtonProps } from "./glass/GlowButton";
+export { GlassCircleButton, type GlassCircleButtonProps } from "./glass/GlassCircleButton";
+export { GlassChoiceChip, type GlassChoiceChipProps } from "./glass/GlassChoiceChip";
+export {
+  GlassFieldIconButton,
+  GlassFieldLabel,
+  GlassFieldMessage,
+  GlassFieldShell,
+  GlassSelectField,
+  GlassTextField,
+  type GlassFieldShellProps,
+  type GlassSelectFieldProps,
+  type GlassTextFieldProps,
+} from "./glass/GlassField";
+export {
+  GlassDateField,
+  GlassDateTimeField,
+  GlassTimeField,
+  type GlassDateFieldProps,
+  type GlassDateTimeFieldProps,
+  type GlassTimeFieldProps,
+} from "./glass/GlassPickers";
+export {
+  DashedAddTile,
+  GlassCheckbox,
+  GlassSwitchRow,
+  StarRating,
+  type DashedAddTileProps,
+  type GlassCheckboxProps,
+  type GlassSwitchRowProps,
+  type StarRatingProps,
+} from "./glass/GlassControls";
+export { GlassCityBackdrop, type GlassCityBackdropProps } from "./glass/GlassCityBackdrop";
+export {
+  GlassScreenHeader,
+  TabRootHeader,
+  type GlassScreenHeaderProps,
+  type TabRootHeaderAvatar,
+  type TabRootHeaderProps,
+} from "./glass/GlassHeaders";
+export { AmbientGround, GlassScreen, type GlassScreenProps } from "./glass/GlassScreen";
+export { GlassSheetGround, SHEET_RADIUS } from "./glass/GlassSheetGround";
+export { GlassHeroButton, GlassHeroSurface } from "./glass/GlassHero";
+export { glassChipTone, useGlassToneGlyph } from "./glass/tone";
 export { ListRow, ListSeparator, type ListRowProps, type SwipeAction } from "./ListRow";
 export { LiveIndicator, type LiveIndicatorProps } from "./LiveIndicator";
 export { MetricStrip, type MetricStripItem, type MetricStripProps } from "./MetricStrip";
 export {
+  FloatingTabBarInsetContext,
   Screen,
   ScreenRefreshControl,
   ScreenView,
@@ -64,6 +142,7 @@ export { SectionHeader, type SectionHeaderProps } from "./SectionHeader";
 export { SegmentedControl, type SegmentOption, type SegmentedControlProps } from "./SegmentedControl";
 export { Sheet, SheetScrollView, type SheetProps } from "./Sheet";
 export {
+  GlassSkeletonCard,
   Skeleton,
   SkeletonCard,
   SkeletonCircle,

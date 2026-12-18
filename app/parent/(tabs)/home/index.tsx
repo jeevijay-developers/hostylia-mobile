@@ -96,7 +96,7 @@ import { useParentNoticeReads } from "@/features/parent/notices";
 import { ParentLoadingSkeleton, ParentScopeGate } from "@/features/parent/ParentScopeGate";
 import { useChildGateEvents, useChildGateRealtime, useChildKyc, useParentNotices } from "@/features/parent/queries";
 import type { ParentScope } from "@/features/parent/scope";
-import { summariseDues } from "@/features/student/home-cards";
+import { summariseDues } from "@/features/student/dues";
 import { useStudentInvoices } from "@/features/fees/queries";
 import { useMyProfileSummary } from "@/features/shell/header";
 import { useNow } from "@/hooks/use-now";

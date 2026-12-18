@@ -13,11 +13,14 @@
  *   a later meal of the day is already served, never while an earlier meal is
  *   still to come, otherwise at its meal type's earliest plausible start
  *   (7:00 / 12:00 / 16:00 / 19:00; OTHER: as soon as nothing before it is pending).
- * - One rating per (meal, student) (DB unique key). Faces: Great 5, Good 4,
- *   Average 3, Poor 1; older ratings of 2 read as "Poor".
+ * - One rating per (meal, student) (DB unique key), 1..5 (`mess_feedback_rating_check`).
+ *   Students pick 1–5 stars (mobile, 2026-12); web offers the faces Great 5,
+ *   Good 4, Average 3, Poor 1. Staff buckets (`ratingFace`) use the same five
+ *   labels as the student stars (Great 5 … Fair 2, Poor 1).
  * - "Today" and "now" are the PROPERTY's wall clock (plan D6).
  */
 import {
+  Annoyed,
   Coffee,
   ConciergeBell,
   Cookie,
@@ -248,6 +251,24 @@ export function scheduleToday<T extends MessMenuLike>(
   });
 }
 
+/** The meal to feature (Home, Mess hero): the next one up, else an untimed one, else the last served. */
+export function featuredMeal<T extends MessMenuLike>(
+  schedule: ReadonlyArray<ScheduledMeal<T>>,
+): { meal: ScheduledMeal<T>; isNext: boolean } | null {
+  const next = schedule.find((s) => s.status === "upcoming");
+  if (next) return { meal: next, isNext: true };
+  const untimed = schedule.find((s) => s.status === "unscheduled");
+  if (untimed) return { meal: untimed, isNext: false };
+  const last = schedule[schedule.length - 1];
+  return last ? { meal: last, isNext: false } : null;
+}
+
+/** "Dal, rice, roti & sabzi". */
+export function joinMenuItems(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  return `${items.slice(0, -1).join(", ")} & ${items[items.length - 1]}`;
+}
+
 function isPending(s: ScheduledMeal): boolean {
   return s.status === "upcoming" || s.status === "later";
 }
@@ -377,20 +398,21 @@ export function relativeDay(iso: string, today: string): "today" | "tomorrow" | 
 
 // ─── Ratings ────────────────────────────────────────────────────────────────
 
-export type RatingFace = "great" | "good" | "average" | "poor";
+/** Highest star rating (DB `mess_feedback_rating_check` 1..5). */
+export const RATING_MAX = 5;
 
-/** Web RATING_OPTIONS: Great 5, Good 4, Average 3, Poor 1 (2 is not offered). */
-export const RATING_OPTIONS: ReadonlyArray<{ rating: number; face: RatingFace; icon: LucideIcon }> = [
-  { rating: 5, face: "great", icon: Laugh },
-  { rating: 4, face: "good", icon: Smile },
-  { rating: 3, face: "average", icon: Meh },
-  { rating: 1, face: "poor", icon: Frown },
-];
+/** Star count (1..5) → translation key of its caption under `mess.rating.stars.*`. */
+export function starCaptionKey(rating: number): string {
+  return `mess.rating.stars.${Math.max(1, Math.min(RATING_MAX, Math.round(rating)))}`;
+}
 
-/** Face for a stored rating (1..5); an older 2 still reads as "Poor". */
+export type RatingFace = "great" | "good" | "average" | "fair" | "poor";
+
+/** Staff feedback face for a stored rating (1..5); matches the student star captions. */
 export function ratingFace(rating: number): { face: RatingFace; icon: LucideIcon } {
   if (rating >= 5) return { face: "great", icon: Laugh };
   if (rating === 4) return { face: "good", icon: Smile };
   if (rating === 3) return { face: "average", icon: Meh };
+  if (rating === 2) return { face: "fair", icon: Annoyed };
   return { face: "poor", icon: Frown };
 }

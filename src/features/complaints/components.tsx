@@ -4,10 +4,11 @@
  * - `ComplaintStatusPill` / `ComplaintPriorityPill`: tone + icon + label.
  * - `ComplaintListRow`: one complaint in the list (category icon, title,
  *   number · category, raised date, status).
- * - Chips: `ChoiceChip` from `@/design` (44pt radio chip).
- * - `ComplaintFilterSheet`: priority, category, sort (web ComplaintFiltersSheet).
+ * - `ComplaintFilterSheet`: priority, category, sort (web ComplaintFiltersSheet),
+ *   glass chips + glow button on the glass sheet.
  * - `CategoryPickerSheet` + `CategoryField`: the hostel's categories with their
- *   description, default priority and target time (web category select).
+ *   description, default priority and target time (web category select); the
+ *   picker rows are glass (it is a sheet, glass for every role).
  * - `PriorityAutoNote`: "Priority is set automatically" in place of a
  *   priority picker (CMP1: the database sets it on insert, no one changes it).
  * - `PhotoPickerField`: up to 3 photos from the camera or the library, with
@@ -24,6 +25,7 @@ import type { TFunction } from "i18next";
 import {
   Bell,
   Camera,
+  Check,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -56,11 +58,15 @@ import {
   Banner,
   Button,
   Card,
-  ChoiceChip,
   cx,
   EmptyState,
+  GlassChoiceChip,
+  GlassIconWell,
+  GlassLink,
+  GlowButton,
   haptics,
   IconWell,
+  useGlassToneGlyph,
   ListRow,
   ListSeparator,
   Sheet,
@@ -81,7 +87,7 @@ import {
   complaintCommentSchema,
 } from "@/schemas/complaint";
 import { mediaOverlay } from "@/theme/tokens";
-import { useCSSColor, useToneColors } from "@/theme/use-theme-colors";
+import { useCSSColor, useGlassUi, useToneColors } from "@/theme/use-theme-colors";
 
 import {
   ANY,
@@ -89,6 +95,7 @@ import {
   categoryVisual,
   complaintPriorityVisual,
   complaintStatusVisual,
+  DEFAULT_LIST_FILTERS,
   formatSla,
   isOwnComment,
   MAX_COMPLAINT_PHOTOS,
@@ -177,9 +184,10 @@ export function ComplaintListRow({
 // ─── Chips ──────────────────────────────────────────────────────────────────
 
 function ChipGroup({ label, children }: { label: string; children: ReactNode }) {
+  const c = useGlassUi();
   return (
     <View className="gap-2">
-      <Text variant="subhead" className="font-semibold">
+      <Text variant="subhead" className="font-semibold" style={{ color: c.ink }}>
         {label}
       </Text>
       <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel={label}>
@@ -226,7 +234,7 @@ export function ComplaintFilterSheet({
     >
       <SheetScrollView contentContainerStyle={{ gap: 20, paddingBottom: 24 }}>
         <ChipGroup label={t("complaints.filters.priority")}>
-          <ChoiceChip
+          <GlassChoiceChip
             label={t("complaints.filters.any")}
             isSelected={draft.priority === ANY}
             onPress={() => setDraft((d) => ({ ...d, priority: ANY }))}
@@ -234,7 +242,7 @@ export function ComplaintFilterSheet({
           {COMPLAINT_PRIORITIES.map((p) => {
             const v = complaintPriorityVisual(p);
             return (
-              <ChoiceChip
+              <GlassChoiceChip
                 key={p}
                 label={t(v.labelKey)}
                 icon={v.icon}
@@ -246,13 +254,13 @@ export function ComplaintFilterSheet({
         </ChipGroup>
         {categories.length > 0 ? (
           <ChipGroup label={t("complaints.filters.category")}>
-            <ChoiceChip
+            <GlassChoiceChip
               label={t("complaints.filters.any")}
               isSelected={draft.category === ANY}
               onPress={() => setDraft((d) => ({ ...d, category: ANY }))}
             />
             {categories.map((c) => (
-              <ChoiceChip
+              <GlassChoiceChip
                 key={c.key}
                 label={c.key === UNCATEGORISED || !c.name ? t("complaints.filters.uncategorised") : c.name}
                 icon={categoryVisual(c.name).icon}
@@ -264,7 +272,7 @@ export function ComplaintFilterSheet({
         ) : null}
         <ChipGroup label={t("complaints.filters.sort")}>
           {sorts.map((s) => (
-            <ChoiceChip
+            <GlassChoiceChip
               key={s.value}
               label={s.label}
               isSelected={draft.sort === s.value}
@@ -272,23 +280,18 @@ export function ComplaintFilterSheet({
             />
           ))}
         </ChipGroup>
-        <View className="gap-2">
-          <Button
+        <View className="items-center gap-4">
+          <GlowButton
             label={t("complaints.filters.apply")}
-            size="lg"
-            isFullWidth
             onPress={() => {
               onApply(draft);
               onOpenChange(false);
             }}
           />
-          <Button
+          <GlassLink
             label={t("complaints.filters.reset")}
-            variant="ghost"
-            size="lg"
-            isFullWidth
             onPress={() => {
-              onApply({ priority: ANY, category: ANY, sort: "newest" });
+              onApply(DEFAULT_LIST_FILTERS);
               onOpenChange(false);
             }}
           />
@@ -370,6 +373,59 @@ export function CategoryField({
   );
 }
 
+/** One category in the picker: tinted well, name, what it covers, priority / target time. */
+function CategoryPickRow({
+  category,
+  isSelected,
+  onPress,
+}: {
+  category: ComplaintCategory;
+  isSelected: boolean;
+  onPress: () => void;
+}) {
+  const { t } = useTranslation();
+  const c = useGlassUi();
+  const visual = categoryVisual(category.name);
+  const glyph = useGlassToneGlyph(visual.tone);
+  const hint = categoryHint(category, t);
+  return (
+    <Pressable
+      onPress={() => {
+        haptics.selection();
+        onPress();
+      }}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: isSelected, checked: isSelected }}
+      accessibilityLabel={`${category.name}. ${category.description ?? ""} ${hint}`}
+      className="flex-row items-start gap-3 rounded-2xl border px-3 py-3 active:opacity-70"
+      // Subtle selected state (field fill + focus rim) so the row's inks keep
+      // their contrast in both themes.
+      style={{
+        minHeight: 56,
+        backgroundColor: isSelected ? c.fieldFill : "transparent",
+        borderColor: isSelected ? c.fieldRimFocus : "transparent",
+        boxShadow: isSelected ? `0px 0px 12px ${c.buttonAquaGlow}` : undefined,
+      }}
+    >
+      <GlassIconWell icon={visual.icon} color={glyph.color} fill={glyph.fill} size={40} iconSize={22} />
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text variant="body" className="font-semibold" style={{ color: c.ink }}>
+          {category.name}
+        </Text>
+        {category.description ? (
+          <Text variant="footnote" style={{ color: c.inkSecondary }}>
+            {category.description}
+          </Text>
+        ) : null}
+        <Text variant="caption1" style={{ color: c.inkTertiary }}>
+          {hint}
+        </Text>
+      </View>
+      {isSelected ? <Check size={22} color={c.accentInk} strokeWidth={2.4} /> : null}
+    </Pressable>
+  );
+}
+
 export function CategoryPickerSheet({
   isOpen,
   onOpenChange,
@@ -393,43 +449,18 @@ export function CategoryPickerSheet({
       snapPoints={["85%"]}
     >
       <SheetScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-        <View accessibilityRole="radiogroup" accessibilityLabel={t("complaints.form.category")}>
-          {categories.map((c, i) => {
-            const visual = categoryVisual(c.name);
-            const isSelected = c.id === selectedId;
-            return (
-              <View key={c.id}>
-                {i > 0 ? <ListSeparator /> : null}
-                <Pressable
-                  onPress={() => {
-                    haptics.selection();
-                    onSelect(c);
-                    onOpenChange(false);
-                  }}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: isSelected, checked: isSelected }}
-                  accessibilityLabel={`${c.name}. ${c.description ?? ""} ${categoryHint(c, t)}`}
-                  className={cx("flex-row items-start gap-3 rounded-xl px-2 py-3 active:opacity-70", isSelected && "bg-tone-brand-bg")}
-                  style={{ minHeight: 56 }}
-                >
-                  <IconWell icon={visual.icon} tone={visual.tone} size={36} />
-                  <View className="min-w-0 flex-1 gap-0.5">
-                    <Text variant="body" className={cx("font-semibold", isSelected && "text-tone-brand")}>
-                      {c.name}
-                    </Text>
-                    {c.description ? (
-                      <Text variant="footnote" color="muted">
-                        {c.description}
-                      </Text>
-                    ) : null}
-                    <Text variant="caption1" color="muted">
-                      {categoryHint(c, t)}
-                    </Text>
-                  </View>
-                </Pressable>
-              </View>
-            );
-          })}
+        <View className="gap-1" accessibilityRole="radiogroup" accessibilityLabel={t("complaints.form.category")}>
+          {categories.map((category) => (
+            <CategoryPickRow
+              key={category.id}
+              category={category}
+              isSelected={category.id === selectedId}
+              onPress={() => {
+                onSelect(category);
+                onOpenChange(false);
+              }}
+            />
+          ))}
         </View>
       </SheetScrollView>
     </Sheet>
@@ -463,20 +494,18 @@ export function PriorityAutoNote() {
 
 const THUMB = 92;
 
-export function PhotoPickerField({
-  photos,
-  onChange,
-  isDisabled,
-  maxPhotos = MAX_COMPLAINT_PHOTOS,
-}: {
-  photos: readonly PickedPhoto[];
-  onChange: (next: PickedPhoto[]) => void;
-  isDisabled?: boolean;
-  maxPhotos?: number;
-}) {
+/**
+ * Camera / library picking for a complaint's photos: appends up to `maxPhotos`,
+ * toasts the too-large / unreadable / camera-denied cases. Shared by the
+ * classic `PhotoPickerField` and the glass form.
+ */
+export function useComplaintPhotoPicking(
+  photos: readonly PickedPhoto[],
+  onChange: (next: PickedPhoto[]) => void,
+  maxPhotos: number = MAX_COMPLAINT_PHOTOS,
+) {
   const { t } = useTranslation();
   const notify = useNotify();
-  const muted = useCSSColor("mutedForeground");
   const [isBusy, setBusy] = useState(false);
   const room = maxPhotos - photos.length;
 
@@ -505,6 +534,24 @@ export function PhotoPickerField({
       setBusy(false);
     }
   }
+
+  return { isBusy, room, add };
+}
+
+export function PhotoPickerField({
+  photos,
+  onChange,
+  isDisabled,
+  maxPhotos = MAX_COMPLAINT_PHOTOS,
+}: {
+  photos: readonly PickedPhoto[];
+  onChange: (next: PickedPhoto[]) => void;
+  isDisabled?: boolean;
+  maxPhotos?: number;
+}) {
+  const { t } = useTranslation();
+  const muted = useCSSColor("mutedForeground");
+  const { isBusy, room, add } = useComplaintPhotoPicking(photos, onChange, maxPhotos);
 
   return (
     <View className="gap-2">

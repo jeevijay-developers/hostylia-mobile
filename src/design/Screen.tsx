@@ -16,11 +16,13 @@
  * For virtualised lists (FlashList / FlatList), spread
  * `useScreenListProps()` on the list instead, so it gets the same insets.
  */
-import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { NavigationContext, NavigationRouteContext } from "expo-router/react-navigation";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import {
   Platform,
   RefreshControl,
   ScrollView,
+  type RefreshControlProps,
   View,
   type ScrollViewProps,
   type ViewProps,
@@ -42,10 +44,31 @@ const CONTENT_BOTTOM_GAP = 24;
  */
 export type ScreenBottomInset = "tabs" | "safe" | "none";
 
+/**
+ * Height (dp, safe area included) a FLOATING tab bar covers at the bottom of
+ * its tab ROOT screens (`GlassTabBar`). `null` outside such a shell. The bar
+ * hides on pushed screens, so those get the plain safe-area inset instead.
+ */
+export const FloatingTabBarInsetContext = createContext<number | null>(null);
+
+/** True when this screen is the first route of its Stack (a tab root). */
+function useIsStackRoot(): boolean {
+  const navigation = useContext(NavigationContext);
+  const route = useContext(NavigationRouteContext);
+  if (!navigation || !route) return true;
+  const state = navigation.getState?.();
+  return !state || state.routes[0]?.key === route.key;
+}
+
 /** Bottom padding for the screen's content for the given inset mode. */
 export function useScreenBottomPadding(bottomInset: ScreenBottomInset = "tabs"): number {
   const insets = useSafeAreaInsets();
+  const floatingBar = useContext(FloatingTabBarInsetContext);
+  const isRoot = useIsStackRoot();
   if (bottomInset === "none") return 0;
+  if (floatingBar !== null && bottomInset === "tabs") {
+    return isRoot ? floatingBar + CONTENT_BOTTOM_GAP : insets.bottom + CONTENT_BOTTOM_GAP;
+  }
   if (bottomInset === "safe" && Platform.OS !== "ios") {
     return insets.bottom + CONTENT_BOTTOM_GAP;
   }
@@ -65,11 +88,17 @@ const PULL_GRACE_MS = 1000;
  * pushes the content down under the large title. The pull ends when
  * `refreshing` goes true → false, or after `PULL_GRACE_MS` when it never
  * turned true.
+ *
+ * Every other prop is forwarded: on Android, `ScrollView` clones its
+ * `refreshControl` element and passes ITSELF in as `children` (plus a
+ * `style`), so dropping them leaves the native refresh layout empty: a
+ * blank screen and a Fabric mounting crash.
  */
 export function ScreenRefreshControl({
   refreshing,
   onRefresh,
-}: {
+  ...forwarded
+}: Omit<RefreshControlProps, "refreshing" | "onRefresh"> & {
   refreshing: boolean;
   onRefresh: () => void;
 }) {
@@ -100,6 +129,7 @@ export function ScreenRefreshControl({
 
   return (
     <RefreshControl
+      {...forwarded}
       refreshing={isPulling}
       onRefresh={handleRefresh}
       tintColor={tint}

@@ -1,30 +1,57 @@
 /**
- * Signed-out chrome (login, OTP): one scaffold and the phone / password
- * fields, built on the design primitives and semantic tokens so light,
- * dark and large text all work (Phase 1 reference screen).
+ * Signed-out chrome (login, OTP) in the Liquid Glass look, light and dark:
  *
- * - `AuthScaffold`: safe-area ground + keyboard-avoiding scroll, content
- *   centred and capped at a readable width on tablets.
- * - `AuthBrandHeader`: the brand lockup (image, theme-aware) with an optional
- *   title and subtitle; shrinks while the keyboard is open.
- * - `PhoneField` / `PasswordField`: `TextInputField` with the "+91" prefix
- *   and the show/hide toggle (44pt, labelled).
- * - `AuthFooterLink`: "New here? Apply to a hostel".
+ * - `AuthScaffold`: the ambient glass ground with the glass "buildings"
+ *   along the bottom, a keyboard-avoiding scroll column capped at a readable
+ *   width on tablets. The buildings step aside while the keyboard is open
+ *   (the window shrinks on Android and they would rise under the fields).
+ * - `AuthBrandHeader`: the centred Hostylia lockup, an optional glass back
+ *   button, then a left-aligned big title and subtitle; shrinks while the
+ *   keyboard is open.
+ * - `AuthCard`: the frosted form card with the lit top / bottom edges.
+ * - `AuthFooterLink`: "Prompt  Action" line ("New here? Apply to a hostel").
+ * - `ContactSupportLink`: "Need help signing in? Contact support" (mail to
+ *   the support address, with the address shown if no mail app opens).
  *
- * No glass here: the login card is content on a solid surface.
+ * Content surfaces are frosted (no live blur); only the back button is
+ * navigation-layer glass.
  */
-import { Eye, EyeOff } from "lucide-react-native";
+import { ChevronLeft } from "lucide-react-native";
 import type { ReactNode, RefObject } from "react";
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
-import { Text } from "@/design/Text";
-import { TextInputField } from "@/design/TextInputField";
-import { useThemedBrandLogo } from "@/theme/brand-logo";
-import { useCSSColor } from "@/theme/use-theme-colors";
+import { useOpenLegalUrl } from "@/components/LegalLinks";
+import {
+  AmbientBackground,
+  BrandLockup,
+  FrostCard,
+  GlassCircleButton,
+  GlassCityBackdrop,
+  haptics,
+  PAGE_PADDING,
+  useKeyboardVisible,
+  useSvgId,
+} from "@/design";
+import { SUPPORT_EMAIL } from "@/lib/legal";
+import { useGlassUi } from "@/theme/use-theme-colors";
 
 /** Content column width cap (phones fill the width; tablets stay readable). */
 const MAX_CONTENT_WIDTH = 460;
+const CARD_RADIUS = 28;
+
+// ─── Scaffold ───────────────────────────────────────────────────────────────
 
 export function AuthScaffold({
   scrollRef,
@@ -35,206 +62,189 @@ export function AuthScaffold({
   onScrollY?: (y: number) => void;
   children: ReactNode;
 }) {
+  const isKeyboardVisible = useKeyboardVisible();
   return (
-    <SafeAreaView style={{ flex: 1 }} className="bg-background" edges={["top", "left", "right", "bottom"]}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
-      >
-        <ScrollView
-          ref={scrollRef}
-          style={{ flex: 1 }}
-          contentContainerStyle={{
-            flexGrow: 1,
-            justifyContent: "center",
-            paddingHorizontal: 20,
-            paddingVertical: 24,
-          }}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
-          showsVerticalScrollIndicator={false}
-          onScroll={onScrollY ? (e) => onScrollY(e.nativeEvent.contentOffset.y) : undefined}
-          scrollEventThrottle={16}
+    <View style={styles.flex}>
+      <AmbientBackground />
+      {isKeyboardVisible ? null : <GlassCityBackdrop height="30%" />}
+      <SafeAreaView style={styles.flex} edges={["top", "left", "right", "bottom"]}>
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
         >
-          <View style={{ width: "100%", maxWidth: MAX_CONTENT_WIDTH, alignSelf: "center", gap: 20 }}>
-            {children}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
-  );
-}
-
-export function AuthBrandHeader({
-  title,
-  subtitle,
-  compact = false,
-}: {
-  title?: string;
-  subtitle?: string;
-  compact?: boolean;
-}) {
-  const { source, aspect } = useThemedBrandLogo();
-  const height = compact ? 40 : 56;
-  return (
-    <View className="items-center gap-4">
-      <Image
-        source={source}
-        style={{ height, width: Math.min(height * aspect, 240) }}
-        resizeMode="contain"
-        accessibilityRole="image"
-        accessibilityLabel="Hostylia"
-      />
-      {title ? (
-        <View className="items-center gap-1.5 px-2">
-          <Text variant={compact ? "title2" : "title1"} className="text-center tracking-tight">
-            {title}
-          </Text>
-          {subtitle && !compact ? (
-            <Text variant="callout" color="muted" className="text-center">
-              {subtitle}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
+          <ScrollView
+            ref={scrollRef}
+            style={styles.flex}
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+            showsVerticalScrollIndicator={false}
+            onScroll={onScrollY ? (e) => onScrollY(e.nativeEvent.contentOffset.y) : undefined}
+            scrollEventThrottle={16}
+          >
+            <View style={styles.column}>{children}</View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
     </View>
   );
 }
 
-export function PhoneField({
-  fieldRef,
-  value,
-  onChangeText,
-  onFocus,
-  onSubmitEditing,
-  isDisabled,
-  label,
-  placeholder,
-  errorMessage,
+// ─── Header ─────────────────────────────────────────────────────────────────
+
+export function AuthBrandHeader({
+  title,
+  subtitle,
+  onBack,
 }: {
-  fieldRef?: RefObject<View | null>;
-  value: string;
-  onChangeText: (v: string) => void;
-  onFocus?: () => void;
-  onSubmitEditing?: () => void;
-  isDisabled?: boolean;
-  label: string;
-  placeholder: string;
-  errorMessage?: string | null;
+  title: string;
+  subtitle?: string;
+  /** Shows a glass back button left of the lockup. */
+  onBack?: () => void;
 }) {
+  const { t } = useTranslation();
+  const c = useGlassUi();
+  // Keyboard open: smaller lockup and title, no subtitle, so the focused
+  // field (or the OTP boxes) stays above the keyboard on short phones.
+  const compact = useKeyboardVisible();
   return (
-    <TextInputField
-      fieldRef={fieldRef}
-      label={label}
-      value={value}
-      onChangeText={onChangeText}
-      onFocus={onFocus}
-      onSubmitEditing={onSubmitEditing}
-      isDisabled={isDisabled}
-      errorMessage={errorMessage}
-      placeholder={placeholder}
-      keyboardType="phone-pad"
-      textContentType="telephoneNumber"
-      autoComplete="tel"
-      returnKeyType="go"
-      leading={
-        <Text variant="body" className="pl-1 font-semibold" style={{ fontVariant: ["tabular-nums"] }}>
-          +91
+    <View style={compact ? styles.headerCompact : styles.header}>
+      <View style={styles.lockupRow}>
+        {onBack ? (
+          <GlassCircleButton
+            icon={ChevronLeft}
+            onPress={onBack}
+            accessibilityLabel={t("common.back")}
+            size={44}
+            style={styles.back}
+          />
+        ) : null}
+        <BrandLockup height={compact ? 40 : 58} />
+      </View>
+      <View style={styles.titles}>
+        <Text
+          accessibilityRole="header"
+          style={[compact ? styles.titleCompact : styles.title, { color: c.ink }]}
+          maxFontSizeMultiplier={1.3}
+        >
+          {title}
         </Text>
-      }
-      accessibilityHint="+91"
-      testID="login-phone-input"
-    />
+        {subtitle && !compact ? (
+          <Text style={[styles.subtitle, { color: c.inkSecondary }]} maxFontSizeMultiplier={1.4}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+    </View>
   );
 }
 
-export function PasswordField({
-  fieldRef,
-  value,
-  onChangeText,
-  onFocus,
-  onSubmitEditing,
-  show,
-  onToggleShow,
-  showLabel,
-  hideLabel,
-  label,
-  placeholder,
-  isDisabled,
-}: {
-  fieldRef?: RefObject<View | null>;
-  value: string;
-  onChangeText: (v: string) => void;
-  onFocus?: () => void;
-  onSubmitEditing?: () => void;
-  show: boolean;
-  onToggleShow: () => void;
-  showLabel: string;
-  hideLabel: string;
-  label: string;
-  placeholder: string;
-  isDisabled?: boolean;
-}) {
-  const muted = useCSSColor("mutedForeground");
+// ─── Card ───────────────────────────────────────────────────────────────────
+
+/** A lit edge: a short cyan streak fading out at both ends, with a soft halo. */
+function EdgeStreak({ edge, style }: { edge: "top" | "bottom"; style: ViewStyle }) {
+  const c = useGlassUi();
+  const id = useSvgId("edge");
   return (
-    <TextInputField
-      fieldRef={fieldRef}
-      label={label}
-      value={value}
-      onChangeText={onChangeText}
-      onFocus={onFocus}
-      onSubmitEditing={onSubmitEditing}
-      isDisabled={isDisabled}
-      placeholder={placeholder}
-      secureTextEntry={!show}
-      autoComplete="current-password"
-      textContentType="password"
-      autoCapitalize="none"
-      autoCorrect={false}
-      returnKeyType="go"
-      trailing={
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={show ? hideLabel : showLabel}
-          onPress={onToggleShow}
-          className="items-center justify-center active:opacity-60"
-          style={{ width: 44, height: 44 }}
-        >
-          {show ? (
-            <EyeOff size={20} color={muted} strokeWidth={2} />
-          ) : (
-            <Eye size={20} color={muted} strokeWidth={2} />
-          )}
-        </Pressable>
-      }
-    />
+    <View pointerEvents="none" style={[styles.streak, edge === "top" ? styles.streakTop : styles.streakBottom, style]}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor={c.sheetStreak} stopOpacity={0} />
+            <Stop offset="0.6" stopColor={c.sheetStreak} stopOpacity={1} />
+            <Stop offset="1" stopColor={c.sheetStreak} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" rx={3} fill={`url(#${id})`} opacity={0.28} />
+        <Rect x="0" y="2" width="100%" height="2" rx={1} fill={`url(#${id})`} />
+      </Svg>
+    </View>
   );
 }
+
+/** The frosted form card (login, OTP). */
+export function AuthCard({ children }: { children: ReactNode }) {
+  const c = useGlassUi();
+  return (
+    <FrostCard radius={CARD_RADIUS} style={[styles.card, { boxShadow: `0px 12px 32px ${c.cardShadow}` }]}>
+      <EdgeStreak edge="top" style={styles.streakTopSpan} />
+      <EdgeStreak edge="bottom" style={styles.streakBottomSpan} />
+      {children}
+    </FrostCard>
+  );
+}
+
+// ─── Footer links ───────────────────────────────────────────────────────────
 
 export function AuthFooterLink({
   prompt,
   action,
   onPress,
+  accessibilityHint,
 }: {
   prompt: string;
   action: string;
   onPress: () => void;
+  accessibilityHint?: string;
 }) {
+  const c = useGlassUi();
   return (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={`${prompt} ${action}`}
-      onPress={onPress}
-      className="items-center justify-center self-center px-3 active:opacity-60"
-      style={{ minHeight: 44 }}
+      accessibilityHint={accessibilityHint}
+      onPress={() => {
+        haptics.selection();
+        onPress();
+      }}
+      style={({ pressed }) => [styles.footerLink, pressed && styles.pressed]}
     >
-      <Text variant="subhead" color="muted" className="text-center">
-        {prompt}{" "}
-        <Text variant="subhead" color="primary" className="font-semibold">
-          {action}
-        </Text>
+      <Text style={[styles.footerText, { color: c.ink }]} maxFontSizeMultiplier={1.4}>
+        {prompt}{"  "}
+        <Text style={[styles.footerAction, { color: c.linkInk }]}>{action}</Text>
       </Text>
     </Pressable>
   );
 }
+
+/** "Need help signing in? Contact support": opens a mail to the support address. */
+export function ContactSupportLink() {
+  const { t } = useTranslation();
+  const open = useOpenLegalUrl();
+  return (
+    <AuthFooterLink
+      prompt={t("login.needHelp")}
+      action={t("login.contactSupport")}
+      accessibilityHint={t("login.contactSupportHint")}
+      onPress={() => open(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(t("login.supportSubject"))}`)}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  scrollContent: { flexGrow: 1, paddingHorizontal: PAGE_PADDING + 4, paddingTop: 28, paddingBottom: 32 },
+  column: { width: "100%", maxWidth: MAX_CONTENT_WIDTH, alignSelf: "center", gap: 20 },
+
+  header: { gap: 40, paddingBottom: 6 },
+  headerCompact: { gap: 16 },
+  lockupRow: { alignItems: "center", justifyContent: "center", minHeight: 44 },
+  back: { position: "absolute", left: 0 },
+  titles: { gap: 6, paddingHorizontal: 4 },
+  title: { fontSize: 34, lineHeight: 40, fontWeight: "800", letterSpacing: -0.6 },
+  titleCompact: { fontSize: 26, lineHeight: 32, fontWeight: "800", letterSpacing: -0.4 },
+  subtitle: { fontSize: 18, lineHeight: 24 },
+
+  card: { padding: 22, gap: 18 },
+  streak: { position: "absolute", height: 6 },
+  streakTop: { top: -3 },
+  streakBottom: { bottom: -3 },
+  streakTopSpan: { left: "30%", right: "6%" },
+  streakBottomSpan: { left: "12%", right: "38%" },
+
+  footerLink: { minHeight: 44, alignItems: "center", justifyContent: "center", alignSelf: "center", paddingHorizontal: 12 },
+  footerText: { fontSize: 16, lineHeight: 22, textAlign: "center" },
+  footerAction: { fontWeight: "700" },
+  pressed: { opacity: 0.6 },
+});

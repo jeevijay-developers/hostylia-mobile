@@ -1,11 +1,11 @@
 /**
- * Student Home (Phase 1 reference screen 2).
+ * Student Home — Liquid Glass redesign (2026-12).
  *
- * Under the native large title "Home": greeting, KYC banner, room/bed card,
- * dues summary with the Pay CTA (→ Fees tab), today's mess, the gate pass
- * that matters now, "Attendance & Leave" (this month's %), the move-out
- * notice (or "Give notice" under the room while the stay is ACTIVE), quick
- * actions and the notice board (pinned / newest four, unread marked).
+ * Over the ambient ground, top to bottom: the glass header (Hostylia
+ * lockup, bell, avatar → Profile & Settings; greeting, "Residency • City"), the KYC / error
+ * banners when relevant, Room + Attendance tiles, the Fees hero (Pay now →
+ * Fees tab), Quick actions (four), Today (next meal, gate pass) and the
+ * newest notices. The floating glass tab bar sits above (tabs layout).
  *
  * Gates, as web StudentHome: Fees, Gate pass, Mess, Attendance and Notices
  * show only once KYC is verified AND the module is on (web `showFees` …
@@ -19,16 +19,22 @@
  */
 import { useRouter } from "expo-router";
 import {
-  CalendarOff,
+  Building2,
+  Calendar,
   CircleAlert,
   DoorOpen,
+  Droplet,
   FileUp,
+  GraduationCap,
   IndianRupee,
   Megaphone,
-  MessageSquareWarning,
-  QrCode,
+  PartyPopper,
   ShieldAlert,
+  Siren,
   UserRound,
+  Utensils,
+  Wrench,
+  type LucideIcon,
 } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,40 +44,52 @@ import { RoomAllocationSheet } from "@/components/student/RoomAllocationSheet";
 import {
   Banner,
   Button,
-  Card,
   EmptyState,
+  FrostCard,
+  GateIcon,
+  GlassRowCard,
+  GlassSectionTitle,
+  GlassSkeletonCard,
+  GlassScreen,
   Reveal,
-  Screen,
-  SectionHeader,
-  SkeletonCard,
-  Text,
+  RowPillButton,
 } from "@/design";
-import { AttendanceHomeCard } from "@/features/attendance/components";
-import { useAttendanceMonthSummary } from "@/features/attendance/queries";
-import { pickHeadlinePass } from "@/features/gate-pass/model";
+import { useAttendanceMonthRecords } from "@/features/attendance/queries";
+import { isOverduePass, pickHeadlinePass } from "@/features/gate-pass/model";
 import { useMyGatePasses } from "@/features/gate-pass/queries";
-import { MessHomeCard } from "@/features/mess/components";
-import { minutesNowInTimezone, scheduleToday } from "@/features/mess/model";
+import {
+  featuredMeal,
+  formatServeTime,
+  joinMenuItems,
+  mealVisual,
+  menuItemNames,
+  menuTitle,
+  minutesNowInTimezone,
+  scheduleToday,
+} from "@/features/mess/model";
 import { usePropertyClock, useTodayMenus } from "@/features/mess/queries";
 import { MoveOutHomeCard, stayStage } from "@/features/move-out/components";
 import { useMyMoveOutNotice } from "@/features/move-out/queries";
-import { NoticeCard } from "@/features/notices/components";
-import { homeNotices, isNoticeUnread } from "@/features/notices/model";
+import { homeNotices, isNoticeUnread, noticeCategory, noticeTime, type NoticeCategory } from "@/features/notices/model";
 import { usePropertyDayKey, useStudentNoticeReads, useStudentNotices } from "@/features/notices/queries";
 import { useStudentPermissions } from "@/features/permissions/student";
 import { useShellWorkspace } from "@/features/shell/shell-workspace";
+import { summariseDues } from "@/features/student/dues";
 import {
-  DuesCard,
-  GatePassStatusCard,
-  QuickActions,
-  RoomCard,
-  type QuickAction,
-} from "@/features/student/home-cards";
+  FeesHero,
+  InfoTile,
+  MealCard,
+  QuickActionRow,
+  type GlassQuickAction,
+} from "@/features/student/home-glass";
+import { StudentTabHeader } from "@/features/student/StudentTabHeader";
+import { useStudentInvoices } from "@/features/fees/queries";
+import { useFormatters } from "@/lib/format";
 import { usePropertyToday } from "@/lib/property-time";
 import { studentStack, studentTab } from "@/lib/routes";
-import { useKycComplete, useStudentSelf } from "@/lib/student-queries";
 import { useShellNavigate } from "@/lib/shell-navigation";
-import { useStudentInvoices } from "@/features/fees/queries";
+import { useKycComplete, useStudentSelf } from "@/lib/student-queries";
+import { useGlassUi } from "@/theme/use-theme-colors";
 
 function greetingKey(hour: number): string {
   if (hour >= 5 && hour < 12) return "studentHome.greeting.morning";
@@ -80,10 +98,20 @@ function greetingKey(hour: number): string {
   return "studentHome.greeting.night";
 }
 
+const NOTICE_ICON: Record<NoticeCategory, LucideIcon> = {
+  MESS: Utensils,
+  MAINTENANCE: Droplet,
+  ACADEMIC: GraduationCap,
+  FACILITIES: Building2,
+  EVENT: PartyPopper,
+  EMERGENCY: Siren,
+};
+
 export default function StudentHomeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const shellNavigate = useShellNavigate();
+  const c = useGlassUi();
   const [roomSheetOpen, setRoomSheetOpen] = useState(false);
   // Links only target tabs the shell rendered (module flags, resolved before mount).
   const can = useShellWorkspace().permissions.can;
@@ -107,6 +135,7 @@ export default function StudentHomeScreen() {
   const studentId = s?.id ?? null;
   const propertyId = s?.property_id ?? null;
   const { today, tz } = usePropertyToday(propertyId);
+  const fmt = useFormatters(tz);
 
   const {
     complete: kycComplete,
@@ -134,14 +163,16 @@ export default function StudentHomeScreen() {
   // Notices module off or KYC pending: no section, no read (same feed + cache as the Notices screen).
   const notices = useStudentNotices(showNotices ? propertyId : null);
   const noticeDay = usePropertyDayKey(showNotices ? propertyId : null);
+  const noticeFmt = useFormatters(noticeDay.tz);
   const reads = useStudentNoticeReads();
   const boardNotices = useMemo(
-    () => homeNotices(notices.data ?? [], notices.now, noticeDay.dayKey),
+    () => homeNotices(notices.data ?? [], notices.now, noticeDay.dayKey).slice(0, 2),
     [notices.data, notices.now, noticeDay.dayKey],
   );
-  // Web AttendanceLeaveSummary: this month's %, only once KYC is verified (RLS needs it too).
+  // Attendance tile: whether today has a mark, only once KYC is verified (RLS needs it too).
   const showAttendance = canAttendance && kycComplete;
-  const attendance = useAttendanceMonthSummary(showAttendance ? studentId : null, today.slice(0, 7));
+  const attendance = useAttendanceMonthRecords(showAttendance ? studentId : null, today.slice(0, 7));
+  const markedToday = (attendance.data ?? []).some((r) => r.attendance_date === today);
   const moveOut = useMyMoveOutNotice(canNotice ? studentId : null);
   const notice = moveOut.data ?? null;
 
@@ -167,79 +198,101 @@ export default function StudentHomeScreen() {
     if (showNotices) void notices.refetch();
   };
 
-  const openNotice = (id: string) => {
-    router.push({ pathname: studentStack.noticeDetail, params: { id } });
-  };
   const canRequestPass = canWriteGatePass && kycComplete;
   const requestPass = () => shellNavigate({ pathname: studentTab.gatePass, params: { new: "1" } });
 
   // Each action opens a screen the student can actually use: module on, KYC
   // verified where web gates it, and the edit permission for "raise" / "request".
-  const candidates: Array<QuickAction | null> = [
+  const candidates: Array<GlassQuickAction | null> = [
     kycMissing && studentId && canProfile
-      ? { key: "kyc", label: t("studentHome.actions.kyc"), icon: FileUp, tone: "danger", onPress: () => router.push(studentStack.kyc) }
-      : null,
-    showFees
-      ? { key: "fees", label: t("studentHome.actions.fees"), icon: IndianRupee, tone: "brand", onPress: () => shellNavigate(studentTab.fees) }
+      ? { key: "kyc", label: t("studentHome.quick.kyc"), icon: FileUp, color: c.actionKyc, onPress: () => router.push(studentStack.kyc) }
       : null,
     showGatePass && canRequestPass
-      ? { key: "pass", label: t("studentHome.actions.pass"), icon: QrCode, tone: "info", onPress: requestPass }
+      ? { key: "pass", label: t("studentHome.quick.pass"), icon: GateIcon, color: c.actionPass, onPress: requestPass }
       : null,
     canComplaints && kycComplete && canWriteComplaint
-      ? { key: "complaint", label: t("studentHome.actions.complaint"), icon: MessageSquareWarning, tone: "warning", onPress: () => shellNavigate({ pathname: studentTab.complaints, params: { new: "1" } }) }
+      ? { key: "complaint", label: t("studentHome.quick.complaint"), icon: Wrench, color: c.actionIssue, onPress: () => shellNavigate({ pathname: studentTab.complaints, params: { new: "1" } }) }
       : null,
     showAttendance
-      ? { key: "leave", label: t("studentHome.actions.leave"), icon: CalendarOff, tone: "info", onPress: () => router.push({ pathname: studentStack.leave, params: { new: "1" } }) }
+      ? { key: "leave", label: t("studentHome.quick.leave"), icon: Calendar, color: c.actionLeave, onPress: () => router.push({ pathname: studentStack.leave, params: { new: "1" } }) }
       : null,
     showNotices && propertyId
-      ? { key: "notices", label: t("studentHome.actions.notices"), icon: Megaphone, tone: "neutral", onPress: () => router.push(studentStack.notices) }
+      ? { key: "notices", label: t("studentHome.quick.notices"), icon: Megaphone, color: c.actionNotices, onPress: () => router.push(studentStack.notices) }
+      : null,
+    showFees
+      ? { key: "fees", label: t("studentHome.quick.fees"), icon: IndianRupee, color: c.actionIssue, onPress: () => shellNavigate(studentTab.fees) }
       : null,
     canProfile
-      ? { key: "profile", label: t("studentHome.actions.profile"), icon: UserRound, tone: "neutral", onPress: () => router.push(studentStack.profile) }
+      ? { key: "profile", label: t("studentHome.quick.profile"), icon: UserRound, color: c.actionNotices, onPress: () => router.push(studentStack.profile) }
       : null,
   ];
-  const available = candidates.filter((a): a is QuickAction => a !== null);
-  // Two-column grid: keep an even count (at most six).
-  const actions = available.slice(0, Math.min(6, available.length - (available.length % 2 === 1 && available.length > 1 ? 1 : 0)));
+  const actions = candidates.filter((a): a is GlassQuickAction => a !== null).slice(0, 4);
+
+  // ─── Derived card content ─────────────────────────────────────────────────
+
+  const bed = s?.allocation?.beds ?? null;
+  const roomNumber = bed?.rooms?.room_number;
+  const place = [s?.property_name, s?.property_city].filter(Boolean).join(" • ") || null;
+  const greeting = t(greetingKey(Math.floor(minutesNowInTimezone(tz, new Date()) / 60)));
+
+  const dues = summariseDues(invoices.data ?? [], today);
+  const duesChip = dues.count === 0 ? "paid" : dues.overdue > 0 ? "overdue" : "upcoming";
+
+  const featured = featuredMeal(messSchedule);
+  const mealKey = featured ? mealVisual(featured.meal.menu.meal).key : null;
+  const mealName = mealKey
+    ? mealKey === "OTHER"
+      ? (menuTitle(featured!.meal.menu) ?? t("studentHome.mess.other"))
+      : t(`studentHome.mess.meal.${mealKey.toLowerCase()}`)
+    : null;
+  const mealItems = featured
+    ? joinMenuItems(menuItemNames(featured.meal.menu)) || menuTitle(featured.meal.menu) || t("studentHome.mess.noItems")
+    : null;
+
+  const passOverdue = headlinePass ? isOverduePass(headlinePass) : false;
+  const passLine = headlinePass
+    ? headlinePass.status === "ACTIVE"
+      ? t(passOverdue ? "studentHome.pass.wasDue" : "studentHome.pass.backBy", { time: fmt.dateTime(headlinePass.expected_in_at) })
+      : headlinePass.status === "APPROVED"
+        ? t("studentHome.pass.leaveFrom", { time: fmt.dateTime(headlinePass.out_at) })
+        : t("studentHome.pass.requestedFor", { time: fmt.dateTime(headlinePass.out_at) })
+    : t("studentHome.pass.noneShort");
 
   // Cached data survives a failed background refetch: only a first-load failure blocks Home.
   if (student.isError && !s) {
     return (
-      <Screen>
-        <EmptyState
-          icon={CircleAlert}
-          tone="danger"
-          title={t("studentHome.loadErrorTitle")}
-          description={t("studentHome.loadErrorBody")}
-          action={{ label: t("common.retry"), onPress: () => void student.refetch() }}
-        />
-      </Screen>
+      <GlassScreen header={<StudentTabHeader title={greeting} />}>
+        <FrostCard>
+          <EmptyState
+            icon={CircleAlert}
+            tone="danger"
+            title={t("studentHome.loadErrorTitle")}
+            description={t("studentHome.loadErrorBody")}
+            action={{ label: t("common.retry"), onPress: () => void student.refetch() }}
+            isCompact
+          />
+        </FrostCard>
+      </GlassScreen>
     );
   }
 
   return (
     <>
-      <Screen refreshing={refreshing} onRefresh={onRefresh}>
-        <Reveal index={0}>
-          <View className="gap-0.5 px-1">
-            <Text variant="subhead" color="muted">
-              {t(greetingKey(Math.floor(minutesNowInTimezone(tz, new Date()) / 60)))}
-            </Text>
-            <Text variant="title2" numberOfLines={2}>
-              {firstName ? t("studentHome.hello", { name: firstName }) : t("studentHome.helloNoName")}
-            </Text>
-          </View>
-        </Reveal>
+      <GlassScreen
+        header={
+          <StudentTabHeader
+            title={firstName ? t("studentHome.greetingName", { greeting, name: firstName }) : greeting}
+            subtitle={place}
+          />
+        }
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+      >
 
         {!student.isLoading && !s ? (
-          <Card>
-            <EmptyState
-              icon={CircleAlert}
-              title={t("studentHome.noRecordTitle")}
-              description={t("student.noStudentRecord")}
-              isCompact
-            />
-          </Card>
+          <FrostCard>
+            <EmptyState icon={CircleAlert} title={t("studentHome.noRecordTitle")} description={t("student.noStudentRecord")} isCompact />
+          </FrostCard>
         ) : null}
 
         {kycError && studentId ? (
@@ -261,30 +314,51 @@ export default function StudentHomeScreen() {
               icon={ShieldAlert}
               title={t("student.kycBannerTitle")}
               description={t("student.kycBannerDesc")}
-              action={
-                canProfile
-                  ? { label: t("studentKyc.homeAction"), onPress: () => router.push(studentStack.kyc) }
-                  : undefined
-              }
+              action={canProfile ? { label: t("studentKyc.homeAction"), onPress: () => router.push(studentStack.kyc) } : undefined}
             />
           </Reveal>
         ) : null}
 
+        {/* Room · Attendance */}
         <Reveal index={1}>
-          <View className="gap-2">
-            <RoomCard student={s} isLoading={student.isLoading} onPress={() => setRoomSheetOpen(true)} />
-            {/* Web: "Give Notice" on the Room tile while the stay is ACTIVE. */}
-            {notice?.status === "ACTIVE" ? (
-              <Button
-                label={t("moveOut.give")}
-                icon={DoorOpen}
-                variant="ghost"
-                size="sm"
-                className="self-start"
-                onPress={() => router.push(studentStack.giveNotice)}
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <InfoTile
+              kind="room"
+              label={t("studentHome.room.title")}
+              value={bed ? (roomNumber ?? t("studentHome.room.bedOnly")) : t("studentHome.room.none")}
+              valueSuffix={bed ? t("studentHome.room.valueBed", { bed: bed.code }) : undefined}
+              isLoading={student.isLoading}
+              onPress={s ? () => setRoomSheetOpen(true) : undefined}
+              accessibilityLabel={
+                bed ? t("studentHome.room.a11y", { room: roomNumber ?? "—", bed: bed.code }) : t("student.noAllocation")
+              }
+              accessibilityHint={t("studentHome.room.hint")}
+            />
+            {showAttendance ? (
+              <InfoTile
+                kind="attendance"
+                label={t("studentHome.attendance.title")}
+                value={markedToday ? t("studentHome.attendance.marked") : t("studentHome.attendance.notMarked")}
+                isLoading={attendance.isLoading}
+                onPress={() => router.push(studentStack.attendance)}
+                accessibilityLabel={t("studentHome.attendance.a11y", {
+                  status: markedToday ? t("studentHome.attendance.marked") : t("studentHome.attendance.notMarked"),
+                })}
+                accessibilityHint={t("studentHome.attendance.hint")}
               />
             ) : null}
           </View>
+          {/* Web: "Give Notice" on the Room tile while the stay is ACTIVE. */}
+          {notice?.status === "ACTIVE" ? (
+            <Button
+              label={t("moveOut.give")}
+              icon={DoorOpen}
+              variant="ghost"
+              size="sm"
+              className="mt-2 self-start"
+              onPress={() => router.push(studentStack.giveNotice)}
+            />
+          ) : null}
         </Reveal>
 
         {notice && stayStage(notice.status) ? (
@@ -293,86 +367,109 @@ export default function StudentHomeScreen() {
           </Reveal>
         ) : null}
 
+        {/* Fees hero */}
         {showFees && (student.isLoading || s) ? (
           <Reveal index={2}>
-            <DuesCard
-              invoices={invoices.data ?? []}
-              todayKey={today}
-              isLoading={student.isLoading || invoices.isLoading}
-              isError={invoices.isError}
-              onRetry={() => void invoices.refetch()}
-              onPay={() => shellNavigate(studentTab.fees)}
-            />
-          </Reveal>
-        ) : null}
-
-        {showGatePass && (student.isLoading || s) ? (
-          <Reveal index={3}>
-            <GatePassStatusCard
-              pass={headlinePass}
-              isLoading={student.isLoading || passes.isLoading}
-              canRequest={canRequestPass}
-              timeZone={tz}
-              onOpen={() =>
-                headlinePass
-                  ? router.push({ pathname: studentStack.gatePassDetail, params: { id: headlinePass.id } })
-                  : shellNavigate(studentTab.gatePass)
+            <FeesHero
+              title={t("student.tileFees")}
+              chip={invoices.isError ? undefined : duesChip}
+              chipLabel={
+                duesChip === "paid"
+                  ? t("studentHome.dues.allClearChip")
+                  : duesChip === "overdue"
+                    ? t("studentHome.dues.overdueChip")
+                    : t("studentHome.dues.upcoming")
               }
-              onRequest={requestPass}
+              amount={fmt.money(dues.total)}
+              amountA11y={t("studentHome.dues.a11yTotal", { amount: fmt.money(dues.total) })}
+              dueLine={
+                dues.count === 0
+                  ? t("studentHome.dues.allClearBody")
+                  : dues.nextDue
+                    ? t("studentHome.dues.dueOn", { date: fmt.dayMonth(dues.nextDue) })
+                    : null
+              }
+              buttonLabel={dues.count === 0 ? t("studentHome.dues.viewFees") : t("studentHome.dues.pay")}
+              buttonHint={dues.count === 0 ? t("studentHome.dues.openFeesHint") : t("studentHome.dues.payHint")}
+              onPress={() => shellNavigate(studentTab.fees)}
+              isLoading={student.isLoading || invoices.isLoading}
+              errorText={invoices.isError ? t("studentHome.dues.error") : null}
+              retryLabel={t("common.retry")}
+              onRetry={() => void invoices.refetch()}
             />
           </Reveal>
         ) : null}
 
-        {showMess && s ? (
-          <Reveal index={4}>
-            <MessHomeCard
-              schedule={messSchedule}
-              isLoading={messClock.isLoading || menus.isLoading}
-              isError={menus.isError && menus.data === undefined}
-              onRetry={() => void menus.refetch()}
-              onPress={() => shellNavigate(studentTab.mess)}
-            />
-          </Reveal>
-        ) : null}
-
-        {showAttendance && s ? (
-          <Reveal index={5}>
-            <AttendanceHomeCard
-              summary={attendance.data}
-              isLoading={attendance.isLoading}
-              isError={attendance.isError && attendance.data === undefined}
-              onRetry={() => void attendance.refetch()}
-              onRequestLeave={() => router.push({ pathname: studentStack.leave, params: { new: "1" } })}
-              onOpen={() => router.push(studentStack.attendance)}
-            />
-          </Reveal>
-        ) : null}
-
-        {s ? (
-          <Reveal index={5}>
-            <View className="gap-3">
-              <SectionHeader title={t("studentHome.actions.title")} />
-              <QuickActions actions={actions} />
+        {/* Quick actions */}
+        {s && actions.length > 0 ? (
+          <Reveal index={3}>
+            <View style={{ gap: 12 }}>
+              <GlassSectionTitle>{t("studentHome.actions.title")}</GlassSectionTitle>
+              <QuickActionRow actions={actions} />
             </View>
           </Reveal>
         ) : null}
 
+        {/* Today: next meal + gate pass */}
+        {s && (showMess || showGatePass) ? (
+          <Reveal index={4}>
+            <View style={{ gap: 12 }}>
+              <GlassSectionTitle>{t("studentHome.today")}</GlassSectionTitle>
+              {showMess ? (
+                <MealCard
+                  title={
+                    mealName
+                      ? t(featured?.isNext ? "studentHome.mess.nextMeal" : "studentHome.mess.todayMeal", { meal: mealName })
+                      : t("studentHome.mess.title")
+                  }
+                  time={featured ? formatServeTime(featured.meal.menu.serve_time, fmt.locale) : null}
+                  items={
+                    menus.isError && menus.data === undefined
+                      ? t("studentHome.mess.empty")
+                      : featured
+                        ? mealItems
+                        : t("studentHome.mess.empty")
+                  }
+                  actionLabel={t("studentHome.mess.viewMenu")}
+                  onPress={() => shellNavigate(studentTab.mess)}
+                  isLoading={messClock.isLoading || menus.isLoading}
+                  showPhoto={!!featured}
+                />
+              ) : null}
+              {showGatePass ? (
+                <GlassRowCard
+                  icon={GateIcon}
+                  iconColor={passOverdue ? c.alertDot : c.actionPass}
+                  title={t("studentHome.pass.title")}
+                  subtitle={passes.isLoading ? t("common.loading") : passLine}
+                  onPress={
+                    headlinePass
+                      ? () => router.push({ pathname: studentStack.gatePassDetail, params: { id: headlinePass.id } })
+                      : () => shellNavigate(studentTab.gatePass)
+                  }
+                  accessibilityHint={headlinePass ? t("studentHome.pass.hint") : undefined}
+                  trailing={
+                    !headlinePass && !passes.isLoading && canRequestPass ? (
+                      <RowPillButton label={t("studentHome.pass.request")} onPress={requestPass} />
+                    ) : undefined
+                  }
+                />
+              ) : null}
+            </View>
+          </Reveal>
+        ) : null}
+
+        {/* Notices */}
         {showNotices && propertyId ? (
-          <Reveal index={6}>
-            <View className="gap-3">
-              <SectionHeader
-                title={t("student.noticeTitle")}
-                actionLabel={t("student.noticeSeeAll")}
-                onAction={() => router.push(studentStack.notices)}
-                actionAccessibilityLabel={t("studentHome.notices.seeAllA11y")}
-              />
+          <Reveal index={5}>
+            <View style={{ gap: 12 }}>
+              <GlassSectionTitle>{t("studentHome.notices.title")}</GlassSectionTitle>
               {notices.isLoading ? (
-                <View accessibilityRole="progressbar" accessibilityLabel={t("common.loading")} className="gap-2">
-                  <SkeletonCard lines={2} />
-                  <SkeletonCard lines={2} />
+                <View accessibilityRole="progressbar" accessibilityLabel={t("common.loading")} style={{ gap: 10 }}>
+                  <GlassSkeletonCard lines={1} />
                 </View>
               ) : notices.isError && notices.data === undefined ? (
-                <Card>
+                <FrostCard>
                   <EmptyState
                     icon={CircleAlert}
                     tone="danger"
@@ -380,32 +477,44 @@ export default function StudentHomeScreen() {
                     action={{ label: t("common.retry"), onPress: () => void notices.refetch() }}
                     isCompact
                   />
-                </Card>
+                </FrostCard>
               ) : boardNotices.length === 0 ? (
-                <Card>
-                  <EmptyState icon={Megaphone} title={t("student.noticePlaceholder")} isCompact />
-                </Card>
+                <GlassRowCard
+                  icon={Megaphone}
+                  iconColor={c.actionNotices}
+                  title={t("student.noticePlaceholder")}
+                  onPress={() => router.push(studentStack.notices)}
+                />
               ) : (
-                <View className="gap-2">
-                  {boardNotices.map((n) => (
-                    <NoticeCard
-                      key={n.id}
-                      notice={n}
-                      isUnread={reads.scope ? isNoticeUnread(n, reads.scope) : false}
-                      now={notices.now}
-                      tz={noticeDay.tz}
-                      dayKey={noticeDay.dayKey}
-                      onPress={() => openNotice(n.id)}
-                    />
-                  ))}
+                <View style={{ gap: 10 }}>
+                  {boardNotices.map((n) => {
+                    const category = noticeCategory(n.category);
+                    const unreadNotice = reads.scope ? isNoticeUnread(n, reads.scope) : false;
+                    return (
+                      <GlassRowCard
+                        key={n.id}
+                        icon={category ? NOTICE_ICON[category] : Megaphone}
+                        iconColor={category === "EMERGENCY" ? c.alertDot : c.actionIssue}
+                        title={n.title}
+                        subtitle={noticeFmt.dayMonth(noticeTime(n))}
+                        leadingDot={unreadNotice}
+                        onPress={() => router.push({ pathname: studentStack.noticeDetail, params: { id: n.id } })}
+                        accessibilityLabel={[unreadNotice ? t("notices.new") : null, n.title, noticeFmt.dayMonth(noticeTime(n))]
+                          .filter(Boolean)
+                          .join(", ")}
+                        accessibilityHint={t("notices.openHint")}
+                      />
+                    );
+                  })}
                 </View>
               )}
             </View>
           </Reveal>
         ) : null}
-      </Screen>
+      </GlassScreen>
 
       <RoomAllocationSheet isOpen={roomSheetOpen} onOpenChange={setRoomSheetOpen} student={s} />
     </>
   );
 }
+

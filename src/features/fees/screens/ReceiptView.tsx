@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import {
+  AmbientGround,
   Banner,
   Button,
   Card,
@@ -40,7 +41,16 @@ import type { FeesViewer } from "../viewer";
 
 const TABULAR = { fontVariant: ["tabular-nums" as const] };
 
-export function ReceiptView({ viewer, paymentId }: { viewer: FeesViewer; paymentId: string | null }) {
+export function ReceiptView({
+  viewer,
+  paymentId,
+  isGlassGround = false,
+}: {
+  viewer: FeesViewer;
+  paymentId: string | null;
+  /** Sit on the ambient Liquid Glass ground (student Fees tab). */
+  isGlassGround?: boolean;
+}) {
   const { t } = useTranslation();
   const notify = useNotify();
   const { studentId } = viewer;
@@ -192,8 +202,15 @@ export function ReceiptView({ viewer, paymentId }: { viewer: FeesViewer; payment
   }
 
   return (
-    <Screen refreshing={q.isRefetching} onRefresh={() => void q.refetch()} contentClassName="gap-4">
-      {body}
-    </Screen>
+    <AmbientGround isOn={isGlassGround}>
+      <Screen
+        className={isGlassGround ? "bg-transparent" : undefined}
+        refreshing={q.isRefetching}
+        onRefresh={() => void q.refetch()}
+        contentClassName="gap-4"
+      >
+        {body}
+      </Screen>
+    </AmbientGround>
   );
 }

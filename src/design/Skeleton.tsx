@@ -5,7 +5,8 @@
  *
  * Presets keep loading states consistent across screens:
  * `SkeletonText` (lines), `SkeletonCircle` (avatar), `SkeletonCard`
- * (title + lines inside a card), `SkeletonListRow`, `SkeletonStatTile`.
+ * (title + lines inside a card), `GlassSkeletonCard` (the same on a
+ * frosted Liquid Glass card), `SkeletonListRow`, `SkeletonStatTile`.
  * Mark a loading region with `accessibilityLabel={t("common.loading")}`
  * on its container; the blocks themselves are hidden from screen readers.
  */
@@ -14,6 +15,7 @@ import { View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 
 import { cx } from "@/design/cx";
+import { FrostCard } from "@/design/LiquidGlass";
 
 export type SkeletonProps = { className?: string };
 
@@ -58,6 +60,16 @@ export function SkeletonCard({ lines = 2, className }: { lines?: number; classNa
       <Skeleton className="h-4 w-1/3" />
       <SkeletonText lines={lines} />
     </View>
+  );
+}
+
+/** `SkeletonCard` for glass screens: title + lines on a `FrostCard`. */
+export function GlassSkeletonCard({ lines = 2, minHeight }: { lines?: number; minHeight?: number }) {
+  return (
+    <FrostCard radius={22} style={{ padding: 16, gap: 12, minHeight }}>
+      <Skeleton className="h-4 w-1/3" />
+      <SkeletonText lines={lines} />
+    </FrostCard>
   );
 }
 

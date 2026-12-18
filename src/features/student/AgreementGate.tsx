@@ -38,7 +38,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BrandLockup } from "@/components/BrandLockup";
+import { BrandLockup } from "@/design/BrandLockup";
 import {
   Banner,
   Button,
@@ -202,7 +202,7 @@ export function AgreementGate({
         }}
       >
         <View className="items-center">
-          <BrandLockup variant="lockup" height={28} isDecorative />
+          <BrandLockup height={28} isDecorative />
         </View>
 
         <View className="gap-2">

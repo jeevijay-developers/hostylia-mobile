@@ -16,7 +16,7 @@ import { StudentKycGate } from "@/features/student/kyc/components";
 function StudentInvoiceDetailScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
   const viewer = useStudentFeesViewer();
-  return <InvoiceDetailView viewer={viewer} invoiceId={typeof params.id === "string" ? params.id : null} />;
+  return <InvoiceDetailView viewer={viewer} invoiceId={typeof params.id === "string" ? params.id : null} isGlassGround />;
 }
 
 /** Web gates fees until KYC is verified: the screen never mounts before. */

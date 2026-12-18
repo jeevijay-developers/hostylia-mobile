@@ -24,6 +24,7 @@ import { Platform, Pressable, View } from "react-native";
 import { cx } from "@/design/cx";
 import { haptics } from "@/design/haptics";
 import { hasExpoUI } from "@/design/native-ui";
+import { dateKeyToLocalDate, localDateToKey } from "@/design/picker-values";
 import { Text } from "@/design/Text";
 import { APP_LOCALE } from "@/lib/format";
 import { formatInProperty, shiftDateKey } from "@/lib/property-time";
@@ -44,18 +45,6 @@ export type DateFieldProps = {
   className?: string;
   testID?: string;
 };
-
-const KEY = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-function keyToLocalDate(key: string, hour: number, minute = 0): Date {
-  const m = KEY.exec(key);
-  if (!m) return new Date();
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), hour, minute, 0, 0);
-}
-
-function localDateToKey(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 
 function FieldText({
   label,
@@ -131,8 +120,8 @@ export function DateField({
   const [isPicking, setPicking] = useState(false);
 
   const display = formatInProperty(value, null, { weekday: "short", day: "numeric", month: "short", year: "numeric" }, locale);
-  const minDate = minimumDate ? keyToLocalDate(minimumDate, 0) : undefined;
-  const maxDate = maximumDate ? keyToLocalDate(maximumDate, 23, 59) : undefined;
+  const minDate = minimumDate ? dateKeyToLocalDate(minimumDate, 0) : undefined;
+  const maxDate = maximumDate ? dateKeyToLocalDate(maximumDate, 23, 59) : undefined;
 
   const commit = (nextKey: string) => {
     if (nextKey === value) return;
@@ -157,7 +146,7 @@ export function DateField({
       >
         <FieldText label={label} description={description} errorMessage={errorMessage} />
         <DateTimePicker
-          value={keyToLocalDate(value, 12)}
+          value={dateKeyToLocalDate(value, 12)}
           mode="date"
           display="compact"
           minimumDate={minDate}
@@ -192,7 +181,7 @@ export function DateField({
         </Pressable>
         {isPicking ? (
           <DateTimePicker
-            value={keyToLocalDate(value, 12)}
+            value={dateKeyToLocalDate(value, 12)}
             mode="date"
             presentation="dialog"
             minimumDate={minDate}

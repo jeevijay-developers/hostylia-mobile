@@ -15,6 +15,7 @@
  *   the Gate Pass rules sheet in place), Mess & meals, Fees & payments, each
  *   shown only when the student may view that module.
  * - Hostel office phone / email (call / mail), last as on web.
+ * Glass look (2026-12): ambient ground, frosted cards; the native header stays.
  */
 import { useRouter } from "expo-router";
 import type { LucideIcon } from "lucide-react-native";
@@ -31,19 +32,21 @@ import {
 } from "lucide-react-native";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, ScrollView, View } from "react-native";
+import { AccessibilityInfo, StyleSheet, Text, View, type ScrollView } from "react-native";
 
 import {
-  Card,
+  AmbientGround,
   EmptyState,
-  IconWell,
+  FrostCard,
+  GlassIconWell,
+  GlassSectionTitle,
   ListRow,
   ListSeparator,
   Reveal,
   Screen,
-  SectionHeader,
   SkeletonListRow,
-  Text,
+  useGlassInk,
+  useGlassToneGlyph,
 } from "@/design";
 import { categoryHint, ComplaintFaq, OfficeContactCard, OtherCategoryHint } from "@/features/complaints/components";
 import { GatePassRulesSheet } from "@/features/gate-pass/components";
@@ -67,27 +70,37 @@ type HelpLink = {
 
 /** One shortcut tile (web HelpShortcutTile): icon, title, one-line hint. */
 function ShortcutTile({ link }: { link: HelpLink }) {
+  const ink = useGlassInk();
+  const glyph = useGlassToneGlyph(link.tone);
   return (
-    <Card
+    <FrostCard
+      radius={20}
       onPress={link.onPress}
-      className="min-h-28 flex-1 gap-2"
+      style={styles.tile}
       accessibilityLabel={link.title}
       accessibilityHint={link.description}
     >
-      <IconWell icon={link.icon} tone={link.tone} size={40} />
-      <Text variant="subhead" className="font-semibold" numberOfLines={2}>
+      <GlassIconWell icon={link.icon} color={glyph.color} fill={glyph.fill} size={40} iconSize={22} />
+      <Text style={[styles.tileTitle, ink.title]} numberOfLines={2} maxFontSizeMultiplier={1.3}>
         {link.title}
       </Text>
-      <Text variant="caption1" color="muted" numberOfLines={3}>
+      <Text style={[styles.tileBody, ink.muted]} numberOfLines={3} maxFontSizeMultiplier={1.3}>
         {link.description}
       </Text>
-    </Card>
+    </FrostCard>
   );
+}
+
+/** A tone-tinted glass well for a list row's leading slot. */
+function RowWell({ icon, tone }: { icon: LucideIcon; tone: StatusTone }) {
+  const glyph = useGlassToneGlyph(tone);
+  return <GlassIconWell icon={icon} color={glyph.color} fill={glyph.fill} size={40} iconSize={22} />;
 }
 
 function ComplaintHelpScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const ink = useGlassInk();
   const shellNavigate = useShellNavigate();
   const student = useStudentSelf();
   const propertyId = student.data?.property_id ?? null;
@@ -198,132 +211,137 @@ function ComplaintHelpScreen() {
     router.push({ pathname: studentStack.complaintNew, params: { category: categoryId } });
 
   return (
-    <Screen
-      ref={scrollRef}
-      refreshing={categories.isRefetching}
-      onRefresh={() => void categories.refetch()}
-      contentClassName="gap-5"
-    >
-      <Reveal index={0}>
-        <View className="gap-3">
-          <Text variant="title3" accessibilityRole="header">
-            {t("complaints.help.heroTitle")}
-          </Text>
-          <Text variant="subhead" color="muted">
-            {t("complaints.help.heroBody")}
-          </Text>
-          <View className="flex-row gap-3" accessibilityLabel={t("complaints.help.shortcutsLabel")}>
-            {shortcuts.map((link) => (
-              <ShortcutTile key={link.key} link={link} />
-            ))}
+    <AmbientGround>
+      <Screen
+        ref={scrollRef}
+        className="bg-transparent"
+        refreshing={categories.isRefetching}
+        onRefresh={() => void categories.refetch()}
+        contentClassName="gap-5"
+      >
+        <Reveal index={0}>
+          <View className="gap-3">
+            <Text style={[styles.heroTitle, ink.title]} accessibilityRole="header" maxFontSizeMultiplier={1.4}>
+              {t("complaints.help.heroTitle")}
+            </Text>
+            <Text style={[styles.body, ink.muted]} maxFontSizeMultiplier={1.4}>
+              {t("complaints.help.heroBody")}
+            </Text>
+            <View className="flex-row gap-3" accessibilityLabel={t("complaints.help.shortcutsLabel")}>
+              {shortcuts.map((link) => (
+                <ShortcutTile key={link.key} link={link} />
+              ))}
+            </View>
           </View>
-        </View>
-      </Reveal>
+        </Reveal>
 
-      <Reveal index={1}>
-        <View className="gap-3">
-          <SectionHeader title={t("complaints.help.categoriesTitle")} />
-          <Text variant="subhead" color="muted" className="px-1">
-            {canWrite ? t("complaints.help.categoriesIntroWrite") : t("complaints.help.categoriesIntroView")}
-          </Text>
-          {categories.isLoading || (student.isLoading && !propertyId) ? (
-            <Card padded={false} accessibilityLabel={t("common.loading")}>
-              <SkeletonListRow />
-              <SkeletonListRow />
-              <SkeletonListRow />
-            </Card>
-          ) : categories.isError ? (
-            <Card>
-              <EmptyState
-                icon={CircleAlert}
-                tone="danger"
-                title={t("complaints.form.categoriesFailed")}
-                action={{ label: t("common.retry"), onPress: () => void categories.refetch() }}
-                isCompact
-              />
-            </Card>
-          ) : list.length === 0 ? (
-            <Card>
-              <EmptyState
-                icon={LayoutGrid}
-                title={t("complaints.form.noCategoriesTitle")}
-                description={t("complaints.form.noCategoriesBody")}
-                isCompact
-              />
-            </Card>
-          ) : (
-            <Card padded={false}>
-              {list.map((c, i) => {
-                const visual = categoryVisual(c.name);
-                return (
-                  <View key={c.id}>
+        <Reveal index={1}>
+          <View className="gap-3">
+            <GlassSectionTitle>{t("complaints.help.categoriesTitle")}</GlassSectionTitle>
+            <Text style={[styles.body, ink.muted]} maxFontSizeMultiplier={1.4}>
+              {canWrite ? t("complaints.help.categoriesIntroWrite") : t("complaints.help.categoriesIntroView")}
+            </Text>
+            {categories.isLoading || (student.isLoading && !propertyId) ? (
+              <FrostCard radius={22} style={styles.list} accessibilityLabel={t("common.loading")}>
+                <SkeletonListRow />
+                <SkeletonListRow />
+                <SkeletonListRow />
+              </FrostCard>
+            ) : categories.isError ? (
+              <FrostCard>
+                <EmptyState
+                  icon={CircleAlert}
+                  tone="danger"
+                  title={t("complaints.form.categoriesFailed")}
+                  action={{ label: t("common.retry"), onPress: () => void categories.refetch() }}
+                  isCompact
+                />
+              </FrostCard>
+            ) : list.length === 0 ? (
+              <FrostCard>
+                <EmptyState
+                  icon={LayoutGrid}
+                  title={t("complaints.form.noCategoriesTitle")}
+                  description={t("complaints.form.noCategoriesBody")}
+                  isCompact
+                />
+              </FrostCard>
+            ) : (
+              <FrostCard radius={22} style={styles.list}>
+                {list.map((c, i) => {
+                  const visual = categoryVisual(c.name);
+                  return (
+                    <View key={c.id}>
+                      {i > 0 ? <ListSeparator /> : null}
+                      <ListRow
+                        leading={<RowWell icon={visual.icon} tone={visual.tone} />}
+                        className="bg-transparent"
+                        title={c.name}
+                        subtitle={c.description ?? undefined}
+                        meta={categoryHint(c, t)}
+                        onPress={canWrite ? () => openForm(c.id) : undefined}
+                        accessibilityHint={canWrite ? t("complaints.help.categoryHint") : undefined}
+                      />
+                    </View>
+                  );
+                })}
+              </FrostCard>
+            )}
+            {other ? (
+              <OtherCategoryHint name={other.name} onPress={canWrite ? () => openForm(other.id) : undefined} />
+            ) : null}
+          </View>
+        </Reveal>
+
+        <Reveal index={2}>
+          <View className="gap-3">
+            <GlassSectionTitle>{t("complaints.faq.title")}</GlassSectionTitle>
+            <ComplaintFaq propertyId={propertyId} canWrite={canWrite} />
+          </View>
+        </Reveal>
+
+        {resources.length > 0 ? (
+          <Reveal index={3}>
+            <View className="gap-3">
+              <GlassSectionTitle>{t("complaints.help.resourcesTitle")}</GlassSectionTitle>
+              <FrostCard radius={22} style={styles.list}>
+                {resources.map((link, i) => (
+                  <View key={link.key}>
                     {i > 0 ? <ListSeparator /> : null}
                     <ListRow
-                      leading={<IconWell icon={visual.icon} tone={visual.tone} size={40} />}
-                      title={c.name}
-                      subtitle={c.description ?? undefined}
-                      meta={categoryHint(c, t)}
-                      onPress={canWrite ? () => openForm(c.id) : undefined}
-                      accessibilityHint={canWrite ? t("complaints.help.categoryHint") : undefined}
+                      leading={<RowWell icon={link.icon} tone={link.tone} />}
+                      className="bg-transparent"
+                      title={link.title}
+                      subtitle={link.description}
+                      onPress={link.onPress}
                     />
                   </View>
-                );
-              })}
-            </Card>
-          )}
-          {other ? (
-            <OtherCategoryHint name={other.name} onPress={canWrite ? () => openForm(other.id) : undefined} />
-          ) : null}
-        </View>
-      </Reveal>
-
-      <Reveal index={2}>
-        <View className="gap-3">
-          <SectionHeader title={t("complaints.faq.title")} />
-          <ComplaintFaq propertyId={propertyId} canWrite={canWrite} />
-        </View>
-      </Reveal>
-
-      {resources.length > 0 ? (
-        <Reveal index={3}>
-          <View className="gap-3">
-            <SectionHeader title={t("complaints.help.resourcesTitle")} />
-            <Card padded={false}>
-              {resources.map((link, i) => (
-                <View key={link.key}>
-                  {i > 0 ? <ListSeparator /> : null}
-                  <ListRow
-                    leading={<IconWell icon={link.icon} tone={link.tone} size={40} />}
-                    title={link.title}
-                    subtitle={link.description}
-                    onPress={link.onPress}
-                  />
-                </View>
-              ))}
-            </Card>
-          </View>
-        </Reveal>
-      ) : null}
-
-      <View
-        onLayout={(e) => {
-          contactY.current = e.nativeEvent.layout.y;
-        }}
-      >
-        <Reveal index={4}>
-          <View className="gap-3">
-            <View ref={contactHeaderRef} accessible accessibilityRole="header" accessibilityLabel={t("complaints.help.contactTitle")}>
-              <SectionHeader title={t("complaints.help.contactTitle")} />
+                ))}
+              </FrostCard>
             </View>
-            <OfficeContactCard propertyId={propertyId} />
-          </View>
-        </Reveal>
-      </View>
+          </Reveal>
+        ) : null}
 
-      {canView("gate_passes") ? (
-        <GatePassRulesSheet isOpen={isRulesOpen} onOpenChange={setRulesOpen} propertyId={propertyId} />
-      ) : null}
-    </Screen>
+        <View
+          onLayout={(e) => {
+            contactY.current = e.nativeEvent.layout.y;
+          }}
+        >
+          <Reveal index={4}>
+            <View className="gap-3">
+              <View ref={contactHeaderRef} accessible accessibilityRole="header" accessibilityLabel={t("complaints.help.contactTitle")}>
+                <GlassSectionTitle>{t("complaints.help.contactTitle")}</GlassSectionTitle>
+              </View>
+              <OfficeContactCard propertyId={propertyId} />
+            </View>
+          </Reveal>
+        </View>
+
+        {canView("gate_passes") ? (
+          <GatePassRulesSheet isOpen={isRulesOpen} onOpenChange={setRulesOpen} propertyId={propertyId} />
+        ) : null}
+      </Screen>
+    </AmbientGround>
   );
 }
 
@@ -335,3 +353,12 @@ export default function ComplaintHelpRoute() {
     </StudentKycGate>
   );
 }
+
+const styles = StyleSheet.create({
+  tile: { flex: 1, minWidth: 0, minHeight: 112, gap: 8, padding: 14 },
+  tileTitle: { fontSize: 15.5, lineHeight: 20 },
+  tileBody: { fontSize: 12.5, lineHeight: 17 },
+  heroTitle: { fontSize: 22, lineHeight: 28, letterSpacing: -0.2 },
+  body: { fontSize: 15, lineHeight: 20 },
+  list: { overflow: "hidden" },
+});

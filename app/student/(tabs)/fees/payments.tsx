@@ -12,7 +12,7 @@ import { StudentKycGate } from "@/features/student/kyc/components";
 
 function StudentPaymentsScreen() {
   const viewer = useStudentFeesViewer();
-  return <PaymentsView viewer={viewer} />;
+  return <PaymentsView viewer={viewer} isGlassGround />;
 }
 
 export default function StudentPaymentsRoute() {

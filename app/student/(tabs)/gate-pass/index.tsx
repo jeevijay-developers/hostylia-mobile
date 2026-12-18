@@ -1,13 +1,15 @@
 /**
- * Student Gate Pass tab (Phase 2; web student.gate-pass.index.tsx +
+ * Student Gate Pass tab — Liquid Glass (2026-12; web student.gate-pass.index.tsx +
  * StudentGatePassListScreen).
  *
+ * Over the ambient ground: the glass tab header (lockup, bell, avatar;
+ * "Gate Pass", "Manage your outing passes"), then:
+ * - Current pass card: the pass that matters now (out, approved, waiting)
+ *   with its status chip, times, overdue / leave-window alerts and, when the
+ *   student can write and the pass is APPROVED / ACTIVE, the rotating QR.
+ *   Taps through to the detail screen.
  * - Request a pass (needs `gate_passes` edit, web canWrite) and the rules
  *   sheet; view-only students get a note instead of the action.
- * - Current pass card: the pass that matters now (out, approved, waiting)
- *   with times, overdue / leave-window alerts and, when the student can write
- *   and the pass is APPROVED / ACTIVE, the rotating QR. Taps through to the
- *   detail screen.
  * - "My requests": All · Pending · Approved · Rejected (web buckets), rows
  *   open the detail screen; the 20 most recent are loaded (web limit).
  * - Live: the tabs layout subscribes to `gate_passes` realtime; pull to
@@ -16,115 +18,63 @@
  * The screen never mounts before KYC is verified (StudentKycGate).
  */
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ChevronRight, CircleAlert, Eye, Info, Plus, Ticket } from "lucide-react-native";
+import { CircleAlert, Eye, Info, Plus, Ticket } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import {
   Banner,
-  Button,
-  Card,
   EmptyState,
-  IconWell,
-  ListRow,
-  ListSeparator,
+  FrostCard,
+  FrostPill,
+  GlassSectionTitle,
+  GlassScreen,
+  GlowButton,
   Reveal,
-  Screen,
-  SectionHeader,
   SegmentedControl,
-  SkeletonCard,
-  SkeletonListRow,
-  Text,
 } from "@/design";
 import {
+  CurrentPassCard,
   GatePassRequestSheet,
   GatePassRulesSheet,
-  PassAlerts,
-  PassQrCard,
-  PassStatusPill,
-  PassTimes,
+  GatePassSkeleton,
+  PassHistoryList,
 } from "@/features/gate-pass/components";
-import {
-  isScannablePass,
-  matchesFilter,
-  MY_PASSES_LIMIT,
-  passVisual,
-  pickHeadlinePass,
-  type GatePassFilter,
-  type StudentPass,
-} from "@/features/gate-pass/model";
+import { matchesFilter, MY_PASSES_LIMIT, pickHeadlinePass, type GatePassFilter } from "@/features/gate-pass/model";
 import { useMyGatePasses, usePropertyGateSettings } from "@/features/gate-pass/queries";
 import { useStudentPermissions } from "@/features/permissions/student";
 import { StudentKycGate } from "@/features/student/kyc/components";
-import { useFormatters, type Formatters } from "@/lib/format";
+import { StudentTabHeader } from "@/features/student/StudentTabHeader";
+import { useFormatters } from "@/lib/format";
 import { DEFAULT_PROPERTY_TZ } from "@/lib/property-time";
 import { studentStack } from "@/lib/routes";
 import { useStudentSelf } from "@/lib/student-queries";
-import { useCSSColor } from "@/theme/use-theme-colors";
+import { useGlassUi } from "@/theme/use-theme-colors";
 
-function CurrentPassCard({
-  pass,
-  studentId,
-  canWrite,
-  fmt,
-  onOpen,
-}: {
-  pass: StudentPass;
-  studentId: string;
-  canWrite: boolean;
-  fmt: Formatters;
-  onOpen: () => void;
-}) {
+function GatePassHeader() {
   const { t } = useTranslation();
-  const muted = useCSSColor("mutedForeground");
-  return (
-    <Card className="gap-4 p-5">
-      <Card
-        padded={false}
-        className="border-0 bg-transparent"
-        onPress={onOpen}
-        accessibilityRole="button"
-        accessibilityLabel={`${t("gatePass.currentPass")}, ${pass.pass_number || t("gatePass.passFallback")}, ${t(passVisual(pass).labelKey)}`}
-        accessibilityHint={t("gatePass.openDetailHint")}
-      >
-        <View className="flex-row items-start justify-between gap-3">
-          <View className="min-w-0 flex-1 gap-1">
-            <Text variant="caption1" color="muted" className="font-medium uppercase tracking-wide">
-              {t("gatePass.currentPass")}
-            </Text>
-            <Text variant="title3" numberOfLines={1} style={{ fontVariant: ["tabular-nums"] }}>
-              {pass.pass_number || t("gatePass.passFallback")}
-            </Text>
-            <Text variant="subhead" color="muted" numberOfLines={2}>
-              {pass.destination ? `${pass.reason} · ${pass.destination}` : pass.reason}
-            </Text>
-          </View>
-          <View className="items-end gap-2">
-            <PassStatusPill pass={pass} size="md" />
-            <ChevronRight size={18} color={muted} strokeWidth={2} />
-          </View>
-        </View>
-      </Card>
-      <PassTimes pass={pass} fmt={fmt} />
-      <PassAlerts pass={pass} fmt={fmt} />
-      {canWrite && isScannablePass(pass.status) ? (
-        <PassQrCard pass={pass} studentId={studentId} fmt={fmt} />
-      ) : null}
-    </Card>
-  );
+  return <StudentTabHeader title={t("student.gatePassTitle")} subtitle={t("gatePass.list.subtitle")} />;
 }
 
-function GatePassSkeleton() {
+/**
+ * "Request a pass" glow button + the frosted "Rules" capsule. View-only
+ * students get the capsule alone, stretched across the row.
+ */
+function GatePassActions({ canRequest, onRequest, onRules }: { canRequest: boolean; onRequest: () => void; onRules: () => void }) {
   const { t } = useTranslation();
+  const c = useGlassUi();
   return (
-    <View className="gap-4" accessibilityRole="progressbar" accessibilityLabel={t("common.loading")}>
-      <SkeletonCard lines={5} className="min-h-64" />
-      <View className="overflow-hidden rounded-card border border-border bg-card">
-        <SkeletonListRow />
-        <SkeletonListRow />
-        <SkeletonListRow />
-      </View>
+    <View style={styles.actions}>
+      {canRequest ? (
+        <GlowButton label={t("gatePass.requestCta")} icon={Plus} size="md" onPress={onRequest} style={styles.flex} />
+      ) : null}
+      <FrostPill onPress={onRules} accessibilityLabel={t("gatePass.rules.open")} style={[styles.rulesPill, !canRequest && styles.rulesPillWide]}>
+        <Info size={18} color={c.pillInk} strokeWidth={2.2} />
+        <Text style={[styles.rulesText, { color: c.pillInk }]} maxFontSizeMultiplier={1.3}>
+          {t("gatePass.rules.open")}
+        </Text>
+      </FrostPill>
     </View>
   );
 }
@@ -132,6 +82,7 @@ function GatePassSkeleton() {
 function StudentGatePassScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const c = useGlassUi();
   const params = useLocalSearchParams<{ new?: string }>();
   const student = useStudentSelf();
   const s = student.data;
@@ -172,70 +123,35 @@ function StudentGatePassScreen() {
     { value: "rejected" as const, label: t("gatePass.list.rejected") },
   ];
 
-  if (student.isLoading) {
-    return (
-      <Screen>
-        <GatePassSkeleton />
-      </Screen>
-    );
-  }
-
+  // One tree shape for loading and loaded, so the frame (ground, header)
+  // never remounts when the student record resolves.
   return (
     <>
-      <Screen
-        refreshing={passes.isRefetching}
-        onRefresh={() => {
-          void passes.refetch();
-          void settings.refetch();
-        }}
+      <GlassScreen
+        header={<GatePassHeader />}
         contentClassName="gap-5"
+        refreshing={passes.isRefetching}
+        onRefresh={
+          student.isLoading
+            ? undefined
+            : () => {
+                void passes.refetch();
+                void settings.refetch();
+              }
+        }
       >
-        <Reveal index={0}>
-          <Text variant="subhead" color="muted" className="px-1">
-            {t("gatePass.list.intro")}
-          </Text>
-        </Reveal>
-
-        {!s ? (
-          <EmptyState icon={CircleAlert} title={t("gatePass.noRecordTitle")} description={t("student.noStudentRecord")} />
+        {student.isLoading ? (
+          <GatePassSkeleton />
+        ) : !s ? (
+          <FrostCard>
+            <EmptyState icon={CircleAlert} title={t("gatePass.noRecordTitle")} description={t("student.noStudentRecord")} isCompact />
+          </FrostCard>
         ) : (
           <>
-            <Reveal index={1}>
-              <View className="gap-3">
-                <View className="flex-row gap-3">
-                  {canRequest ? (
-                    <View className="flex-1">
-                      <Button
-                        label={t("gatePass.requestCta")}
-                        icon={Plus}
-                        size="lg"
-                        isFullWidth
-                        haptic="impact"
-                        onPress={() => setRequestOpen(true)}
-                      />
-                    </View>
-                  ) : null}
-                  <View className={canRequest ? undefined : "flex-1"}>
-                    <Button
-                      label={t("gatePass.rules.open")}
-                      icon={Info}
-                      size="lg"
-                      variant="outline"
-                      isFullWidth={!canRequest}
-                      onPress={() => setRulesOpen(true)}
-                    />
-                  </View>
-                </View>
-                {!permissions.isLoading && !canWrite ? (
-                  <Banner tone="neutral" icon={Eye} description={t("gatePass.list.viewOnly")} />
-                ) : null}
-              </View>
-            </Reveal>
-
             {passes.isLoading ? <GatePassSkeleton /> : null}
 
             {passes.isError && !passes.data ? (
-              <Card>
+              <FrostCard>
                 <EmptyState
                   icon={CircleAlert}
                   tone="danger"
@@ -244,11 +160,11 @@ function StudentGatePassScreen() {
                   action={{ label: t("common.retry"), onPress: () => void passes.refetch() }}
                   isCompact
                 />
-              </Card>
+              </FrostCard>
             ) : null}
 
             {headline && studentId ? (
-              <Reveal index={2}>
+              <Reveal index={1}>
                 <CurrentPassCard
                   pass={headline}
                   studentId={studentId}
@@ -259,9 +175,22 @@ function StudentGatePassScreen() {
               </Reveal>
             ) : null}
 
+            <Reveal index={2}>
+              <View style={styles.group}>
+                <GatePassActions
+                  canRequest={canRequest}
+                  onRequest={() => setRequestOpen(true)}
+                  onRules={() => setRulesOpen(true)}
+                />
+                {!permissions.isLoading && !canWrite ? (
+                  <Banner tone="neutral" icon={Eye} description={t("gatePass.list.viewOnly")} />
+                ) : null}
+              </View>
+            </Reveal>
+
             {passes.isSuccess && rows.length === 0 ? (
-              <Reveal index={2}>
-                <Card>
+              <Reveal index={3}>
+                <FrostCard>
                   <EmptyState
                     icon={Ticket}
                     tone="brand"
@@ -270,14 +199,14 @@ function StudentGatePassScreen() {
                     action={canRequest ? { label: t("gatePass.requestCta"), onPress: () => setRequestOpen(true) } : undefined}
                     isCompact
                   />
-                </Card>
+                </FrostCard>
               </Reveal>
             ) : null}
 
             {passes.isSuccess && rows.length > 0 ? (
               <Reveal index={3}>
-                <View className="gap-3">
-                  <SectionHeader title={t("gatePass.list.title")} />
+                <View style={styles.group}>
+                  <GlassSectionTitle>{t("gatePass.list.title")}</GlassSectionTitle>
                   <SegmentedControl
                     options={filterOptions}
                     value={filter}
@@ -285,7 +214,7 @@ function StudentGatePassScreen() {
                     accessibilityLabel={t("gatePass.list.filterLabel")}
                   />
                   {filtered.length === 0 ? (
-                    <Card>
+                    <FrostCard>
                       <EmptyState
                         icon={Ticket}
                         title={t("gatePass.list.noneForFilter")}
@@ -293,31 +222,12 @@ function StudentGatePassScreen() {
                         action={{ label: t("common.clearFilters"), onPress: () => setFilter("all") }}
                         isCompact
                       />
-                    </Card>
+                    </FrostCard>
                   ) : (
-                    <Card padded={false}>
-                      {filtered.map((pass, i) => {
-                        const visual = passVisual(pass);
-                        return (
-                          <View key={pass.id}>
-                            {i > 0 ? <ListSeparator /> : null}
-                            <ListRow
-                              leading={<IconWell icon={visual.icon} tone={visual.tone} size={40} />}
-                              title={pass.pass_number || t("gatePass.passFallback")}
-                              subtitle={pass.destination?.trim() || pass.reason}
-                              meta={`${fmt.dateTime(pass.out_at)} – ${fmt.dateTime(pass.expected_in_at)}`}
-                              trailing={<PassStatusPill pass={pass} />}
-                              trailingAccessibilityLabel={t(visual.labelKey)}
-                              onPress={() => openPass(pass.id)}
-                              accessibilityHint={t("gatePass.openDetailHint")}
-                            />
-                          </View>
-                        );
-                      })}
-                    </Card>
+                    <PassHistoryList passes={filtered} fmt={fmt} onOpen={openPass} />
                   )}
                   {rows.length >= MY_PASSES_LIMIT ? (
-                    <Text variant="footnote" color="muted" className="text-center">
+                    <Text style={[styles.limitNote, { color: c.inkSecondary }]} maxFontSizeMultiplier={1.4}>
                       {t("gatePass.list.limitNote", { count: MY_PASSES_LIMIT })}
                     </Text>
                   ) : null}
@@ -326,7 +236,7 @@ function StudentGatePassScreen() {
             ) : null}
           </>
         )}
-      </Screen>
+      </GlassScreen>
 
       {s && canRequest ? (
         <GatePassRequestSheet
@@ -337,7 +247,9 @@ function StudentGatePassScreen() {
           fmt={fmt}
         />
       ) : null}
-      <GatePassRulesSheet isOpen={isRulesOpen} onOpenChange={setRulesOpen} propertyId={s?.property_id ?? null} />
+      {student.isLoading ? null : (
+        <GatePassRulesSheet isOpen={isRulesOpen} onOpenChange={setRulesOpen} propertyId={s?.property_id ?? null} />
+      )}
     </>
   );
 }
@@ -345,8 +257,18 @@ function StudentGatePassScreen() {
 /** Web gates this route until KYC is verified (src/lib/kyc.ts): the screen never mounts. */
 export default function StudentGatePassScreenRoute() {
   return (
-    <StudentKycGate>
+    <StudentKycGate header={<GatePassHeader />}>
       <StudentGatePassScreen />
     </StudentKycGate>
   );
 }
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  group: { gap: 12 },
+  actions: { flexDirection: "row", alignItems: "center", gap: 12 },
+  rulesPill: { alignSelf: "center", minHeight: 48, paddingHorizontal: 18, gap: 8 },
+  rulesPillWide: { flex: 1, justifyContent: "center" },
+  rulesText: { fontSize: 16, fontWeight: "700" },
+  limitNote: { fontSize: 13.5, lineHeight: 19, textAlign: "center" },
+});

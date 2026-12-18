@@ -45,10 +45,8 @@ import {
   adminStack,
   parentStack,
   sharedRoutes,
-  studentStack,
   wardenStack,
 } from "@/lib/routes";
-import { useStudentSelf } from "@/lib/student-queries";
 import { supabase } from "@/lib/supabase";
 import { MIN_TOUCH_TARGET } from "@/theme/tokens";
 import { useCSSColor, useNavColors } from "@/theme/use-theme-colors";
@@ -201,18 +199,6 @@ export function HeaderAvatarButton({
   );
 }
 
-/** Student header avatar: the student's own photo / initials. */
-export function StudentHeaderAvatar({ href }: { href: Href }) {
-  const student = useStudentSelf();
-  return (
-    <HeaderAvatarButton
-      name={student.data?.full_name}
-      photoPath={student.data?.photo_path}
-      href={href}
-    />
-  );
-}
-
 /** Profile name + photo for staff headers (RLS: own profile row). */
 export function useMyProfileSummary() {
   const { userId } = useWorkspace();
@@ -316,14 +302,6 @@ function useTabRootOptions(
     headerLeft: renderAvatar,
     headerRight: renderRight,
   };
-}
-
-/** Student tab root: student avatar → Profile & Settings sheet, title, bell. */
-export function useStudentTabRootOptions(
-  title: string,
-  preset: HeaderPreset = "large",
-): NativeStackNavigationOptions {
-  return useTabRootOptions(title, preset, () => <StudentHeaderAvatar href={studentStack.settings} />);
 }
 
 /** Warden tab root: staff avatar → Profile & Settings sheet, title, bell. */
