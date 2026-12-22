@@ -96,12 +96,6 @@ export function normalizeManualCode(input: string): string {
   return input.toUpperCase().replace(/[\s-]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
 }
 
-/** XXXX-XXXX for display; anything that is not a full code is returned normalised. */
-export function formatManualCode(input: string): string {
-  const code = normalizeManualCode(input);
-  return code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
-}
-
 /** Manual entry by pass number (GP-YYMM-NNNNN, case-insensitive) + manual code. */
 export const gateCodeScanSchema = z.object({
   passNumber: z

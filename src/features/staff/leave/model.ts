@@ -46,10 +46,6 @@ export function canReviewLeave(role: StaffRole, can: (key: string) => boolean): 
   return role === "HOSTEL_ADMIN" || can("attendance_edit");
 }
 
-/** Reject reason bounds (leaveReviewSchema + the RPC). */
-export const LEAVE_REASON_MIN = 3;
-export const LEAVE_REASON_MAX = 500;
-
 /** Error codes shown as `staffLeave.errors.<code>`. */
 export type LeaveReviewCode =
   | "forbidden"

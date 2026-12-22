@@ -12,12 +12,26 @@
  * Content sizes itself unless `snapPoints` are given. For long content use
  * `SheetScrollView` (gorhom's sheet-aware ScrollView) as the child.
  */
-import { BottomSheetScrollView, type BottomSheetBackgroundProps } from "@gorhom/bottom-sheet";
+import {
+  BottomSheetScrollView,
+  useBottomSheet,
+  useBottomSheetInternal,
+  type BottomSheetBackgroundProps,
+} from "@gorhom/bottom-sheet";
 import { BottomSheet } from "heroui-native";
 import { X } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, View } from "react-native";
+import { Dimensions, Platform, StyleSheet, View } from "react-native";
+import Animated, {
+  measure,
+  useAnimatedKeyboard,
+  useAnimatedReaction,
+  useAnimatedRef,
+  useAnimatedStyle,
+  useSharedValue,
+} from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { cx } from "@/design/cx";
@@ -44,6 +58,77 @@ function LiquidGlassSheetBackground({ style, pointerEvents }: BottomSheetBackgro
 /** Painted glass ground (Android, iOS < 26). */
 function PaintedSheetBackground({ style, pointerEvents }: BottomSheetBackgroundProps) {
   return <GlassSheetGround hasRim style={style} pointerEvents={pointerEvents} />;
+}
+
+/** Gap kept between the footer actions and the keyboard top. */
+const KEYBOARD_GAP = 8;
+
+/**
+ * Fixed-detent sheets only: a bottom spacer that keeps the footer actions on
+ * screen and above the keyboard (QA issue 10: New ticket's "Create ticket").
+ * The content container is pinned to the sheet's content area (top and
+ * bottom), so growing the spacer shrinks the scroll view: the focused field
+ * scrolls into view and the footer sits right above the keyboard.
+ *
+ * Why not the OS or gorhom: on Android 15+ edge-to-edge (targetSdk 36) the
+ * window is never resized for the keyboard (RN's keyboardDidShow, which waits
+ * for that resize, never fires either), and a 92% sheet can only rise by its
+ * small top gap. Reanimated's keyboard height comes from the IME inset
+ * animation, so it is reliable here.
+ *
+ * Measured on the UI thread whenever the sheet moves or the keyboard changes,
+ * so it also holds wherever gorhom moves the sheet itself (iOS). gorhom's
+ * content area runs a little past the screen bottom at a fixed detent, so
+ * with the keyboard closed the spacer keeps the usual home-indicator-safe
+ * padding under the footer. The spacer's bottom edge does not move as it
+ * grows (fixed container), so `pageY + height` is a stable anchor.
+ */
+function SheetKeyboardSpacer({ bottomPadding }: { bottomPadding: number }) {
+  const ref = useAnimatedRef<Animated.View>();
+  const keyboard = useAnimatedKeyboard();
+  const { animatedPosition } = useBottomSheet();
+  const height = useSharedValue(0);
+  const screenHeight = Dimensions.get("screen").height;
+
+  useAnimatedReaction(
+    () => [keyboard.height.value, animatedPosition.value] as const,
+    ([keyboardHeight]) => {
+      const frame = measure(ref);
+      if (frame === null) return;
+      const anchor = frame.pageY + frame.height;
+      const visibleBottom =
+        keyboardHeight > 0 ? screenHeight - keyboardHeight - KEYBOARD_GAP : screenHeight - bottomPadding;
+      height.value = Math.max(0, anchor - visibleBottom);
+    },
+  );
+
+  const style = useAnimatedStyle(() => ({ height: height.value }));
+  return <Animated.View ref={ref} pointerEvents="none" style={style} />;
+}
+
+/**
+ * Opens a sheet that was mounted already open. HeroUI renders gorhom closed
+ * (index -1) and calls snapToIndex once, on an isOpen false -> true change,
+ * but gorhom drops a snap that arrives before its layout is measured. So a
+ * sheet mounted and opened together (e.g. `{form ? <MenuFormSheet isOpen /> :
+ * null}`) stayed closed: the mess "Add" / "Publish menu" buttons did nothing
+ * (QA issue 07). This re-requests the first detent whenever gorhom's layout or
+ * detents change while the sheet should be open but is still closed;
+ * snapToIndex ignores it until the layout is ready, and it stops as soon as
+ * the sheet starts opening.
+ */
+function SheetOpenOnLayout({ isOpen }: { isOpen: boolean }) {
+  const { snapToIndex, animatedIndex } = useBottomSheet();
+  const { animatedDetentsState, animatedLayoutState } = useBottomSheetInternal();
+
+  useAnimatedReaction(
+    () => [animatedDetentsState.get(), animatedLayoutState.get()] as const,
+    () => {
+      if (isOpen && animatedIndex.get() === -1) scheduleOnRN(snapToIndex, 0);
+    },
+    [isOpen],
+  );
+  return null;
 }
 
 export type SheetProps = {
@@ -76,6 +161,8 @@ export function Sheet({
   const { t } = useTranslation();
   const c = useGlassUi();
   const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(insets.bottom, 16) + 8;
+  const fixedDetents = snapPoints !== undefined;
   // While open, nothing else (the notification priming sheet) slides up over it.
   useOverlayPresence(isOpen);
 
@@ -88,15 +175,32 @@ export function Sheet({
         />
         <BottomSheet.Content
           snapPoints={snapPoints}
-          enableDynamicSizing={snapPoints === undefined}
+          enableDynamicSizing={!fixedDetents}
           keyboardBehavior="interactive"
           keyboardBlurBehavior="restore"
-          android_keyboardInputMode="adjustResize"
+          // Fixed detents: adjustResize, so gorhom leaves the sheet in place
+          // and SheetKeyboardSpacer makes room above the keyboard (Android 15+
+          // edge-to-edge never resizes the window). Content-sized sheets:
+          // adjustPan, so gorhom lifts the (short) sheet above the keyboard.
+          android_keyboardInputMode={fixedDetents ? "adjustResize" : "adjustPan"}
           backgroundComponent={hasLiquidGlass ? LiquidGlassSheetBackground : PaintedSheetBackground}
           backgroundClassName="bg-transparent"
           handleIndicatorStyle={[styles.grabber, { backgroundColor: c.sheetGrabber }]}
           contentContainerClassName={cx("gap-4", contentClassName)}
-          contentContainerProps={{ style: { paddingBottom: Math.max(insets.bottom, 16) + 8 } }}
+          // Fixed detents: the content container must FILL the sheet so a
+          // `SheetScrollView` child shrinks and scrolls and the footer stays
+          // on screen. gorhom's BottomSheetView is absolute with top: 0 only,
+          // so it sized to its content and pushed the footer (e.g. the New
+          // ticket "Create ticket" button, QA issue 10) below the sheet with
+          // nothing able to scroll it back; bottom: 0 pins its height.
+          // Dynamic sizing must NOT be pinned (it measures the natural
+          // content height).
+          contentContainerProps={{
+            style: [
+              { paddingBottom: bottomPadding },
+              fixedDetents ? styles.fill : null,
+            ],
+          }}
         >
           {title || hasCloseButton ? (
             <View style={styles.header}>
@@ -124,6 +228,10 @@ export function Sheet({
           ) : null}
           {children}
           {footer ? <View className="gap-2 pt-2">{footer}</View> : null}
+          <SheetOpenOnLayout isOpen={isOpen} />
+          {isOpen && fixedDetents ? (
+            <SheetKeyboardSpacer bottomPadding={bottomPadding} />
+          ) : null}
         </BottomSheet.Content>
       </BottomSheet.Portal>
     </BottomSheet>
@@ -132,8 +240,10 @@ export function Sheet({
 
 const styles = StyleSheet.create({
   grabber: { width: 52, height: 5, borderRadius: 3 },
+  /** Pins gorhom's absolutely positioned content view to the sheet bottom. */
+  fill: { bottom: 0 },
   header: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   headerText: { flex: 1, minWidth: 0, gap: 4, paddingTop: 4 },
-  title: { fontSize: 27, lineHeight: 33, fontWeight: "700", letterSpacing: -0.3 },
-  description: { fontSize: 16, lineHeight: 22 },
+  title: { fontSize: 21.6, lineHeight: 26.4, fontWeight: "700", letterSpacing: -0.3 },
+  description: { fontSize: 12.8, lineHeight: 17.6 },
 });

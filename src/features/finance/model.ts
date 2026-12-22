@@ -214,10 +214,6 @@ export const INVOICE_SORT_KEYS = Object.keys(INVOICE_SORTS) as InvoiceSort[];
 export const INVOICE_PERIODS = ["ALL", "thisMonth", "lastMonth", "last3Months", "thisYear"] as const;
 export type InvoicePeriod = (typeof INVOICE_PERIODS)[number];
 
-export function parseInvoicePeriod(raw: unknown): InvoicePeriod {
-  return INVOICE_PERIODS.find((p) => p === raw) ?? "ALL";
-}
-
 /** Issue-date bounds (inclusive "YYYY-MM-DD") of a period; null = all time. */
 export function invoicePeriodRange(period: InvoicePeriod, todayKey: string): DateRange | null {
   switch (period) {

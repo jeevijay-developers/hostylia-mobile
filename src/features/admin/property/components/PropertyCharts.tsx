@@ -110,7 +110,7 @@ function TrendChart({ points, width, dayFmt }: { points: readonly StudentTrendPo
         <Line key={f} x1={PAD_LEFT} x2={width - PAD_RIGHT} y1={y(top * f)} y2={y(top * f)} stroke={grid} strokeOpacity={0.8} strokeWidth={1} />
       ))}
       {ticks.map((f) => (
-        <SvgText key={`l${f}`} x={PAD_LEFT - 6} y={y(top * f) + 4} fontSize={10} fill={label} textAnchor="end">
+        <SvgText key={`l${f}`} x={PAD_LEFT - 6} y={y(top * f) + 4} fontSize={8} fill={label} textAnchor="end">
           {String(Math.round(top * f))}
         </SvgText>
       ))}
@@ -118,12 +118,12 @@ function TrendChart({ points, width, dayFmt }: { points: readonly StudentTrendPo
       {line ? <Path d={line} stroke={primary} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" /> : null}
       {last ? <Circle cx={x(points.length - 1)} cy={y(last.students)} r={4.5} fill={card} stroke={primary} strokeWidth={2} /> : null}
       {first ? (
-        <SvgText x={x(0)} y={CHART_H - 6} fontSize={10} fill={label} textAnchor="start">
+        <SvgText x={x(0)} y={CHART_H - 6} fontSize={8} fill={label} textAnchor="start">
           {dayFmt.dayMonth(`${first.date}T12:00:00Z`)}
         </SvgText>
       ) : null}
       {last && points.length > 1 ? (
-        <SvgText x={x(points.length - 1)} y={CHART_H - 6} fontSize={10} fill={label} textAnchor="end">
+        <SvgText x={x(points.length - 1)} y={CHART_H - 6} fontSize={8} fill={label} textAnchor="end">
           {dayFmt.dayMonth(`${last.date}T12:00:00Z`)}
         </SvgText>
       ) : null}

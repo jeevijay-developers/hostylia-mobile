@@ -128,6 +128,6 @@ export function TermsConsent({
 const styles = StyleSheet.create({
   consent: { flexDirection: "row", alignItems: "center" },
   checkbox: { marginLeft: -10 },
-  consentText: { flex: 1, fontSize: 14, lineHeight: 20 },
+  consentText: { flex: 1, fontSize: 11.2, lineHeight: 16 },
   link: { fontWeight: "600" },
 });

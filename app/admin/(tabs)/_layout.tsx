@@ -42,7 +42,7 @@ export default function AdminTabsLayout() {
   return (
     // One realtime channel for the staff modules of the active property (re-subscribes on a switch).
     <StaffLiveScope propertyId={activePropertyId}>
-      <NativeTabs key={shell.key} {...style}>
+      <NativeTabs key={shell.key} backBehavior="history" {...style}>
         <NativeTabs.Trigger name="dashboard">
           <NativeTabs.Trigger.Label>{t("shell.admin.dashboard")}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon {...tabIcon("dashboard")} />

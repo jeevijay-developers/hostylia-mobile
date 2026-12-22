@@ -37,7 +37,7 @@ export default function ParentTabsLayout() {
   const chatBadge = badgeText(unread.data?.total ?? 0);
 
   return (
-    <NativeTabs key={shell.key} {...style}>
+    <NativeTabs key={shell.key} backBehavior="history" {...style}>
       <NativeTabs.Trigger name="home">
         <NativeTabs.Trigger.Label>{t("parent.nav.home")}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon {...tabIcon("home")} />

@@ -266,5 +266,5 @@ const styles = StyleSheet.create({
   form: { gap: 18, paddingBottom: 24 },
   returnGroup: { gap: 12 },
   chips: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
-  summary: { fontSize: 14, lineHeight: 19, paddingHorizontal: 4, fontVariant: ["tabular-nums"] },
+  summary: { fontSize: 11.2, lineHeight: 15.2, paddingHorizontal: 4, fontVariant: ["tabular-nums"] },
 });

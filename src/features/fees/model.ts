@@ -81,14 +81,6 @@ export function matchesFilter(row: InvoiceLike, filter: FeeFilter, today: string
   return filter === "all" || feeCategory(row, today) === filter;
 }
 
-/** Statuses `easebuzz-create-order` / record_manual_payment accept a payment against. */
-export const PAYABLE_INVOICE_STATUSES = ["ISSUED", "PARTIALLY_PAID", "OVERDUE"] as const;
-
-/** A student may start an online payment for this invoice (web: canPay && isOutstanding). */
-export function isPayable(row: Pick<StudentInvoiceRow, "status" | "balance_paise">): boolean {
-  return isOutstanding(row);
-}
-
 export type Visual = { tone: StatusTone; icon: LucideIcon; labelKey: string };
 
 /** Friendly invoice status (colour + icon + label), web invoiceStatusPresentation. */

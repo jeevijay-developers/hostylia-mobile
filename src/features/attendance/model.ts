@@ -19,7 +19,6 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 
-import { propertyToday } from "@/lib/property-time";
 import type { StatusTone } from "@/theme/status";
 
 export const ATTENDANCE_STATUSES = ["PRESENT", "ABSENT", "LATE", "ON_LEAVE", "OUT_PASS", "NOT_MARKED"] as const;
@@ -125,11 +124,6 @@ export function groupByDay(records: readonly AttendanceRecord[]): Map<string, At
 // ─── Months ─────────────────────────────────────────────────────────────────
 
 const MONTH = /^(\d{4})-(\d{2})$/;
-
-/** The property's current month, "YYYY-MM". */
-export function currentMonth(tz?: string | null, now: Date = new Date()): string {
-  return propertyToday(tz, now).slice(0, 7);
-}
 
 export function isValidMonth(value: string | null | undefined): value is string {
   if (!value) return false;

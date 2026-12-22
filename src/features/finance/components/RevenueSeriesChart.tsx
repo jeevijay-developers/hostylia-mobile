@@ -82,7 +82,7 @@ export function RevenueSeriesChart({
               />
             ))}
             {ticks.map((f) => (
-              <SvgText key={`l${f}`} x={PAD_LEFT - 6} y={y(top * f) + 4} fontSize={10} fill={label} textAnchor="end">
+              <SvgText key={`l${f}`} x={PAD_LEFT - 6} y={y(top * f) + 4} fontSize={8} fill={label} textAnchor="end">
                 {formatInrCompact(top * f, { symbol: false })}
               </SvgText>
             ))}
@@ -102,12 +102,12 @@ export function RevenueSeriesChart({
               );
             })}
             {first ? (
-              <SvgText x={PAD_LEFT} y={CHART_H - 6} fontSize={10} fill={label} textAnchor="start">
+              <SvgText x={PAD_LEFT} y={CHART_H - 6} fontSize={8} fill={label} textAnchor="start">
                 {periodLabel(first.period)}
               </SvgText>
             ) : null}
             {last && points.length > 1 ? (
-              <SvgText x={width - PAD_RIGHT} y={CHART_H - 6} fontSize={10} fill={label} textAnchor="end">
+              <SvgText x={width - PAD_RIGHT} y={CHART_H - 6} fontSize={8} fill={label} textAnchor="end">
                 {periodLabel(last.period)}
               </SvgText>
             ) : null}

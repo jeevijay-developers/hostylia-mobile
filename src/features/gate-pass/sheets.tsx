@@ -180,8 +180,8 @@ const styles = StyleSheet.create({
   rules: { gap: 18, paddingBottom: 24 },
   rule: { flexDirection: "row", gap: 14 },
   ruleText: { flex: 1, minWidth: 0, gap: 2 },
-  ruleTitle: { fontSize: 16.5, lineHeight: 22 },
-  ruleBody: { fontSize: 15, lineHeight: 21 },
+  ruleTitle: { fontSize: 13.2, lineHeight: 17.6 },
+  ruleBody: { fontSize: 12, lineHeight: 16.8 },
   cancelActions: { gap: 6, paddingTop: 4 },
   keep: { textAlign: "center", paddingVertical: 10 },
 });

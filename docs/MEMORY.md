@@ -41,6 +41,35 @@ Update this file after meaningful work. It is the running status of the Expo app
 
 ## Session log
 
+### 2026-12-19, Tab header without logo; Gate Pass button = blue QR disc
+
+- `TabRootHeader` no longer shows the Hostylia lockup: the title (Home greeting / screen name) + subtitle take its top-left place, bell + avatar stay on the right, one row. Auth, startup, not-found,
+  agreement gate and auth status screens still show the logo (they are centred branding, not a top-left mark).
+- The raised centre Gate Pass tab uses `QrGlyph` (path from `assets/illustrations/qr-code-svgrepo-com.svg`, solid
+  glyph in `LiquidGlass.tsx`), always a solid blue disc (`tabCenterFill` #0a6cff light / #2f80ff dark) with a white
+  icon and label. `GateIcon` (arched gate) is still used by the Home quick action / Gate Pass cards.
+
+### 2026-12-19, Light UI pass: flat buttons, type scale -20%, dead-code cleanup
+
+- **Buttons are flat** (owner: lightweight app, no liquid glass on buttons). `GlowButton` is a solid fill (midpoint
+  of the old aqua/brand gradient stops), no SVG gradient / sheen / glow shadow; `GlassCircleButton`, the tab-bar
+  centre disc and `FrostPill` use `GlassChrome flat` / a plain fill + rim; `GlassHeroButton` lost its sheen and
+  shadow. Cards, the tab bar capsule and the hero surface are unchanged. Tokens `buttonBrandGlow`, `buttonSheen`,
+  `dangerGlow` removed (unused).
+- **Type scale x0.8**: every literal `fontSize` / `lineHeight` in `app/` and `src/` (incl. `typography.ts` and the
+  `--text-*` block in `global.css`, kept in sync for `check-theme-tokens`), plus the Tailwind default sizes
+  (`--text-xs` ... `--text-4xl`, px, because HeroUI components use them). Smallest text is now 8.8 dp (caption2).
+- **Bug fix**: Android notification channels were created with `sound: "default"`, which expo-notifications reads
+  as a file name (error toast on every launch, silent channel). The key is omitted now. Android channel settings
+  are fixed at creation, so existing installs keep the old channels until reinstall / clear data.
+- **Cleanup**: removed unused `src/components/illustrations/*` (+ their colour tokens and hook), `ComingSoonScreen`,
+  `lib/residences.ts`, `lib/msg91-templates.ts`, six unreferenced images, 22 unused exported helpers,
+  `GlassDateField` / `GlassTimeField`, 9 unused locals / imports and 519 unused `en.json` strings (the
+  `complaints|parentComplaints.status|hero|description.*` keys are built from a variable namespace: keep them).
+- Verified: `tsc --noEmit --noUnusedLocals --noUnusedParameters` 0, `check-theme-tokens`, `check-i18n-keys` pass.
+  Checked on the Android emulator as a Student (Home, Notifications, Fees, Pay sheet, Gate Pass, Complaints).
+  Not exercised on a device: Parent, Warden, Accountant and Admin shells, and any write action.
+
 ### 2026-12-09, UI batch: gate pass manual code (GPM1) and no warden Staff section (backend in the web repo; NOT deployed)
 
 - **GPM1:** the student gate pass shows the pass number and an 8-character manual code (`XXXX-XXXX`) with Copy

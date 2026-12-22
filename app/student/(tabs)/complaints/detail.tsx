@@ -520,11 +520,11 @@ export default function StudentComplaintDetailRoute() {
 const styles = StyleSheet.create({
   card: { gap: 16, padding: 20 },
   infoCard: { gap: 4 },
-  title: { fontSize: 21, lineHeight: 27, letterSpacing: -0.2 },
-  number: { fontSize: 15, lineHeight: 20, fontVariant: ["tabular-nums"], flexShrink: 1 },
+  title: { fontSize: 16.8, lineHeight: 21.6, letterSpacing: -0.2 },
+  number: { fontSize: 12, lineHeight: 16, fontVariant: ["tabular-nums"], flexShrink: 1 },
   statusNote: { flexDirection: "row", alignItems: "flex-start", gap: 12, padding: 12, borderRadius: 16, borderWidth: 1, borderCurve: "continuous" },
-  noteTitle: { fontSize: 15.5, lineHeight: 20 },
-  noteBody: { fontSize: 14, lineHeight: 19 },
+  noteTitle: { fontSize: 12.4, lineHeight: 16 },
+  noteBody: { fontSize: 11.2, lineHeight: 15.2 },
   description: { gap: 6, borderTopWidth: StyleSheet.hairlineWidth * 2, paddingTop: 12, marginTop: 4 },
-  body: { fontSize: 16, lineHeight: 22 },
+  body: { fontSize: 12.8, lineHeight: 17.6 },
 });

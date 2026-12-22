@@ -313,8 +313,8 @@ const styles = StyleSheet.create({
   divider: { marginVertical: 8 },
   status: { alignItems: "center", gap: 10, paddingBottom: 4 },
   chipRow: { flexDirection: "row" },
-  amount: { fontSize: 34, lineHeight: 41, fontWeight: "800", letterSpacing: -0.3, fontVariant: ["tabular-nums"] },
-  caption: { fontSize: 14, lineHeight: 19, fontVariant: ["tabular-nums"] },
-  body: { fontSize: 16, lineHeight: 22, textAlign: "center" },
+  amount: { fontSize: 27.2, lineHeight: 32.8, fontWeight: "800", letterSpacing: -0.3, fontVariant: ["tabular-nums"] },
+  caption: { fontSize: 11.2, lineHeight: 15.2, fontVariant: ["tabular-nums"] },
+  body: { fontSize: 12.8, lineHeight: 17.6, textAlign: "center" },
   textAction: { alignItems: "center", paddingVertical: 6 },
 });

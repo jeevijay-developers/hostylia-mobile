@@ -13,15 +13,6 @@ export const WEB_APP_ORIGIN = "https://www.hostylia.com";
 /** Supabase recovery email lands here; the web finishes the reset (V5). */
 export const RESET_PASSWORD_REDIRECT_URL = `${WEB_APP_ORIGIN}/reset-password`;
 
-/**
- * "New here? Apply to a hostel" (V6). The web has no slug-less `/apply` page:
- * `/apply/$propertySlug` needs a known hostel, and the only hostel picker is the
- * Student path of `/signup`, which submits through the same public-admission API
- * as `/apply/$propertySlug`. So the entry point is `/signup`; use
- * `applyUrlForProperty` when a slug is known (e.g. from a QR / share link).
- */
-export const APPLY_URL = `${WEB_APP_ORIGIN}/signup`;
-
 export function applyUrlForProperty(propertySlug: string): string {
   return `${WEB_APP_ORIGIN}/apply/${encodeURIComponent(propertySlug)}`;
 }

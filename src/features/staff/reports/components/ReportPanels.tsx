@@ -8,7 +8,6 @@
 import {
   BedDouble,
   BedSingle,
-  CalendarCheck,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
@@ -908,9 +907,3 @@ export function CollectionsPanel({
   );
 }
 
-export const REPORT_VIEW_ICON = {
-  sla: MessageSquareWarning,
-  occupancy: BedDouble,
-  attendance: CalendarCheck,
-  collections: Wallet,
-} as const;

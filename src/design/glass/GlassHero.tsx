@@ -3,7 +3,7 @@
  * - `GlassHeroSurface`: the one solid brand surface on a glass screen. A
  *   blue gradient with the cyan light wave (SVG), a glowing rim and a soft
  *   shadow; children sit on top in `heroInk`.
- * - `GlassHeroButton`: the light "Pay now" capsule used on that surface.
+ * - `GlassHeroButton`: the flat light "Pay now" capsule used on that surface.
  * Same look in light and dark (the hero tokens differ slightly per theme).
  */
 import type { ReactNode } from "react";
@@ -100,12 +100,11 @@ export function GlassHeroButton({
       accessibilityHint={accessibilityHint}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: c.heroButtonFill, boxShadow: `0px 6px 16px ${c.cardShadow}` },
+        { backgroundColor: c.heroButtonFill },
         style,
         pressed && styles.pressed,
       ]}
     >
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.buttonSheen, { borderColor: c.cardSheen }]} />
       <Text style={[styles.buttonText, { color: c.heroButtonInk }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
         {label}
       </Text>
@@ -124,7 +123,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
   },
-  buttonSheen: { borderRadius: 999, borderTopWidth: 1 },
-  buttonText: { fontSize: 17, fontWeight: "700" },
+  buttonText: { fontSize: 13.6, fontWeight: "700" },
   pressed: { opacity: 0.9, transform: [{ scale: 0.97 }] },
 });

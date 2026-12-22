@@ -74,10 +74,6 @@ export function isMissingRpcError(error: Pick<PostgrestError, "code"> | null): b
   return error?.code === "PGRST202";
 }
 
-export function isMissingTableError(error: Pick<PostgrestError, "code"> | null): boolean {
-  return error?.code === "PGRST205";
-}
-
 /**
  * The Functions gateway answers an undeployed slug with HTTP 404 and
  * `{ "code": "NOT_FOUND", "message": "Requested function was not found" }`.
@@ -1346,10 +1342,6 @@ export async function unregisterPushToken(expoPushToken: string): Promise<void> 
 /** Push categories = the Android channel ids (contract §1.4), in canonical order. */
 export const PUSH_CATEGORIES = ["gate", "fees", "complaints", "notices", "chat", "general"] as const;
 export type PushCategory = (typeof PUSH_CATEGORIES)[number];
-
-export function isPushCategory(value: unknown): value is PushCategory {
-  return typeof value === "string" && (PUSH_CATEGORIES as readonly string[]).includes(value);
-}
 
 /** `fn_get_notification_preferences` / `fn_update_notification_preferences` response (contract §B23). */
 export interface NotificationPreferences {

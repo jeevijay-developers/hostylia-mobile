@@ -72,6 +72,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { gap: 4, paddingTop: 8 },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  title: { flex: 1, minWidth: 0, fontSize: 27, lineHeight: 33, fontWeight: "700", letterSpacing: -0.3 },
-  subtitle: { fontSize: 15, lineHeight: 20 },
+  title: { flex: 1, minWidth: 0, fontSize: 21.6, lineHeight: 26.4, fontWeight: "700", letterSpacing: -0.3 },
+  subtitle: { fontSize: 12, lineHeight: 16 },
 });

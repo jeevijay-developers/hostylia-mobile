@@ -43,7 +43,7 @@ export default function AccountantTabsLayout() {
 
   return (
     <StaffLiveScope propertyId={shell.workspace.propertyId} tables={LIVE_TABLES}>
-      <NativeTabs key={shell.key} {...style}>
+      <NativeTabs key={shell.key} backBehavior="history" {...style}>
         <NativeTabs.Trigger name="dashboard">
           <NativeTabs.Trigger.Label>{t("shell.accountant.dashboard")}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon {...tabIcon("dashboard")} />

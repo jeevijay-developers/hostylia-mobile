@@ -289,7 +289,7 @@ export function BriefScreen({ role, tenantId, propertyId, permissions }: StaffMo
       isLoading: isPending(lateQ) || dayPending,
       isError: lateQ.isError,
       onRetry: () => void lateQ.refetch(),
-      onPress: () => nav.toGate("feed"),
+      onPress: () => nav.toGate("feed", "late-today"),
       hint: t("brief.kpi.gateHint"),
     });
   }
@@ -472,7 +472,7 @@ export function BriefScreen({ role, tenantId, propertyId, permissions }: StaffMo
                   title={t("staff.brief.late.title")}
                   subtitle={t("staff.brief.late.subtitle")}
                   count={lateQ.data?.total}
-                  onSeeAll={(lateQ.data?.total ?? 0) > 0 ? () => nav.toGate("feed") : undefined}
+                  onSeeAll={(lateQ.data?.total ?? 0) > 0 ? () => nav.toGate("feed", "late-today") : undefined}
                   seeAllA11y={t("staff.brief.late.seeAllA11y")}
                   isLoading={isPending(lateQ) || dayPending}
                   isError={lateQ.isError}
@@ -492,7 +492,7 @@ export function BriefScreen({ role, tenantId, propertyId, permissions }: StaffMo
                         leading={<IconWell icon={AlarmClock} tone="warning" size={40} shape="circle" />}
                         trailing={<TonePill tone="warning" icon={AlarmClock} label={label} />}
                         trailingAccessibilityLabel={label}
-                        onPress={() => nav.toGate("feed")}
+                        onPress={() => nav.toGate("feed", "late-today")}
                       />
                     );
                   })}

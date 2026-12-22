@@ -296,17 +296,17 @@ const styles = StyleSheet.create({
   mealRow: { gap: 8, paddingHorizontal: 16, paddingVertical: 14 },
   mealHead: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   chipLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 4 },
-  mealName: { fontSize: 17, lineHeight: 22 },
-  body: { fontSize: 15.5, lineHeight: 21 },
-  meta: { fontSize: 14.5, lineHeight: 19 },
+  mealName: { fontSize: 13.6, lineHeight: 17.6 },
+  body: { fontSize: 12.4, lineHeight: 16.8 },
+  meta: { fontSize: 11.6, lineHeight: 15.2 },
   rateRow: { flexDirection: "row", marginTop: 2 },
 
   special: { gap: 8, padding: 16 },
-  specialTitle: { fontSize: 20, lineHeight: 26 },
+  specialTitle: { fontSize: 16, lineHeight: 20.8 },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
 
   timings: { gap: 10, padding: 16 },
   timingRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44, paddingVertical: 4 },
-  timingName: { fontSize: 16, lineHeight: 21, fontWeight: "500" },
-  timingTime: { fontSize: 15, lineHeight: 20, fontVariant: ["tabular-nums"] },
+  timingName: { fontSize: 12.8, lineHeight: 16.8, fontWeight: "500" },
+  timingTime: { fontSize: 12, lineHeight: 16, fontVariant: ["tabular-nums"] },
 });

@@ -59,6 +59,8 @@ export default function OtpScreen() {
   const hiddenInputRef = useRef<TextInput>(null);
   const codeFieldRef = useRef<View>(null);
   const verifyingRef = useRef(false);
+  /** True once `enterApp` has replaced this screen (no more state updates). */
+  const navigatedRef = useRef(false);
 
   const rawPhone = paramToString(params.phone);
   const phone = normalizeIndianMobile(rawPhone) ?? "";
@@ -94,11 +96,16 @@ export default function OtpScreen() {
     prevSecondsRef.current = secondsLeft;
   }, [secondsLeft, t]);
 
-  /** Session exists: run linking → invites → workspace, then route to the role group. */
+  /**
+   * Session exists: run linking → invites → workspace, then route to the role
+   * group. Sets `navigatedRef` so `onVerify` does not re-render this screen
+   * while it animates out (see login.tsx: QA 03 Fabric addViewAt crash).
+   */
   async function enterApp() {
     markFreshSignIn();
     haptics.success();
     const result = await runPostLoginPipeline({ force: true });
+    navigatedRef.current = true;
     router.replace(result.href);
   }
 
@@ -142,7 +149,9 @@ export default function OtpScreen() {
       haptics.error();
     } finally {
       verifyingRef.current = false;
-      setBusy(false);
+      // No state update on a screen that is animating out after a successful
+      // sign-in (QA 03): it crashed Fabric on Android release builds.
+      if (!navigatedRef.current) setBusy(false);
     }
   }
 
@@ -269,8 +278,8 @@ export default function OtpScreen() {
 const styles = StyleSheet.create({
   sentTo: { flexDirection: "row", alignItems: "center", gap: 14 },
   sentToText: { flex: 1, minWidth: 0, gap: 2 },
-  sentToLabel: { fontSize: 15, lineHeight: 20 },
-  phone: { fontSize: 19, lineHeight: 25, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  sentToLabel: { fontSize: 12, lineHeight: 16 },
+  phone: { fontSize: 15.2, lineHeight: 20, fontWeight: "700", fontVariant: ["tabular-nums"] },
   links: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 44 },
-  countdown: { fontSize: 15, lineHeight: 20, fontVariant: ["tabular-nums"] },
+  countdown: { fontSize: 12, lineHeight: 16, fontVariant: ["tabular-nums"] },
 });

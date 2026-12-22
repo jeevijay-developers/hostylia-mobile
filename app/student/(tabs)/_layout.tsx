@@ -18,7 +18,7 @@ import { Tabs } from "expo-router";
 import { House, MessageSquareText, Utensils, Wallet } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
-import { FloatingTabBarInsetContext, GateIcon } from "@/design";
+import { FloatingTabBarInsetContext, QrGlyph } from "@/design";
 import { GlassTabBar, useFloatingTabBarInset, type GlassTabItem } from "@/features/shell/GlassTabBar";
 import { useShellWorkspace } from "@/features/shell/shell-workspace";
 import { useStudentTabBadges } from "@/features/shell/tabs";
@@ -53,7 +53,7 @@ export default function StudentTabsLayout() {
   const items: GlassTabItem[] = [
     { name: "home", label: t("student.home"), icon: House },
     ...(showFees ? [{ name: "fees", label: t("student.fees"), icon: Wallet }] : []),
-    ...(showGatePass ? [{ name: "gate-pass", label: t("student.gatePass"), icon: GateIcon, isCenter: true }] : []),
+    ...(showGatePass ? [{ name: "gate-pass", label: t("student.gatePass"), icon: QrGlyph, isCenter: true }] : []),
     ...(showMess ? [{ name: "mess", label: t("student.mess"), icon: Utensils }] : []),
     ...(showComplaints ? [{ name: "complaints", label: t("student.complaints"), icon: MessageSquareText }] : []),
   ];
@@ -62,6 +62,7 @@ export default function StudentTabsLayout() {
     <FloatingTabBarInsetContext.Provider value={barInset}>
       <Tabs
         key={shell.key}
+        backBehavior="history"
         tabBar={(props) => <GlassTabBar {...props} items={items} />}
         screenOptions={{
           headerShown: false,

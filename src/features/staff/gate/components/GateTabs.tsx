@@ -60,6 +60,7 @@ import {
 } from "../model";
 import { gateActionErrorKey, useCheckVisitor } from "../mutations";
 import {
+  flattenPages,
   useCurrentlyOut,
   useGateFeed,
   useGatePassList,
@@ -139,7 +140,7 @@ export function ApprovalsTab({
   const q = useDebouncedValue(search.trim(), 300);
   const list = useGatePassList(scope, filter, q, true);
   const [decision, setDecision] = useState<DecisionRequest | null>(null);
-  const rows = useMemo(() => list.data?.pages.flatMap((p) => p.rows) ?? [], [list.data]);
+  const rows = useMemo(() => flattenPages(list.data?.pages), [list.data]);
   const total = list.data?.pages[0]?.total ?? 0;
   const isFiltered = q.length > 0;
 
@@ -369,7 +370,7 @@ export function VisitorsTab({
   const counts = useVisitorCounts(scope, day, true);
   const [detail, setDetail] = useState<VisitorRow | null>(null);
   const [isRegisterOpen, setRegisterOpen] = useState(false);
-  const rows = useMemo(() => list.data?.pages.flatMap((p) => p.rows) ?? [], [list.data]);
+  const rows = useMemo(() => flattenPages(list.data?.pages), [list.data]);
   const total = list.data?.pages[0]?.total ?? 0;
   const isFiltered = q.length > 0 || view !== "all" || todayOnly;
 
@@ -514,7 +515,7 @@ export function FeedTab({
   const [search, setSearch] = useState("");
   const q = useDebouncedValue(search.trim(), 300);
   const list = useGateFeed(scope, access, filter, todayOnly, q, day, true);
-  const rows = useMemo(() => list.data?.pages.flatMap((p) => p.rows) ?? [], [list.data]);
+  const rows = useMemo(() => flattenPages(list.data?.pages), [list.data]);
   const total = list.data?.pages[0]?.total ?? 0;
   const isFiltered = q.length > 0 || filter !== "all" || todayOnly;
 

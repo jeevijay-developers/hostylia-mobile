@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   body: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 20, paddingLeft: 16, paddingRight: 14 },
   divider: { width: 1, alignSelf: "stretch", marginVertical: 2 },
   text: { flex: 1, minWidth: 0, gap: 2 },
-  label: { fontSize: 15.5, lineHeight: 20, opacity: 0.9 },
+  label: { fontSize: 12.4, lineHeight: 16, opacity: 0.9 },
   pay: { paddingHorizontal: 20 },
-  amount: { fontSize: 34, lineHeight: 41, fontWeight: "800", letterSpacing: -0.4, fontVariant: ["tabular-nums"] },
+  amount: { fontSize: 27.2, lineHeight: 32.8, fontWeight: "800", letterSpacing: -0.4, fontVariant: ["tabular-nums"] },
 });

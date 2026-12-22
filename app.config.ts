@@ -233,7 +233,9 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
       package: "com.hostylia.mobile",
       versionCode: 1,
       ...(googleServicesFile ? { googleServicesFile } : {}),
-      predictiveBackGestureEnabled: true,
+      // Off: the Android 13+ predictive-back system gesture bypassed the JS back stack and closed the app
+      // instead of popping to the previous screen. Classic back keeps the router history in charge.
+      predictiveBackGestureEnabled: false,
       softwareKeyboardLayoutMode: "resize",
       allowBackup: false,
       permissions: ["android.permission.CAMERA", "android.permission.INTERNET"],

@@ -2,6 +2,8 @@
  * Maps auth failures to i18n keys. Never shows raw GoTrue / Edge Function
  * internals beyond the contract's safe messages.
  */
+import { isAuthError, isAuthRetryableFetchError } from "@supabase/supabase-js";
+
 import { EdgeFunctionError } from "@/lib/db.pending";
 import { isNetworkError, userErrorKey } from "@/lib/errors";
 import { captureError } from "@/lib/sentry";
@@ -32,11 +34,44 @@ export function otpVerifyErrorKey(message: string): string {
   return "auth.errors.otpVerifyFailed";
 }
 
-export function passwordSignInErrorKey(message: string): string {
-  if (/invalid login credentials/i.test(message)) return "auth.errors.invalidCredentials";
-  if (/email not confirmed/i.test(message)) return "auth.errors.emailNotConfirmed";
-  if (/too many|rate limit/i.test(message)) return "auth.errors.rateLimited";
+/**
+ * GoTrue's machine-readable `error_code` comes first (stable across versions),
+ * then the message text as a fallback for older servers. `user_banned` is a
+ * deactivated account: GoTrue returns it only AFTER the password matched, so
+ * it must never read as "Incorrect email or password" (QA issue 02). A fetch
+ * failure (status 0 / AuthRetryableFetchError) is a connectivity problem, not
+ * a rejected credential.
+ */
+export function passwordSignInErrorKey(error: unknown): string {
+  if (isAuthRetryableFetchError(error) || isNetworkError(error)) return "common.offline";
+  const code = isAuthError(error) ? (error.code ?? "") : "";
+  const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
+  if (code === "invalid_credentials" || /invalid login credentials/i.test(message)) {
+    return "auth.errors.invalidCredentials";
+  }
+  if (code === "email_not_confirmed" || /email not confirmed/i.test(message)) {
+    return "auth.errors.emailNotConfirmed";
+  }
+  if (code === "user_banned" || /user is banned/i.test(message)) return "auth.errors.accountDisabled";
+  if (code.startsWith("over_") || /too many|rate limit/i.test(message)) return "auth.errors.rateLimited";
   return "auth.errors.signInFailed";
+}
+
+/**
+ * Password-reset request outcome. GoTrue answers 200 for an unknown email (no
+ * account enumeration), so ANY error here is a real failure: rate limit, the
+ * 60 s per-address resend window, SMTP / email-provider failure (500 "Error
+ * sending recovery email"), or no connectivity. None of them may show the
+ * "we've sent a link" notice (QA issue 01).
+ */
+export function resetPasswordErrorKey(error: unknown): string {
+  if (isAuthRetryableFetchError(error) || isNetworkError(error)) return "common.offline";
+  const code = isAuthError(error) ? (error.code ?? "") : "";
+  const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
+  if (code.startsWith("over_") || /too many|rate limit|only request this after/i.test(message)) {
+    return "auth.errors.resetRateLimited";
+  }
+  return "auth.errors.resetSendFailed";
 }
 
 /**

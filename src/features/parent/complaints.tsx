@@ -24,7 +24,6 @@
  * PHOTO / AVAILABLE / NOT_REQUIRED without `.select()`), which is exactly the
  * shape `documents parent complaint insert` accepts.
  */
-import { useRouter } from "expo-router";
 import {
   CalendarDays,
   CircleCheck,
@@ -352,7 +351,6 @@ export function ParentComplaintInfoCard({
  */
 export function ParentComplaintConversationCard({ complaint, child }: { complaint: StudentComplaint; child: ParentChild }) {
   const { t } = useTranslation();
-  const router = useRouter();
   const shellNavigate = useShellNavigate();
   const name = childFirstName(child);
   const isWaiting = complaint.status === "WAITING_FOR_STUDENT";

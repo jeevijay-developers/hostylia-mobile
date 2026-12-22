@@ -1,7 +1,7 @@
 /**
- * GlassCircleButton: a round navigation-layer glass button (back, close,
- * settings sliders, bell). Real Liquid Glass on iOS 26 (`GlassChrome`), the
- * frosted recipe elsewhere. Icon-only, so `accessibilityLabel` is required.
+ * GlassCircleButton: a round flat icon button (back, close, settings
+ * sliders, bell): solid fill + rim, no glass, sheen or shadow. Icon-only, so
+ * `accessibilityLabel` is required.
  * `hasDot` draws the unread / alert dot (bell).
  */
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
@@ -49,7 +49,7 @@ export function GlassCircleButton({
       testID={testID}
       style={({ pressed }) => [pressed && styles.pressed, style]}
     >
-      <GlassChrome radius={d / 2} style={[styles.circle, { width: d, height: d }]} isInteractive>
+      <GlassChrome flat radius={d / 2} style={[styles.circle, { width: d, height: d }]}>
         <Icon size={Math.round(d * 0.48)} color={c.ink} strokeWidth={1.9} />
         {hasDot ? (
           <View

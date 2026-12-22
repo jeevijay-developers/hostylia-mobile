@@ -188,8 +188,8 @@ const styles = StyleSheet.create({
   },
   caption: {
     marginTop: 22,
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 12,
+    lineHeight: 16,
     letterSpacing: 0.2,
   },
 });

@@ -70,8 +70,6 @@ export type StudentPass = Pick<
 /** How many recent passes the list loads (web MY_PASSES_LIMIT, shared with Home). */
 export const MY_PASSES_LIMIT = 20;
 
-export const PENDING_PASS_STATUSES = ["PENDING_WARDEN", "PENDING_PARENT"] as const;
-
 export function isPendingPass(status: string): boolean {
   return status === "PENDING_WARDEN" || status === "PENDING_PARENT";
 }

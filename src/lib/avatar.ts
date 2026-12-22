@@ -55,33 +55,6 @@ export function useAvatarUrl(path: string | null | undefined): string | undefine
   return data ?? undefined;
 }
 
-/** Batch variant for lists: one request, lookup by the path passed in. */
-export function useAvatarUrls(
-  paths: ReadonlyArray<string | null | undefined>,
-): Record<string, string | undefined> {
-  const unique = Array.from(
-    new Set(paths.map(normalisePath).filter((p): p is string => !!p && !isAbsoluteUrl(p))),
-  ).sort();
-  const { data } = useQuery({
-    queryKey: ["avatar-signed-urls", unique],
-    enabled: unique.length > 0,
-    staleTime: SIGNED_URL_STALE_MS,
-    gcTime: SIGNED_URL_STALE_MS,
-    queryFn: async () => {
-      const map: Record<string, string | undefined> = {};
-      const { data: rows, error } = await supabase.storage
-        .from(AVATAR_BUCKET)
-        .createSignedUrls(unique, SIGNED_URL_TTL_SECONDS);
-      if (error || !rows) return map;
-      for (const row of rows) {
-        if (row.path && !row.error) map[row.path] = row.signedUrl ?? undefined;
-      }
-      return map;
-    },
-  });
-  return data ?? {};
-}
-
 /**
  * Re-encodes a picked image as a JPEG no larger than {@link AVATAR_MAX_BYTES}:
  * longest edge capped at 1024 px, then quality stepped down until it fits.

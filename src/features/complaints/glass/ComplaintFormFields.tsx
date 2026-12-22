@@ -246,9 +246,9 @@ export function ComplaintPriorityNote() {
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   field: { gap: 10 },
-  value: { flex: 1, fontSize: 18, lineHeight: 23, fontWeight: "600", paddingVertical: 12 },
+  value: { flex: 1, fontSize: 14.4, lineHeight: 18.4, fontWeight: "600", paddingVertical: 12 },
   labelRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  counter: { fontSize: 14, lineHeight: 19, fontVariant: ["tabular-nums"] },
+  counter: { fontSize: 11.2, lineHeight: 15.2, fontVariant: ["tabular-nums"] },
   tiles: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   thumb: { width: TILE_SIZE, height: TILE_SIZE, borderRadius: 16, borderWidth: 1, overflow: "hidden", borderCurve: "continuous" },
   thumbImage: { width: TILE_SIZE, height: TILE_SIZE },

@@ -108,6 +108,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  digit: { fontSize: 26, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  digit: { fontSize: 20.8, fontWeight: "700", fontVariant: ["tabular-nums"] },
   hiddenInput: { ...StyleSheet.absoluteFill, opacity: 0.02, color: "transparent" },
 });

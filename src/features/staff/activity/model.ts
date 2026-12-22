@@ -59,10 +59,6 @@ const KIND_CATEGORY: Readonly<Record<ActivityKind, Exclude<ActivityFilter, "all"
   menuPublished: "mess",
 };
 
-export function activityCategory(kind: ActivityKind): Exclude<ActivityFilter, "all"> {
-  return KIND_CATEGORY[kind];
-}
-
 export function filterActivity(items: readonly ActivityItem[], filter: ActivityFilter): ActivityItem[] {
   return filter === "all" ? [...items] : items.filter((i) => KIND_CATEGORY[i.kind] === filter);
 }

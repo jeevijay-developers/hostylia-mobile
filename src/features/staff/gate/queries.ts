@@ -12,6 +12,12 @@
  * | Visitors          | newest 100, views client-side           | views server-side (property day), paged 20          |
  * | Visitor KPIs      | counted client-side (UTC day)           | head counts (property day)                          |
  * | Live feed         | newest 50 events                        | paged 30, entry / exit / late / today / search server-side |
+ *
+ * Late (feed "alerts" filter) = the Brief "Late returns" definition: student IN
+ * events flagged `is_late` (set only by the BEFORE INSERT trigger trg_ge_curfew,
+ * fn_check_gatepass_curfew: IN after the pass's expected_in_at, or after the
+ * property curfew on the property clock). "Today" = the property day's UTC
+ * bounds (StaffToday), never a UTC date slice.
  * | Entries / exits   | counted client-side (UTC day)           | head counts (property day)                          |
  *
  * Event types follow their own permission (web isGateEventAuthorized): without
@@ -80,6 +86,27 @@ function roomOf(allocations: readonly AllocationEmbed[] | null | undefined): str
 function nextOffset(from: number, got: number, size: number, total: number): number | null {
   const next = from + got;
   return got === size && next < total ? next : null;
+}
+
+/**
+ * The loaded pages as one list, each id once. Pages are offset-paged on a live
+ * table: a row inserted (realtime gate scan, new pass / visitor) between two
+ * page reads shifts the next page by one, so its first row repeats the last row
+ * already shown. FlashList needs unique keys, and a repeat would read as two
+ * scans.
+ */
+export function flattenPages<T extends { id: string }>(pages: readonly Page<T>[] | undefined): T[] {
+  if (!pages) return [];
+  const seen = new Set<string>();
+  const rows: T[] = [];
+  for (const page of pages) {
+    for (const row of page.rows) {
+      if (seen.has(row.id)) continue;
+      seen.add(row.id);
+      rows.push(row);
+    }
+  }
+  return rows;
 }
 
 // ─── Search helpers ─────────────────────────────────────────────────────────
@@ -649,7 +676,8 @@ export function useGateFeed(
       if (kind === "visitor") query = query.not("visitor_id", "is", null);
       if (filter === "entry") query = query.eq("direction", "IN");
       if (filter === "exit") query = query.eq("direction", "OUT");
-      if (filter === "alerts") query = query.eq("is_late", true);
+      // Late returns (Brief / dashboard KPI definition): student IN events flagged late.
+      if (filter === "alerts") query = query.eq("is_late", true).eq("direction", "IN").not("student_id", "is", null);
       if (todayOnly) query = query.gte("event_at", day.dayStartIso).lt("event_at", day.dayEndIso);
       if (term) {
         const [studentIds, visitorIds] = await Promise.all([

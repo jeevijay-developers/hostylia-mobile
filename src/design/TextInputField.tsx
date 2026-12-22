@@ -87,7 +87,7 @@ export function TextInputField({
     accessibilityState: { disabled: isDisabled },
     style: {
       minHeight: multiline ? Math.max(MIN_FIELD_HEIGHT, (minLines ?? 1) * 22 + 24) : MIN_FIELD_HEIGHT,
-      fontSize: 17,
+      fontSize: 13.6,
       paddingVertical: multiline ? 12 : undefined,
     },
   };

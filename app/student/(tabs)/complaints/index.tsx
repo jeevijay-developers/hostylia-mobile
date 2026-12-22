@@ -26,6 +26,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import {
   Banner,
+  BannerImage,
   EmptyState,
   FrostCard,
   GlassSectionTitle,
@@ -33,6 +34,7 @@ import {
   Reveal,
   SegmentedControl,
 } from "@/design";
+import { COMPLAINTS_BANNER } from "@/theme/banners";
 import { ComplaintFilterSheet } from "@/features/complaints/components";
 import { ComplaintGlassList, ComplaintsGlassSkeleton } from "@/features/complaints/glass/ComplaintGlassList";
 import {
@@ -160,6 +162,9 @@ function StudentComplaintsScreen() {
           </FrostCard>
         ) : (
           <>
+            <Reveal index={0}>
+              <BannerImage source={COMPLAINTS_BANNER} />
+            </Reveal>
             <Reveal index={1}>
               <View style={styles.group}>
                 <ComplaintActions
@@ -270,5 +275,5 @@ export default function StudentComplaintsRoute() {
 
 const styles = StyleSheet.create({
   group: { gap: 12 },
-  limitNote: { fontSize: 13.5, lineHeight: 19, textAlign: "center" },
+  limitNote: { fontSize: 10.8, lineHeight: 15.2, textAlign: "center" },
 });

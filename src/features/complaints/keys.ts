@@ -50,14 +50,6 @@ export function isComplaintQueryKey(queryKey: readonly unknown[]): boolean {
   return queryKey[2] === COMPLAINTS_DOMAIN;
 }
 
-/**
- * Comments only. `complaint_comments` is not in the realtime publication, so
- * a COMPLAINT_MESSAGE notification is the live signal for a staff reply.
- */
-export function isComplaintCommentsKey(queryKey: readonly unknown[]): boolean {
-  return queryKey[2] === COMPLAINTS_DOMAIN && queryKey[3] === "comments";
-}
-
 /** COMPLAINT_MESSAGE, COMPLAINT_RESOLVED_SUBMITTER, … (fn_notify_complaint_message & co.). */
 export function isComplaintEvent(eventType: string): boolean {
   return eventType.startsWith("COMPLAINT_");

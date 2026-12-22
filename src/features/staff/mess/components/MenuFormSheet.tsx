@@ -117,8 +117,34 @@ export function MenuFormSheet({
       }
       hasCloseButton={!isBusy}
       snapPoints={["92%"]}
+      // Pinned under the scrolling fields so Publish / Save is always on
+      // screen (it used to be the last child of the scroll view and could end
+      // up below the sheet's bottom edge, QA issue 07).
+      footer={
+        <>
+          {formError ? <Banner tone="danger" description={formError} /> : null}
+          <View className="flex-row gap-3">
+            <View className="flex-1">
+              <Button label={t("common.cancel")} variant="secondary" isFullWidth isDisabled={isBusy} onPress={close} />
+            </View>
+            <View className="flex-1">
+              <Button
+                label={isEdit ? t("staffMess.form.save") : t("staffMess.form.publish")}
+                icon={isEdit ? Save : Send}
+                isFullWidth
+                haptic="impact"
+                isLoading={isBusy}
+                // Enabled with no items too: the tap shows "Add at least one
+                // item" on the field instead of a silent disabled button.
+                isDisabled={isBusy}
+                onPress={submit}
+              />
+            </View>
+          </View>
+        </>
+      }
     >
-      <SheetScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 16, paddingBottom: 32 }}>
+      <SheetScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 16, paddingBottom: 24 }}>
         <View className="gap-2">
           <Text variant="subhead" className="font-semibold">
             {t("staffMess.form.meal")}
@@ -227,18 +253,6 @@ export function MenuFormSheet({
           isDisabled={isBusy}
         />
 
-        {formError ? <Banner tone="danger" description={formError} /> : null}
-
-        <Button
-          label={isEdit ? t("staffMess.form.save") : t("staffMess.form.publish")}
-          icon={isEdit ? Save : Send}
-          size="lg"
-          isFullWidth
-          haptic="impact"
-          isLoading={isBusy}
-          isDisabled={isBusy || itemCount === 0}
-          onPress={submit}
-        />
       </SheetScrollView>
     </Sheet>
   );

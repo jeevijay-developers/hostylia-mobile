@@ -200,5 +200,5 @@ export default function StudentFeesScreenRoute() {
 }
 
 const styles = StyleSheet.create({
-  note: { fontSize: 13, lineHeight: 18, textAlign: "center" },
+  note: { fontSize: 10.4, lineHeight: 14.4, textAlign: "center" },
 });

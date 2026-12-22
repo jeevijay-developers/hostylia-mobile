@@ -71,7 +71,7 @@ function Chart({ data, width, fmt }: { data: CollectionsSummary; width: number; 
         );
       })}
       {ticks.map((f) => (
-        <SvgText key={`l${f}`} x={PAD_LEFT - 6} y={y(top * f) + 4} fontSize={10} fill={label} textAnchor="end">
+        <SvgText key={`l${f}`} x={PAD_LEFT - 6} y={y(top * f) + 4} fontSize={8} fill={label} textAnchor="end">
           {formatInrCompact(top * f, { symbol: false })}
         </SvgText>
       ))}
@@ -81,12 +81,12 @@ function Chart({ data, width, fmt }: { data: CollectionsSummary; width: number; 
         <Circle cx={x(points.length - 1)} cy={y(last.cumulativePaise)} r={4.5} fill={card} stroke={primary} strokeWidth={2} />
       ) : null}
       {first ? (
-        <SvgText x={x(0)} y={CHART_H - 6} fontSize={10} fill={label} textAnchor="start">
+        <SvgText x={x(0)} y={CHART_H - 6} fontSize={8} fill={label} textAnchor="start">
           {fmt.dayMonth(`${first.date}T12:00:00Z`)}
         </SvgText>
       ) : null}
       {last && points.length > 1 ? (
-        <SvgText x={x(points.length - 1)} y={CHART_H - 6} fontSize={10} fill={label} textAnchor="end">
+        <SvgText x={x(points.length - 1)} y={CHART_H - 6} fontSize={8} fill={label} textAnchor="end">
           {fmt.dayMonth(`${last.date}T12:00:00Z`)}
         </SvgText>
       ) : null}

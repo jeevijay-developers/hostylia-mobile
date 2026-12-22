@@ -719,17 +719,6 @@ export async function prepareWorkspace(key: string): Promise<PreparedWorkspace |
 }
 
 /**
- * Makes `key` the active workspace: persists it, resolves its permissions and
- * publishes it. Prefer `useWorkspace().switchWorkspace`, which also clears the
- * query cache and remounts the shell.
- */
-export async function activateWorkspace(key: string): Promise<Workspace | null> {
-  const prepared = await prepareWorkspace(key);
-  if (!prepared || !prepared.commit()) return null;
-  return prepared.workspace;
-}
-
-/**
  * Root navigator route of each role portal (`app/<segment>/_layout.tsx`), for
  * the navigation reset on a workspace switch. Null = not a role shell.
  */

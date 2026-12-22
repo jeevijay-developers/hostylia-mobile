@@ -1,8 +1,6 @@
 /**
- * Glass date / time pickers (request gate pass, leave): the native pickers of
+ * Glass date + time picker (request gate pass, leave): the native pickers of
  * `DateField` / `TimeField` / `DateTimeField` behind glass picker buttons.
- * - `GlassDateField`: a calendar day ("YYYY-MM-DD"), one button.
- * - `GlassTimeField`: a wall-clock time ("HH:MM", 24 h), one button.
  * - `GlassDateTimeField`: a Date, a date button and a time button side by
  *   side (mockup 12: "18 Dec 2026 ›" "4:00 PM ›").
  *
@@ -23,7 +21,6 @@ import { GlassFieldLabel, GlassFieldMessage, GlassFieldShell, GlassSelectField }
 import type { GlyphComponent } from "@/design/glass/shared";
 import { haptics } from "@/design/haptics";
 import { hasExpoUI } from "@/design/native-ui";
-import { dateKeyToLocalDate, dateToHHMM, hhmmToDate, localDateToKey } from "@/design/picker-values";
 import { useFormatters } from "@/lib/format";
 import { useColorSchemeName, useGlassUi } from "@/theme/use-theme-colors";
 
@@ -201,59 +198,6 @@ type SharedFieldProps = {
   isDisabled?: boolean;
 };
 
-export type GlassDateFieldProps = SharedFieldProps & {
-  /** Calendar day, "YYYY-MM-DD". */
-  value: string;
-  onChange: (next: string) => void;
-  /** Earliest / latest selectable day ("YYYY-MM-DD"), inclusive. */
-  minimumDate?: string;
-  maximumDate?: string;
-};
-
-/** Glass calendar-day picker (same value contract as `DateField`). */
-export function GlassDateField({ value, onChange, minimumDate, maximumDate, isDisabled = false, ...frame }: GlassDateFieldProps) {
-  return (
-    <FieldFrame labelIcon={CalendarDays} {...frame}>
-      <GlassPickerButton
-        mode="date"
-        value={dateKeyToLocalDate(value, 12)}
-        onChange={(d) => onChange(localDateToKey(d))}
-        minimumDate={minimumDate ? dateKeyToLocalDate(minimumDate, 0) : undefined}
-        maximumDate={maximumDate ? dateKeyToLocalDate(maximumDate, 23, 59) : undefined}
-        label={frame.label}
-        isDisabled={isDisabled}
-        isInvalid={!!frame.errorMessage}
-        stepMinutes={1440}
-      />
-    </FieldFrame>
-  );
-}
-
-export type GlassTimeFieldProps = SharedFieldProps & {
-  /** "HH:MM" (24 h). */
-  value: string;
-  onChange: (next: string) => void;
-  /** Used when `value` is empty or malformed. Default "08:00". */
-  defaultTime?: string;
-};
-
-/** Glass wall-clock time picker (same value contract as `TimeField`, value required). */
-export function GlassTimeField({ value, onChange, defaultTime = "08:00", isDisabled = false, ...frame }: GlassTimeFieldProps) {
-  return (
-    <FieldFrame labelIcon={Clock} {...frame}>
-      <GlassPickerButton
-        mode="time"
-        value={hhmmToDate(value, defaultTime)}
-        onChange={(d) => onChange(dateToHHMM(d))}
-        label={frame.label}
-        isDisabled={isDisabled}
-        isInvalid={!!frame.errorMessage}
-        stepMinutes={15}
-      />
-    </FieldFrame>
-  );
-}
-
 export type GlassDateTimeFieldProps = SharedFieldProps & {
   value: Date;
   onChange: (next: Date) => void;
@@ -295,6 +239,6 @@ const styles = StyleSheet.create({
   dateSlot: { flex: 1.15, minWidth: 0 },
   stepper: { paddingHorizontal: 6, gap: 4 },
   step: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  stepValue: { flex: 1, fontSize: 17, fontWeight: "600", textAlign: "center", fontVariant: ["tabular-nums"] },
+  stepValue: { flex: 1, fontSize: 13.6, fontWeight: "600", textAlign: "center", fontVariant: ["tabular-nums"] },
   dim: { opacity: 0.4 },
 });

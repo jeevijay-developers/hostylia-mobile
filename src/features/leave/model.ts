@@ -42,10 +42,6 @@ export type LeaveRequest = {
 
 export type LeaveFilter = "all" | "pending" | "approved" | "rejected";
 
-export function isLeaveStatus(value: string): value is LeaveStatus {
-  return (LEAVE_STATUSES as readonly string[]).includes(value);
-}
-
 export type LeaveVisual = { tone: StatusTone; icon: LucideIcon; labelKey: string };
 
 /** Web STATUS_VIEW: Pending warning Clock, Approved success, Rejected destructive. */

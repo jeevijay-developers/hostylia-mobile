@@ -24,7 +24,7 @@ import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 
 import { discardOwnFailedComplaint } from "@/lib/db.pending";
-import { StorageUploadError, uploadStorageObject } from "@/lib/storage-upload";
+import { uploadStorageObject } from "@/lib/storage-upload";
 import { supabase } from "@/lib/supabase";
 
 import {
@@ -233,6 +233,3 @@ export async function rollbackFailedComplaint(complaintId: string): Promise<Roll
   }
 }
 
-export function isStorageUploadError(e: unknown): e is StorageUploadError {
-  return e instanceof StorageUploadError;
-}

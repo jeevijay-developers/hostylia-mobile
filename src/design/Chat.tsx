@@ -185,7 +185,7 @@ export function ChatComposer({
           multiline
           maxLength={maxLength}
           textAlignVertical="center"
-          style={{ color: foreground, fontSize: 17, lineHeight: 22, maxHeight: 22 * 5 + 20, paddingVertical: 10 }}
+          style={{ color: foreground, fontSize: 13.6, lineHeight: 17.6, maxHeight: 22 * 5 + 20, paddingVertical: 10 }}
         />
       </View>
       <Pressable

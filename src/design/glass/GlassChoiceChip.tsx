@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderCurve: "continuous",
   },
-  label: { fontSize: 15.5, fontWeight: "600" },
+  label: { fontSize: 12.4, fontWeight: "600" },
   pressed: { opacity: 0.75 },
   disabled: { opacity: 0.4 },
 });

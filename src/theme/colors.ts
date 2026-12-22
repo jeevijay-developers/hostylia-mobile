@@ -18,9 +18,6 @@ import { palette, type ColorScheme, type Palette } from "@/theme/tokens";
 
 export type ThemeColors = Palette;
 
-export const lightColors: ThemeColors = palette.light;
-export const darkColors: ThemeColors = palette.dark;
-
 export function resolveThemeColors(theme: string | undefined | null): ThemeColors {
   const scheme: ColorScheme = theme === "dark" ? "dark" : "light";
   return palette[scheme];

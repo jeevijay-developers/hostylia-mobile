@@ -64,7 +64,7 @@ export function useSaveMenu(scope: Scope) {
 
       if (req.kind === "edit") {
         const menu = req.menu;
-        const { error: updErr } = await supabase
+        const { data: updated, error: updErr } = await supabase
           .from("mess_menus")
           .update({
             meal: data.meal,
@@ -72,8 +72,12 @@ export function useSaveMenu(scope: Scope) {
             menu_date: data.menuDate,
             serve_time: data.serveTime || null,
           })
-          .eq("id", menu.id);
+          .eq("id", menu.id)
+          .select("id");
         if (updErr) throw updErr;
+        // RLS filtered the update out (permission revoked, or the menu is gone):
+        // stop before touching the items, never a silent "Menu updated".
+        if (!updated || updated.length === 0) throw new Error("staffMess.errors.notUpdated");
         const { error: delErr } = await supabase.from("mess_menu_items").delete().eq("mess_menu_id", menu.id);
         if (delErr) throw delErr;
         if (items.length > 0) {

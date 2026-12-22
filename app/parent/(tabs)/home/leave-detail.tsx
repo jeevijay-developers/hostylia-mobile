@@ -13,7 +13,7 @@
  *   "not found" with a way back to the list; never another child's data.
  * Parents cannot cancel or edit leave (no policy allows it; web has none).
  */
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { Briefcase, CalendarRange, CircleAlert, CircleX, FileText, Info, MessageCircle, SearchX } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
@@ -65,7 +65,6 @@ function Fact({ label, value }: { label: string; value: string }) {
 function LeaveDetail({ child, id }: { child: ParentChild; id: string | undefined }) {
   const { t } = useTranslation();
   const locale = APP_LOCALE;
-  const router = useRouter();
   const shellNavigate = useShellNavigate();
   const { tz, today } = usePropertyToday(child.property_id);
   const fmt = useFormatters(tz);

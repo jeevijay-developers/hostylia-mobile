@@ -36,6 +36,7 @@ import { AccessibilityInfo, StyleSheet, Text, View, type ScrollView } from "reac
 
 import {
   AmbientGround,
+  BannerImage,
   EmptyState,
   FrostCard,
   GlassIconWell,
@@ -57,6 +58,7 @@ import { StudentKycGate } from "@/features/student/kyc/components";
 import { studentStack, studentTab } from "@/lib/routes";
 import { useStudentSelf } from "@/lib/student-queries";
 import { useShellNavigate } from "@/lib/shell-navigation";
+import { HELP_BANNER } from "@/theme/banners";
 import type { StatusTone } from "@/theme/status";
 
 type HelpLink = {
@@ -221,6 +223,7 @@ function ComplaintHelpScreen() {
       >
         <Reveal index={0}>
           <View className="gap-3">
+            <BannerImage source={HELP_BANNER} />
             <Text style={[styles.heroTitle, ink.title]} accessibilityRole="header" maxFontSizeMultiplier={1.4}>
               {t("complaints.help.heroTitle")}
             </Text>
@@ -356,9 +359,9 @@ export default function ComplaintHelpRoute() {
 
 const styles = StyleSheet.create({
   tile: { flex: 1, minWidth: 0, minHeight: 112, gap: 8, padding: 14 },
-  tileTitle: { fontSize: 15.5, lineHeight: 20 },
-  tileBody: { fontSize: 12.5, lineHeight: 17 },
-  heroTitle: { fontSize: 22, lineHeight: 28, letterSpacing: -0.2 },
-  body: { fontSize: 15, lineHeight: 20 },
+  tileTitle: { fontSize: 12.4, lineHeight: 16 },
+  tileBody: { fontSize: 10, lineHeight: 13.6 },
+  heroTitle: { fontSize: 17.6, lineHeight: 22.4, letterSpacing: -0.2 },
+  body: { fontSize: 12, lineHeight: 16 },
   list: { overflow: "hidden" },
 });

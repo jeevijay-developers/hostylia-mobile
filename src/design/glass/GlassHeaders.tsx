@@ -1,8 +1,8 @@
 /**
  * In-content Liquid Glass headers (the screen's native header is hidden):
- * - `TabRootHeader`: a tab ROOT. Row 1: the Hostylia lockup (left) and the
- *   glass bell (unread dot) + avatar ring (right). Row 2: a big title
- *   (screen name, or the Home greeting) and an optional subtitle.
+ * - `TabRootHeader`: a tab ROOT, one row: a big title (screen name, or the
+ *   Home greeting) with an optional subtitle on the left, the glass bell
+ *   (unread dot) + avatar ring on the right (no logo).
  *   Presentational: `StudentTabHeader` (features/student) wires the data.
  * - `GlassScreenHeader`: a PUSHED screen. Glass back button, big title and
  *   an optional right action ("‹ Profile", "‹ Fees").
@@ -19,7 +19,6 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { StorageAvatar } from "@/design/Avatar";
-import { BrandLockup } from "@/design/BrandLockup";
 import { GlassCircleButton } from "@/design/glass/GlassCircleButton";
 import { useGlassInk } from "@/design/glass/shared";
 import { haptics } from "@/design/haptics";
@@ -68,7 +67,16 @@ export function TabRootHeader({
   return (
     <View style={[styles.root, { paddingTop: top }]}>
       <View style={styles.brandRow}>
-        <BrandLockup height={38} />
+        <View style={styles.titleBlock}>
+          <Text style={[styles.title, ink.title]} numberOfLines={2} maxFontSizeMultiplier={1.3} accessibilityRole="header">
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text style={[styles.subtitle, ink.muted]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
         <View style={styles.actions}>
           <GlassCircleButton icon={Bell} onPress={onBell} accessibilityLabel={bellLabel} hasDot={unread > 0} />
           {avatar ? (
@@ -90,16 +98,6 @@ export function TabRootHeader({
             </Pressable>
           ) : null}
         </View>
-      </View>
-      <View style={styles.titleBlock}>
-        <Text style={[styles.title, ink.title]} numberOfLines={2} maxFontSizeMultiplier={1.3} accessibilityRole="header">
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text style={[styles.subtitle, ink.muted]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
-            {subtitle}
-          </Text>
-        ) : null}
       </View>
     </View>
   );
@@ -138,9 +136,9 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", alignItems: "center", gap: 10 },
   avatarRing: { borderRadius: 999, borderWidth: 2.5, padding: 1 },
   pressed: { opacity: 0.9, transform: [{ scale: 0.97 }] },
-  titleBlock: { gap: 2 },
-  title: { fontSize: 27, lineHeight: 33, letterSpacing: -0.3 },
-  subtitle: { fontSize: 16, lineHeight: 21 },
+  titleBlock: { flex: 1, gap: 2 },
+  title: { fontSize: 21.6, lineHeight: 26.4, letterSpacing: -0.3 },
+  subtitle: { fontSize: 12.8, lineHeight: 16.8 },
   pushedRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingBottom: 6 },
-  pushedTitle: { flex: 1, fontSize: 30, lineHeight: 36, letterSpacing: -0.3 },
+  pushedTitle: { flex: 1, fontSize: 24, lineHeight: 28.8, letterSpacing: -0.3 },
 });

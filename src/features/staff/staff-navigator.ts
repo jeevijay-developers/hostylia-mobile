@@ -45,6 +45,7 @@ import {
   useOperationsHub,
   useOptionalStaffScope,
   type GateTabParam,
+  type GateViewParam,
   type OperationsSegment,
   type OperationsSegmentParams,
 } from "./staff-scope";
@@ -77,7 +78,8 @@ export interface StaffNavigator {
   toAttendance: (status?: AttendanceStatusParam) => void;
   /** Leave requests of the property; with an id that request's detail opens. */
   toLeaveReview: (requestId?: string) => void;
-  toGate: (tab?: GateTabParam) => void;
+  /** Gate module, optionally on one inner tab and one deep-link view (`?view=late-today`). */
+  toGate: (tab?: GateTabParam, view?: GateViewParam) => void;
   /** One gate pass (pushed detail screen). */
   toGatePassDetail: (passId: string) => void;
   toMess: () => void;
@@ -137,7 +139,12 @@ export function useStaffNavigator(): StaffNavigator {
           openTab(status ? { pathname: wardenTab.attendance, params: { status } } : wardenTab.attendance),
         toLeaveReview: (requestId) =>
           router.push(requestId ? { pathname: wardenStack.leaveReview, params: { id: requestId } } : wardenStack.leaveReview),
-        toGate: (tab) => openTab(tab ? { pathname: wardenTab.gate, params: { tab } } : wardenTab.gate),
+        toGate: (tab, view) =>
+          openTab(
+            tab || view
+              ? { pathname: wardenTab.gate, params: { ...(tab ? { tab } : {}), ...(view ? { view } : {}) } }
+              : wardenTab.gate,
+          ),
         toGatePassDetail: (id) => router.push({ pathname: wardenStack.gatePassDetail, params: { id } }),
         toMess: () => router.push(wardenStack.mess),
         toNotices: () => router.push(wardenStack.notices),
@@ -179,6 +186,7 @@ export function useStaffNavigator(): StaffNavigator {
           ...(extra?.status ? { status: extra.status } : {}),
           ...(extra?.complaintStatus ? { complaintStatus: extra.complaintStatus } : {}),
           ...(extra?.complaintId ? { complaintId: extra.complaintId } : {}),
+          ...(segment === "gate" && tab !== "visitors" && extra?.gateView ? { view: extra.gateView } : {}),
         },
       });
     };
@@ -197,7 +205,7 @@ export function useStaffNavigator(): StaffNavigator {
           pathname: adminTab.approvals,
           params: requestId ? { segment: "leave", id: requestId } : { segment: "leave" },
         }),
-      toGate: (tab) => openHub("gate", tab),
+      toGate: (tab, view) => openHub("gate", tab, view ? { gateView: view } : undefined),
       toGatePassDetail: (id) => router.push({ pathname: adminStack.gatePassDetail, params: { id } }),
       toMess: () => openHub("mess"),
       toNotices: () => router.push(adminStack.notices),

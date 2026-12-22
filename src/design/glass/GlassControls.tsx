@@ -276,13 +276,13 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.5 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 56 },
   wellDivider: { width: 1, alignSelf: "stretch", marginVertical: 4 },
-  switchTitle: { fontSize: 18, lineHeight: 23 },
-  switchSubtitle: { fontSize: 14.5, lineHeight: 19, marginTop: 2 },
+  switchTitle: { fontSize: 14.4, lineHeight: 18.4 },
+  switchSubtitle: { fontSize: 11.6, lineHeight: 15.2, marginTop: 2 },
 
   rating: { alignItems: "center", gap: 4 },
   stars: { flexDirection: "row", justifyContent: "center", gap: 6 },
   star: { alignItems: "center", justifyContent: "center" },
-  caption: { fontSize: 17, lineHeight: 22, fontWeight: "600" },
+  caption: { fontSize: 13.6, lineHeight: 17.6, fontWeight: "600" },
   pressed: { transform: [{ scale: 0.92 }] },
 
   tile: {
@@ -297,6 +297,6 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   plus: { position: "absolute", top: -8, right: -10 },
-  tileLabel: { fontSize: 15, fontWeight: "600", textAlign: "center" },
+  tileLabel: { fontSize: 12, fontWeight: "600", textAlign: "center" },
   dim: { opacity: 0.6 },
 });

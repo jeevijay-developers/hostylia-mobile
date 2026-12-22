@@ -3,7 +3,7 @@
  *
  * A capsule of navigation-layer glass floating above the content, with the
  * selected tab in a tinted pill and one optional RAISED centre action (the
- * Gate Pass tab) in a glass disc. Real Liquid Glass on iOS 26+, the frosted
+ * Gate Pass tab): a solid blue disc with a white QR glyph, always highlighted. Real Liquid Glass on iOS 26+, the frosted
  * recipe elsewhere (`GlassChrome`).
  *
  * - Shows on tab ROOT screens only: a pushed screen (detail, form) gets the
@@ -88,7 +88,7 @@ export function GlassTabBar({
       style={[styles.wrap, { paddingBottom: insets.bottom + BAR_BOTTOM_GAP }]}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
     >
-      <GlassChrome radius={BAR_HEIGHT / 2} style={styles.bar}>
+      <GlassChrome radius={BAR_HEIGHT / 2} shadow={false} style={styles.bar}>
         <View style={styles.row} accessibilityRole="tablist">
           {routes.map((route) => {
             const item = byName.get(route.name)!;
@@ -169,15 +169,15 @@ export function GlassTabBar({
               accessibilityLabel={item.label}
               style={({ pressed }) => [pressed && styles.pressed]}
             >
-              <GlassChrome radius={CENTER_SIZE / 2} style={styles.center} isInteractive>
+              <GlassChrome flat radius={CENTER_SIZE / 2} style={styles.center}>
                 <View
                   pointerEvents="none"
                   style={[
                     StyleSheet.absoluteFill,
-                    { borderRadius: CENTER_SIZE / 2, backgroundColor: c.tabCenterFill, opacity: isFocused ? 0.95 : 0.6 },
+                    { borderRadius: CENTER_SIZE / 2, backgroundColor: c.tabCenterFill },
                   ]}
                 />
-                <Icon size={28} color={c.tabCenterInk} strokeWidth={2} />
+                <Icon size={26} color={c.tabCenterInk} strokeWidth={2} />
                 <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={[styles.centerLabel, { color: c.tabCenterInk }]}>
                   {item.label}
                 </Text>
@@ -233,8 +233,8 @@ const styles = StyleSheet.create({
     borderRadius: 27,
   },
   label: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 9.6,
+    lineHeight: 12.8,
   },
   badge: {
     position: "absolute",
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   badgeText: {
-    fontSize: 10.5,
+    fontSize: 8.4,
     fontWeight: "700",
   },
   centerHost: {
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   centerLabel: {
-    fontSize: 11.5,
+    fontSize: 9.2,
     fontWeight: "600",
   },
   pressed: { opacity: 0.9, transform: [{ scale: 0.96 }] },

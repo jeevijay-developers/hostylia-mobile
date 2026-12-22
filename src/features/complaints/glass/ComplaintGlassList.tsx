@@ -139,9 +139,9 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   divider: { width: 1, alignSelf: "stretch", marginVertical: 4 },
   text: { flex: 1, minWidth: 0, gap: 4, alignItems: "flex-start" },
-  title: { fontSize: 17, lineHeight: 22, alignSelf: "stretch" },
-  subtitle: { fontSize: 14.5, lineHeight: 19, alignSelf: "stretch" },
-  meta: { fontSize: 13, lineHeight: 18, alignSelf: "stretch", fontVariant: ["tabular-nums"] },
+  title: { fontSize: 13.6, lineHeight: 17.6, alignSelf: "stretch" },
+  subtitle: { fontSize: 11.6, lineHeight: 15.2, alignSelf: "stretch" },
+  meta: { fontSize: 10.4, lineHeight: 14.4, alignSelf: "stretch", fontVariant: ["tabular-nums"] },
   skeleton: { gap: 16 },
   skeletonList: { overflow: "hidden" },
 });

@@ -38,7 +38,7 @@ export default function WardenTabsLayout() {
 
   return (
     <StaffLiveScope propertyId={propertyId}>
-      <NativeTabs key={shell.key} {...style}>
+      <NativeTabs key={shell.key} backBehavior="history" {...style}>
         <NativeTabs.Trigger name="brief">
           <NativeTabs.Trigger.Label>{t("warden.brief")}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon {...tabIcon("brief")} />

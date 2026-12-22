@@ -197,7 +197,7 @@ export function RoomAllocationSheet({ isOpen, onOpenChange, student }: RoomAlloc
 const styles = StyleSheet.create({
   body: { gap: 18 },
   headline: { alignItems: "center", gap: 8 },
-  code: { fontSize: 34, lineHeight: 41, fontWeight: "800", letterSpacing: -0.3, fontVariant: ["tabular-nums"] },
+  code: { fontSize: 27.2, lineHeight: 32.8, fontWeight: "800", letterSpacing: -0.3, fontVariant: ["tabular-nums"] },
   chipRow: { flexDirection: "row", justifyContent: "center" },
   rows: { gap: 8 },
   link: { alignItems: "center", paddingVertical: 6 },

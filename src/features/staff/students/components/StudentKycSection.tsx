@@ -5,7 +5,7 @@
  * (swipe left / review sheet) through `fn_decide_kyc_document`, one decision
  * per document at a time.
  */
-import { Check, CircleAlert, CircleX, Eye, FileBadge, Hourglass, ShieldCheck, X } from "lucide-react-native";
+import { Check, CircleX, Eye, FileBadge, Hourglass, ShieldCheck, X } from "lucide-react-native";
 import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, View } from "react-native";

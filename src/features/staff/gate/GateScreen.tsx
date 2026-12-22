@@ -15,7 +15,12 @@
  *   overdue alert follow the tabs shown. One tab = a fixed mount.
  * - Deep links (ignored when the hub mounts the module on a fixed tab):
  *   `?tab=` picks the tab, `?view=visitors-today` opens today's visitors,
- *   `?passId=` opens that pass once; each param is dropped after use.
+ *   `?view=late-today` opens the feed on Late + Today (the Brief / dashboard
+ *   "Late returns" KPI: student IN events flagged `is_late` on the property
+ *   day), `?passId=` opens that pass once; each param is dropped after use.
+ * - Filters (web WardenGatePage): picking a feed filter or a visitor view
+ *   clears the "today only" scope a KPI / deep link set, so "All" is the
+ *   complete list again; the Today chip turns it back on.
  * - Live: the shell's realtime channel (gate_passes, gate_events → passes,
  *   feed, visitors, out list). Pull to refresh on every list.
  *
@@ -90,6 +95,20 @@ export function GateScreen({
   const [visitorsTodayOnly, setVisitorsTodayOnly] = useState(params.view === "visitors-today");
   const [feedFilter, setFeedFilter] = useState<FeedFilter>("all");
   const [feedTodayOnly, setFeedTodayOnly] = useState(false);
+  // Bumped by a deep link that sets the feed filters: remounts the Feed tab so
+  // a search typed earlier cannot hide the records the link points at.
+  const [feedResetKey, setFeedResetKey] = useState(0);
+
+  // Web parity (WardenGatePage onFilterChange / onViewChange): a new filter or
+  // view drops the today-only scope, so "All" never stays silently limited to today.
+  const changeFeedFilter = (f: FeedFilter) => {
+    setFeedFilter(f);
+    setFeedTodayOnly(false);
+  };
+  const changeVisitorView = (v: VisitorView) => {
+    setVisitorView(v);
+    setVisitorsTodayOnly(false);
+  };
 
   // Permissions can change under a mounted screen (warden grants refresh):
   // keep the tab valid.
@@ -107,6 +126,16 @@ export function GateScreen({
         setVisitorsTodayOnly(true);
       }
       router.setParams({ view: undefined });
+      return;
+    }
+    if (viewParam === "late-today") {
+      if (access.feed && access.tabs.includes("feed")) {
+        setTab("feed");
+        setFeedFilter("alerts");
+        setFeedTodayOnly(true);
+        setFeedResetKey((k) => k + 1);
+      }
+      router.setParams({ view: undefined, tab: undefined });
       return;
     }
     if (tabParam) {
@@ -294,7 +323,7 @@ export function GateScreen({
           {...tabProps}
           view={visitorView}
           todayOnly={visitorsTodayOnly}
-          onViewChange={setVisitorView}
+          onViewChange={changeVisitorView}
           onTodayOnlyChange={setVisitorsTodayOnly}
         />
       );
@@ -302,10 +331,11 @@ export function GateScreen({
     case "feed":
       body = (
         <FeedTab
+          key={feedResetKey}
           {...tabProps}
           filter={feedFilter}
           todayOnly={feedTodayOnly}
-          onFilterChange={setFeedFilter}
+          onFilterChange={changeFeedFilter}
           onTodayOnlyChange={setFeedTodayOnly}
         />
       );

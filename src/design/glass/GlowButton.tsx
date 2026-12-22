@@ -1,21 +1,28 @@
 /**
- * Liquid Glass buttons:
- * - `GlowButton`: full-width capsule. `variant="primary"` is a horizontal
- *   SVG gradient with a white top sheen and a soft glow (`tone="aqua"`:
- *   light cyan → sky, the sheet buttons; `tone="brand"`: blue → cyan, sign
- *   in), navy label, optional leading / trailing glyph, loading + disabled.
- *   `variant="danger-outline"` is the translucent Sign out button (red rim,
- *   red glow, red label). `trailingPlacement="edge"` pins the trailing glyph
+ * Flat buttons (no glass, gradient, sheen or glow):
+ * - `GlowButton`: full-width capsule. `variant="primary"` is a solid fill
+ *   (`tone="aqua"`: sky blue, the sheet buttons; `tone="brand"`: blue-cyan,
+ *   sign in), navy label, optional leading / trailing glyph, loading +
+ *   disabled. `variant="danger-outline"` is the Sign out button (red rim,
+ *   red label). `trailingPlacement="edge"` pins the trailing glyph
  *   to the right edge with the label centred (the sign-in CTAs).
  * - `GlassLink`: a text link (cyan on dark, deep blue on light).
  */
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { haptics, type HapticKind } from "@/design/haptics";
-import { useSvgId } from "@/design/LiquidGlass";
 import type { GlyphComponent } from "@/design/glass/shared";
 import { useGlassUi } from "@/theme/use-theme-colors";
+
+/** Midpoint of two `#rrggbb` colours: the flat stand-in for the old two-stop gradient. */
+function midColor(a: string, b: string): string {
+  const ch = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  const mid = (i: number) =>
+    Math.round((ch(a, i) + ch(b, i)) / 2)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${mid(0)}${mid(1)}${mid(2)}`;
+}
 
 const HEIGHT = { lg: 58, md: 48 } as const;
 const GLYPH = 24;
@@ -63,18 +70,16 @@ export function GlowButton({
   testID,
 }: GlowButtonProps) {
   const c = useGlassUi();
-  const id = useSvgId("glow");
   const height = HEIGHT[size];
   const isDanger = variant === "danger-outline";
   const inactive = isDisabled || isLoading;
   const ink = isDanger ? c.dangerInk : c.buttonInk;
   const from = tone === "brand" ? c.buttonBrandFrom : c.buttonAquaFrom;
   const to = tone === "brand" ? c.buttonBrandTo : c.buttonAquaTo;
-  const glow = isDanger ? c.dangerGlow : tone === "brand" ? c.buttonBrandGlow : c.buttonAquaGlow;
 
   const surface: ViewStyle = isDanger
     ? { backgroundColor: c.dangerFill, borderWidth: 1.5, borderColor: c.dangerRim }
-    : { backgroundColor: to, borderWidth: 1, borderColor: c.buttonSheen };
+    : { backgroundColor: midColor(from, to) };
   const isEdge = trailingPlacement === "edge";
   const trailing = isLoading ? (
     <ActivityIndicator size="small" color={ink} />
@@ -98,31 +103,12 @@ export function GlowButton({
         styles.base,
         { minHeight: height, borderRadius: height / 2 },
         surface,
-        !isDisabled && { boxShadow: `0px ${isDanger ? 0 : 8}px 22px ${glow}` },
         isEdge && styles.edgePadding,
         isDisabled && styles.disabled,
         pressed && styles.pressed,
         style,
       ]}
     >
-      {isDanger ? null : (
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <Svg width="100%" height="100%">
-            <Defs>
-              <LinearGradient id={`${id}f`} x1="0" y1="0" x2="1" y2="0">
-                <Stop offset="0" stopColor={from} />
-                <Stop offset="1" stopColor={to} />
-              </LinearGradient>
-              <LinearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={c.buttonSheen} stopOpacity={0.9} />
-                <Stop offset="0.5" stopColor={c.buttonSheen} stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
-            <Rect x="0" y="0" width="100%" height="100%" rx={height / 2} fill={`url(#${id}f)`} />
-            <Rect x="0" y="0" width="100%" height="100%" rx={height / 2} fill={`url(#${id}s)`} />
-          </Svg>
-        </View>
-      )}
       {Icon ? <Icon size={GLYPH} color={ink} strokeWidth={2} /> : null}
       <Text
         style={[size === "lg" ? styles.labelLg : styles.labelMd, { color: ink }]}
@@ -193,9 +179,9 @@ const styles = StyleSheet.create({
   edgeSlot: { position: "absolute", right: INSET, top: 0, bottom: 0, justifyContent: "center" },
   pressed: { opacity: 0.92, transform: [{ scale: 0.985 }] },
   disabled: { opacity: 0.5 },
-  labelLg: { fontSize: 20, fontWeight: "700", letterSpacing: 0.1, flexShrink: 1 },
-  labelMd: { fontSize: 17, fontWeight: "700", flexShrink: 1 },
-  linkMd: { fontSize: 17, lineHeight: 22, fontWeight: "600" },
-  linkSm: { fontSize: 15, lineHeight: 20, fontWeight: "600" },
+  labelLg: { fontSize: 16, fontWeight: "700", letterSpacing: 0.1, flexShrink: 1 },
+  labelMd: { fontSize: 13.6, fontWeight: "700", flexShrink: 1 },
+  linkMd: { fontSize: 13.6, lineHeight: 17.6, fontWeight: "600" },
+  linkSm: { fontSize: 12, lineHeight: 16, fontWeight: "600" },
   linkPressed: { opacity: 0.6 },
 });

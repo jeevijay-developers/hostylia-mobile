@@ -77,5 +77,5 @@ const styles = StyleSheet.create({
   clip: { flex: 1, borderTopLeftRadius: SHEET_RADIUS, borderTopRightRadius: SHEET_RADIUS, overflow: "hidden" },
   content: { paddingHorizontal: PAGE_PADDING + 4, paddingTop: 22, gap: 20 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  title: { flex: 1, minWidth: 0, fontSize: 30, lineHeight: 36, fontWeight: "700", letterSpacing: -0.3 },
+  title: { flex: 1, minWidth: 0, fontSize: 24, lineHeight: 28.8, fontWeight: "700", letterSpacing: -0.3 },
 });

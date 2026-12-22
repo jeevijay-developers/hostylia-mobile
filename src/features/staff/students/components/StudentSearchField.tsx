@@ -38,7 +38,7 @@ export function StudentSearchField({
           autoCorrect={false}
           returnKeyType="search"
           clearButtonMode="never"
-          style={{ minHeight: 44, fontSize: 17 }}
+          style={{ minHeight: 44, fontSize: 13.6 }}
         />
         {value.length > 0 ? (
           <InputGroup.Suffix>

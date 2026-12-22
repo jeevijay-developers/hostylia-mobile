@@ -17,7 +17,7 @@
  * `embedded` (rows in a Card with "Load more", admin Approvals).
  */
 import { FlashList } from "@shopify/flash-list";
-import { CalendarRange, Check, CircleAlert, X } from "lucide-react-native";
+import { CalendarRange, Check, X } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, View } from "react-native";

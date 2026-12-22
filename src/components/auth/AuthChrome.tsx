@@ -232,9 +232,9 @@ const styles = StyleSheet.create({
   lockupRow: { alignItems: "center", justifyContent: "center", minHeight: 44 },
   back: { position: "absolute", left: 0 },
   titles: { gap: 6, paddingHorizontal: 4 },
-  title: { fontSize: 34, lineHeight: 40, fontWeight: "800", letterSpacing: -0.6 },
-  titleCompact: { fontSize: 26, lineHeight: 32, fontWeight: "800", letterSpacing: -0.4 },
-  subtitle: { fontSize: 18, lineHeight: 24 },
+  title: { fontSize: 27.2, lineHeight: 32, fontWeight: "800", letterSpacing: -0.6 },
+  titleCompact: { fontSize: 20.8, lineHeight: 25.6, fontWeight: "800", letterSpacing: -0.4 },
+  subtitle: { fontSize: 14.4, lineHeight: 19.2 },
 
   card: { padding: 22, gap: 18 },
   streak: { position: "absolute", height: 6 },
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   streakBottomSpan: { left: "12%", right: "38%" },
 
   footerLink: { minHeight: 44, alignItems: "center", justifyContent: "center", alignSelf: "center", paddingHorizontal: 12 },
-  footerText: { fontSize: 16, lineHeight: 22, textAlign: "center" },
+  footerText: { fontSize: 12.8, lineHeight: 17.6, textAlign: "center" },
   footerAction: { fontWeight: "700" },
   pressed: { opacity: 0.6 },
 });

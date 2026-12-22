@@ -5,12 +5,10 @@ import { resolveToneColors, type StatusTone, type ToneColors } from "@/theme/sta
 import {
   brandGradient,
   glassUi,
-  illustrationColors,
   navColors,
   palette,
   type ColorScheme,
   type GlassUiColors,
-  type IllustrationColors,
   type NavColors,
   type PaletteKey,
 } from "@/theme/tokens";
@@ -49,11 +47,6 @@ export function useBrandGradient(): readonly [string, string] {
 /** Liquid Glass shell colours (startup, student Home, glass tab bar). */
 export function useGlassUi(): GlassUiColors {
   return glassUi[useColorSchemeName()];
-}
-
-/** Inks for the SVG illustrations (src/components/illustrations). */
-export function useIllustrationColors(): IllustrationColors {
-  return illustrationColors[useColorSchemeName()];
 }
 
 function toKebab(key: string): string {

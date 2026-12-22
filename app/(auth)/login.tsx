@@ -15,7 +15,7 @@
  */
 import { useRouter, type Href } from "expo-router";
 import { ArrowRight } from "lucide-react-native";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, type TextInput, View } from "react-native";
 
@@ -29,7 +29,13 @@ import { PasswordField, PhoneField } from "@/components/auth/AuthFields";
 import { BiometricHint } from "@/components/auth/BiometricHint";
 import { TermsConsent } from "@/components/LegalLinks";
 import { Banner, GlassLink, GlassTextField, GlowButton } from "@/design";
-import { otpSendErrorKey, passwordSignInErrorKey, postLoginErrorKey, reportAuthError } from "@/features/auth/auth-errors";
+import {
+  otpSendErrorKey,
+  passwordSignInErrorKey,
+  postLoginErrorKey,
+  reportAuthError,
+  resetPasswordErrorKey,
+} from "@/features/auth/auth-errors";
 import { markFreshSignIn } from "@/features/auth/biometric";
 import { requestPhoneOtp } from "@/features/auth/phone-otp";
 import { authRoutes, runPostLoginPipeline } from "@/features/auth/post-login";
@@ -46,6 +52,9 @@ import {
 } from "@/schemas/auth";
 
 type Mode = "phone" | "email";
+
+/** GoTrue allows one recovery email per address every 60 s (`over_email_send_rate_limit`). */
+const RESET_RESEND_COOLDOWN_S = 60;
 
 export default function LoginScreen() {
   const { t } = useTranslation();
@@ -65,6 +74,16 @@ export default function LoginScreen() {
   const [hasAgreed, setHasAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [resetCooldown, setResetCooldown] = useState(0);
+  // `busy` is React state, so two taps inside one frame both see `false`: the ref
+  // is the synchronous in-flight lock that stops duplicate auth requests.
+  const inFlight = useRef(false);
+
+  useEffect(() => {
+    if (resetCooldown <= 0) return;
+    const id = setTimeout(() => setResetCooldown((s) => Math.max(0, s - 1)), 1000);
+    return () => clearTimeout(id);
+  }, [resetCooldown]);
 
   const envMissing =
     !process.env.EXPO_PUBLIC_SUPABASE_URL || !process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -95,6 +114,8 @@ export default function LoginScreen() {
       return;
     }
     const e164 = parsed.data.phone;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -109,6 +130,7 @@ export default function LoginScreen() {
     } catch (e) {
       setError(t(otpSendErrorKey(e)));
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
@@ -123,24 +145,37 @@ export default function LoginScreen() {
       setError(t(firstIssueKey(parsed.error)));
       return;
     }
+    if (inFlight.current) return;
+    inFlight.current = true;
+    let navigated = false;
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
+      // The password is sent exactly as typed (never trimmed); the email is
+      // trimmed by the schema and GoTrue matches it case-insensitively.
       const { error: signInErr } = await supabase.auth.signInWithPassword(parsed.data);
       if (signInErr) {
-        setError(t(passwordSignInErrorKey(signInErr.message)));
+        setError(t(passwordSignInErrorKey(signInErr)));
         return;
       }
       markFreshSignIn();
       const result = await runPostLoginPipeline({ force: true });
+      navigated = true;
       router.replace(result.href);
     } catch (e) {
       // Raw PostgREST / JWT / network text never reaches the banner (QA UX-1).
       reportAuthError(e, "auth.passwordSignIn");
       setError(t(postLoginErrorKey(e)));
     } finally {
-      setBusy(false);
+      inFlight.current = false;
+      // After a successful replace the screen is animating out: NO state update
+      // here. Re-rendering the outgoing screen (busy -> false flips every
+      // field's disabled styling) mutates views react-native-screens is holding
+      // for the exit transition, and Fabric throws "addViewAt: failed to insert
+      // view ... already has a parent", which closes a release build (QA 03).
+      // The button simply stays in its loading state until the screen unmounts.
+      if (!navigated) setBusy(false);
     }
   }
 
@@ -150,6 +185,8 @@ export default function LoginScreen() {
       setError(t(email.trim() ? firstIssueKey(parsed.error) : "auth.enterEmailFirst"));
       return;
     }
+    if (inFlight.current || resetCooldown > 0) return;
+    inFlight.current = true;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -157,15 +194,21 @@ export default function LoginScreen() {
       const { error: resetErr } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
         redirectTo: RESET_PASSWORD_REDIRECT_URL,
       });
-      // Neutral either way, so the screen never reveals whether an account exists.
-      if (resetErr && /too many|rate limit/i.test(resetErr.message)) {
-        setError(t("auth.errors.rateLimited"));
-      } else {
-        setNotice(t("auth.forgotPasswordNeutral"));
+      if (resetErr) {
+        // GoTrue answers 200 for an unknown address, so an error is a real
+        // failure (rate limit, email provider, network): never claim it was sent.
+        reportAuthError(resetErr, "auth.resetPassword");
+        setError(t(resetPasswordErrorKey(resetErr)));
+        return;
       }
-    } catch {
+      // Neutral copy: the screen never reveals whether an account exists.
       setNotice(t("auth.forgotPasswordNeutral"));
+      setResetCooldown(RESET_RESEND_COOLDOWN_S);
+    } catch (e) {
+      reportAuthError(e, "auth.resetPassword");
+      setError(t(resetPasswordErrorKey(e)));
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
@@ -183,7 +226,6 @@ export default function LoginScreen() {
               fieldRef={phoneFieldRef}
               label={t("login.mobileLabel")}
               placeholder={t("login.mobilePlaceholder")}
-              description={t("login.phoneHelp")}
               value={phone}
               onChangeText={(v) => {
                 setPhone(sanitizePhoneKeystroke(v));
@@ -257,10 +299,14 @@ export default function LoginScreen() {
               />
               <View style={styles.forgot}>
                 <GlassLink
-                  label={t("login.forgotPassword")}
+                  label={
+                    resetCooldown > 0
+                      ? t("auth.forgotPasswordResendIn", { seconds: resetCooldown })
+                      : t("login.forgotPassword")
+                  }
                   accessibilityHint={t("login.forgotHint")}
                   onPress={() => void onForgotPassword()}
-                  isDisabled={busy}
+                  isDisabled={busy || resetCooldown > 0}
                   size="sm"
                 />
               </View>

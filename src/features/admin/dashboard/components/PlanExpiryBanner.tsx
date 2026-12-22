@@ -1,13 +1,16 @@
 /**
  * Plan-end reminder (web PlanExpiryBanner): shown when the tenant's
  * subscription is inside the 7-day "ending soon" window or has ended. There
- * is no self-serve renewal (Hostylia changes plans), so the actions hand off
- * to the web: Billing (settings → billing tab) and Contact support.
+ * is no self-serve renewal (Hostylia changes plans). Billing hands off to the
+ * web (settings → billing tab: subscription details exist only there);
+ * Contact support opens the app's own support tickets (the same tickets as
+ * web /admin/support), so the admin never leaves the app to raise a ticket.
  *
  * Dismissal lasts for the app session and is tied to the period end and the
  * reminder state (web: sessionStorage), so a new period or a later state
  * (ends today → ended) shows again. Status = colour + icon (Clock / alert).
  */
+import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { CircleAlert, Clock, LifeBuoy, X } from "lucide-react-native";
 import { useState } from "react";
@@ -17,6 +20,7 @@ import { Pressable, View } from "react-native";
 import { cx, haptics, Text, useNotify } from "@/design";
 import { formatInProperty } from "@/lib/property-time";
 import { APP_LOCALE } from "@/lib/format";
+import { adminStack } from "@/lib/routes";
 import { WEB_APP_ORIGIN } from "@/lib/web-app";
 import { toneSpecs } from "@/theme/status";
 import { useThemeColors, useToneColors } from "@/theme/use-theme-colors";
@@ -29,6 +33,7 @@ const dismissed = new Set<string>();
 export function PlanExpiryBanner({ expiry }: { expiry: PlanExpiry }) {
   const { t } = useTranslation();
   const notify = useNotify();
+  const router = useRouter();
   const key = planDismissKey(expiry);
   const [isDismissed, setDismissed] = useState(() => dismissed.has(key));
   const isEnded = expiry.indicator === "ENDED";
@@ -103,10 +108,9 @@ export function PlanExpiryBanner({ expiry }: { expiry: PlanExpiry }) {
           </Text>
         </Pressable>
         <Pressable
-          onPress={() => openWeb("/admin/support")}
-          accessibilityRole="link"
+          onPress={() => router.push(adminStack.support)}
+          accessibilityRole="button"
           accessibilityLabel={t("adminDashboard.plan.support")}
-          accessibilityHint={t("adminDashboard.opensWeb")}
           className="flex-row items-center gap-1.5 rounded-lg px-2 active:opacity-60"
           style={{ minHeight: 44 }}
         >

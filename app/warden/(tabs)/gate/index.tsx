@@ -1,5 +1,5 @@
 /**
- * Warden Gate tab (`/warden/gate`; `?tab=`, `?view=visitors-today` and
+ * Warden Gate tab (`/warden/gate`; `?tab=`, `?view=visitors-today` | `late-today` and
  * `?passId=` deep links): the staff Gate module behind its web guard
  * (`gate_any`).
  */

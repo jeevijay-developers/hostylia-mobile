@@ -347,5 +347,5 @@ export default function StudentMessRoute() {
 
 const styles = StyleSheet.create({
   list: { gap: 16 },
-  note: { fontSize: 15, lineHeight: 20, paddingHorizontal: 4 },
+  note: { fontSize: 12, lineHeight: 16, paddingHorizontal: 4 },
 });

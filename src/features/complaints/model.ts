@@ -270,11 +270,6 @@ export function isReopenable(c: Pick<StudentComplaint, "status" | "reopen_until"
   return until !== null && now <= until;
 }
 
-/** Web canRate: RESOLVED / CLOSED and not rated yet (one rating per complaint). */
-export function canRateComplaint(c: Pick<StudentComplaint, "status" | "rating">): boolean {
-  return (c.status === "RESOLVED" || c.status === "CLOSED") && c.rating == null;
-}
-
 export interface TimeLeft {
   days: number;
   hours: number;

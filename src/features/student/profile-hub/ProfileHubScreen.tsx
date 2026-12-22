@@ -197,5 +197,5 @@ const styles = StyleSheet.create({
   stack: { gap: 12 },
   groups: { gap: 20 },
   footer: { gap: 14, marginTop: 4 },
-  version: { fontSize: 13, lineHeight: 18, textAlign: "center" },
+  version: { fontSize: 10.4, lineHeight: 14.4, textAlign: "center" },
 });

@@ -171,9 +171,9 @@ const styles = StyleSheet.create({
   vDivider: { width: 1, alignSelf: "stretch", marginVertical: 6 },
 
   hero: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 16, paddingLeft: 16, paddingRight: 14, minHeight: 92 },
-  eyebrow: { fontSize: 15, lineHeight: 20, fontWeight: "500" },
-  heroTitle: { fontSize: 28, lineHeight: 34, letterSpacing: -0.3 },
-  heroMessage: { fontSize: 18, lineHeight: 24 },
+  eyebrow: { fontSize: 12, lineHeight: 16, fontWeight: "500" },
+  heroTitle: { fontSize: 22.4, lineHeight: 27.2, letterSpacing: -0.3 },
+  heroMessage: { fontSize: 14.4, lineHeight: 19.2 },
   heroLoading: { marginTop: 6 },
   heroError: { marginTop: 6 },
   timeChip: { flexShrink: 0 },
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   photoCard: { overflow: "hidden" },
   photo: { height: 168, width: "100%" },
   photoBody: { gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 },
-  items: { fontSize: 16, lineHeight: 22 },
+  items: { fontSize: 12.8, lineHeight: 17.6 },
   statusRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  count: { fontSize: 14.5, lineHeight: 19, flexShrink: 0 },
+  count: { fontSize: 11.6, lineHeight: 15.2, flexShrink: 0 },
 });

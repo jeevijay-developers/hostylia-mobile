@@ -88,5 +88,5 @@ export function InlineError({ label, onRetry }: { label: string; onRetry: () => 
 
 const styles = StyleSheet.create({
   timeRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  time: { fontSize: 14.5, lineHeight: 19 },
+  time: { fontSize: 11.6, lineHeight: 15.2 },
 });

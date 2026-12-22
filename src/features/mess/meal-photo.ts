@@ -1,3 +1,4 @@
-/** The one meal photo the app ships (an optimized thali): Home meal card, Mess hero, rating sheet. */
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-export const MEAL_PHOTO = require("../../../assets/images/meal-thali.jpg") as number;
+import { MESS_THALI_BANNER } from "@/theme/banners";
+
+/** The meal photo: the same thali banner the web app uses (Home meal card, Mess hero, rating sheet). */
+export const MEAL_PHOTO = MESS_THALI_BANNER;

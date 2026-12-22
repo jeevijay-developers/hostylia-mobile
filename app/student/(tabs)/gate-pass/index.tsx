@@ -25,6 +25,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import {
   Banner,
+  BannerImage,
   EmptyState,
   FrostCard,
   FrostPill,
@@ -34,6 +35,7 @@ import {
   Reveal,
   SegmentedControl,
 } from "@/design";
+import { GATE_PASS_BANNER } from "@/theme/banners";
 import {
   CurrentPassCard,
   GatePassRequestSheet,
@@ -148,6 +150,9 @@ function StudentGatePassScreen() {
           </FrostCard>
         ) : (
           <>
+            <Reveal index={0}>
+              <BannerImage source={GATE_PASS_BANNER} />
+            </Reveal>
             {passes.isLoading ? <GatePassSkeleton /> : null}
 
             {passes.isError && !passes.data ? (
@@ -269,6 +274,6 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", alignItems: "center", gap: 12 },
   rulesPill: { alignSelf: "center", minHeight: 48, paddingHorizontal: 18, gap: 8 },
   rulesPillWide: { flex: 1, justifyContent: "center" },
-  rulesText: { fontSize: 16, fontWeight: "700" },
-  limitNote: { fontSize: 13.5, lineHeight: 19, textAlign: "center" },
+  rulesText: { fontSize: 12.8, fontWeight: "700" },
+  limitNote: { fontSize: 10.8, lineHeight: 15.2, textAlign: "center" },
 });

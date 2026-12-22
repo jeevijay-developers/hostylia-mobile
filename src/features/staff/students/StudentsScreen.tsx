@@ -20,7 +20,6 @@
 import { FlashList } from "@shopify/flash-list";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
-  CircleAlert,
   ClipboardCheck,
   DoorOpen,
   IndianRupee,

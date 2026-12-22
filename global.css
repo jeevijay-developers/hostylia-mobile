@@ -43,39 +43,53 @@
     `text-large-title` sets size + line height + weight together.
     Mirror: src/theme/typography.ts. Primitive: src/design/Text.tsx.
   */
-  --text-large-title: 34px;
-  --text-large-title--line-height: 41px;
+  --text-large-title: 27.2px;
+  --text-large-title--line-height: 32.8px;
   --text-large-title--font-weight: 700;
-  --text-title1: 28px;
-  --text-title1--line-height: 34px;
+  --text-title1: 22.4px;
+  --text-title1--line-height: 27.2px;
   --text-title1--font-weight: 700;
-  --text-title2: 22px;
-  --text-title2--line-height: 28px;
+  --text-title2: 17.6px;
+  --text-title2--line-height: 22.4px;
   --text-title2--font-weight: 700;
-  --text-title3: 20px;
-  --text-title3--line-height: 25px;
+  --text-title3: 16px;
+  --text-title3--line-height: 20px;
   --text-title3--font-weight: 600;
-  --text-headline: 17px;
-  --text-headline--line-height: 22px;
+  --text-headline: 13.6px;
+  --text-headline--line-height: 17.6px;
   --text-headline--font-weight: 600;
-  --text-body: 17px;
-  --text-body--line-height: 22px;
+  --text-body: 13.6px;
+  --text-body--line-height: 17.6px;
   --text-body--font-weight: 400;
-  --text-callout: 16px;
-  --text-callout--line-height: 21px;
+  --text-callout: 12.8px;
+  --text-callout--line-height: 16.8px;
   --text-callout--font-weight: 400;
-  --text-subhead: 15px;
-  --text-subhead--line-height: 20px;
+  --text-subhead: 12px;
+  --text-subhead--line-height: 16px;
   --text-subhead--font-weight: 400;
-  --text-footnote: 13px;
-  --text-footnote--line-height: 18px;
+  --text-footnote: 10.4px;
+  --text-footnote--line-height: 14.4px;
   --text-footnote--font-weight: 400;
-  --text-caption1: 12px;
-  --text-caption1--line-height: 16px;
+  --text-caption1: 9.6px;
+  --text-caption1--line-height: 12.8px;
   --text-caption1--font-weight: 400;
-  --text-caption2: 11px;
-  --text-caption2--line-height: 13px;
+  --text-caption2: 8.8px;
+  --text-caption2--line-height: 10.4px;
   --text-caption2--font-weight: 400;
+  /*
+    Tailwind default sizes (HeroUI components and a few text-xs/text-base
+    classes use these), scaled to 80% of the 14px-rem defaults so they sit on
+    the same reduced scale as the type styles above. Line heights keep the
+    default size-relative ratios.
+  */
+  --text-xs: 8.4px;
+  --text-sm: 9.8px;
+  --text-base: 11.2px;
+  --text-lg: 12.6px;
+  --text-xl: 14px;
+  --text-2xl: 16.8px;
+  --text-3xl: 21px;
+  --text-4xl: 25.2px;
 }
 
 @layer theme {

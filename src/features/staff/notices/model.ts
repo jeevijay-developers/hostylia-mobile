@@ -385,7 +385,3 @@ export function noticeErrorKey(e: unknown, fallback: string): string {
   return fallback;
 }
 
-/** Every notice audience except CUSTOM (what the B7 fallback can publish without a recipient list). */
-export function isBroadcastAudience(a: NoticeAudience): boolean {
-  return a !== "CUSTOM";
-}

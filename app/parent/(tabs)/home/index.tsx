@@ -96,7 +96,6 @@ import { useParentNoticeReads } from "@/features/parent/notices";
 import { ParentLoadingSkeleton, ParentScopeGate } from "@/features/parent/ParentScopeGate";
 import { useChildGateEvents, useChildGateRealtime, useChildKyc, useParentNotices } from "@/features/parent/queries";
 import type { ParentScope } from "@/features/parent/scope";
-import { summariseDues } from "@/features/student/dues";
 import { useStudentInvoices } from "@/features/fees/queries";
 import { useMyProfileSummary } from "@/features/shell/header";
 import { useNow } from "@/hooks/use-now";
@@ -158,7 +157,6 @@ function ParentHome({ child, scope }: { child: ParentChild; scope: ParentScope }
 
   // Fees (paise; payment happens on Fees, confirmed by the webhook).
   const invoices = useStudentInvoices(canFinance ? studentId : null);
-  const dues = useMemo(() => summariseDues(invoices.data ?? [], today), [invoices.data, today]);
 
   // KYC (only when the hostel shares documents with the parent).
   const kyc = useChildKyc(child.can_view_documents ? tenantId : null, child.can_view_documents ? studentId : null);

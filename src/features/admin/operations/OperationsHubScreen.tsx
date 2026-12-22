@@ -15,7 +15,8 @@
  *   (radio chips with icons and live counts: unresolved complaints, pending
  *   gate passes); the active chip is scrolled into view.
  * - URL state: `?segment=`, the gate's `?tab=` (`tab=visitors` or
- *   `view=visitors-today` lands on the Visitors segment), Attendance's
+ *   `view=visitors-today` lands on the Visitors segment; `view=late-today`
+ *   stays on Gate and opens the feed's late returns of today), Attendance's
  *   `?status=`, and Complaints' `?complaintStatus=` / `?complaintId=` (their
  *   own names, so they never collide with Attendance's `status`).
  * - Segments mount on first visit and stay mounted while hidden, so switching
@@ -182,6 +183,7 @@ function HubBody({ props }: { props: StaffModuleProps }) {
         if (extra?.status) patch.status = extra.status;
         if (extra?.complaintStatus) patch.complaintStatus = extra.complaintStatus;
         if (extra?.complaintId) patch.complaintId = extra.complaintId;
+        if (target === "gate" && extra?.gateView) patch.view = extra.gateView;
         router.setParams(patch);
       },
     }),

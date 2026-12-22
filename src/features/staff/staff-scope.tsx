@@ -152,14 +152,23 @@ export type OperationsSegment = "brief" | "complaints" | "gate" | "attendance" |
 export type GateTabParam = "approvals" | "scan" | "visitors" | "feed";
 
 /**
+ * Gate deep-link views (`?view=` on the gate screen): today's visitors
+ * (Visitors tab, All, today only) and today's late returns (Feed tab, Late,
+ * today only: the Brief / dashboard "Late returns" KPI).
+ */
+export type GateViewParam = "visitors-today" | "late-today";
+
+/**
  * Extra URL state a segment reads: the Attendance module's `?status=` filter,
- * and the Complaints module's deep links under their own names
- * (`?complaintStatus=`, `?complaintId=`) so they never collide with Attendance.
+ * the Complaints module's deep links under their own names
+ * (`?complaintStatus=`, `?complaintId=`) so they never collide with Attendance,
+ * and the Gate module's `?view=`.
  */
 export interface OperationsSegmentParams {
   status?: string;
   complaintStatus?: string;
   complaintId?: string;
+  gateView?: GateViewParam;
 }
 
 export interface OperationsHub {

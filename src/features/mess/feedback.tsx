@@ -329,8 +329,8 @@ const styles = StyleSheet.create({
   semibold: { fontWeight: "600" },
   regular: { fontWeight: "400" },
   card: { gap: 14, padding: 16 },
-  body: { fontSize: 15.5, lineHeight: 21 },
-  meta: { fontSize: 14.5, lineHeight: 19 },
+  body: { fontSize: 12.4, lineHeight: 16.8 },
+  meta: { fontSize: 11.6, lineHeight: 15.2 },
   loading: { gap: 12 },
   targetBlock: { gap: 10 },
   noteRow: { flexDirection: "row", alignItems: "center", gap: 8 },
@@ -340,5 +340,5 @@ const styles = StyleSheet.create({
 
   form: { gap: 18, paddingBottom: 24 },
   question: { alignItems: "center", gap: 10 },
-  questionText: { fontSize: 20, lineHeight: 26, textAlign: "center" },
+  questionText: { fontSize: 16, lineHeight: 20.8, textAlign: "center" },
 });

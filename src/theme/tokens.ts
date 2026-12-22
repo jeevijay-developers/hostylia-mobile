@@ -514,59 +514,6 @@ export const radius = {
 /** Minimum touch target (Apple HIG 44pt; Material 48dp is met with hitSlop). */
 export const MIN_TOUCH_TARGET = 44;
 
-/* ─── Illustrations ──────────────────────────────────────────────────── */
-
-/**
- * Inks for the hand-drawn SVG illustrations (src/components/illustrations).
- * Light keeps the original artwork values; dark maps each ink onto the
- * navy surfaces so an illustration never shows as a white slab in dark mode.
- * `accentBright` / `glow` are the decorative brand teal/cyan: artwork only,
- * never a status or a button.
- */
-export type IllustrationColors = {
-  /** Paper, receipt and card bodies. */
-  paper: string;
-  /** Outlines and placeholder text lines. */
-  line: string;
-  /** Soft background washes (plates, door frames). */
-  wash: string;
-  /** Dark ink (QR modules, shadows). */
-  ink: string;
-  /** Secondary ink (cutlery, small details). */
-  inkMuted: string;
-  /** Main brand ink. */
-  accent: string;
-  accentBright: string;
-  glow: string;
-  /** Windows, ticks and highlights drawn on top of the accent inks. */
-  onAccent: string;
-};
-
-export const illustrationColors: Readonly<Record<ColorScheme, Readonly<IllustrationColors>>> = {
-  light: {
-    paper: light.card,
-    line: "#dce4e7",
-    wash: light.surfaceSecondary,
-    ink: light.foreground,
-    inkMuted: "#51606b",
-    accent: light.primary,
-    accentBright: light.brandTeal,
-    glow: light.brandCyan,
-    onAccent: "#ffffff",
-  },
-  dark: {
-    paper: dark.card,
-    line: dark.border,
-    wash: dark.surfaceTertiary,
-    ink: dark.foreground,
-    inkMuted: dark.mutedForeground,
-    accent: dark.primary,
-    accentBright: dark.brandTeal,
-    glow: dark.brandCyan,
-    onAccent: dark.primaryForeground,
-  },
-};
-
 /* ─── Media overlays ──────────────────────────────────────────────────── */
 
 /**
@@ -706,17 +653,14 @@ export type GlassUiColors = {
   /** Primary glow button, "brand" tone (sign in): gradient stops, glow. */
   buttonBrandFrom: string;
   buttonBrandTo: string;
-  buttonBrandGlow: string;
   /** Label on either glow button tone + the white top highlight. */
   buttonInk: string;
-  buttonSheen: string;
   /** Text links ("Forgot password?", "Sign in with OTP"). */
   linkInk: string;
   /** Destructive outline button (Sign out) + field errors. */
   dangerFill: string;
   dangerRim: string;
   dangerInk: string;
-  dangerGlow: string;
   /** Star rating. */
   starFill: string;
   starGlow: string;
@@ -787,8 +731,8 @@ export const glassUi: Readonly<Record<ColorScheme, Readonly<GlassUiColors>>> = {
     tabActiveFill: "#cfe3fd",
     tabActiveInk: "#0057ff",
     tabInk: "#1a2b45",
-    tabCenterFill: "#e3f3fe",
-    tabCenterInk: "#073e75",
+    tabCenterFill: "#0a6cff",
+    tabCenterInk: "#ffffff",
     tabBadge: "#ff2d5f",
     tabBadgeInk: "#ffffff",
     startupGround: "#f3f8fe",
@@ -815,14 +759,11 @@ export const glassUi: Readonly<Record<ColorScheme, Readonly<GlassUiColors>>> = {
     buttonAquaGlow: "#3fa9f566",
     buttonBrandFrom: "#0a6cff",
     buttonBrandTo: "#1ef0fa",
-    buttonBrandGlow: "#1ec8fa66",
     buttonInk: "#061a3d",
-    buttonSheen: "#ffffff99",
     linkInk: "#1a3ad6",
     dangerFill: "#ffffff8c",
     dangerRim: "#e5484d",
     dangerInk: "#c62828",
-    dangerGlow: "#e5484d40",
     starFill: "#f5a524",
     starGlow: "#f5a52466",
     starOutline: "#6b7a90",
@@ -886,7 +827,7 @@ export const glassUi: Readonly<Record<ColorScheme, Readonly<GlassUiColors>>> = {
     tabActiveFill: "#0f3a75",
     tabActiveInk: "#3b9bff",
     tabInk: "#d6dee8",
-    tabCenterFill: "#2f6595",
+    tabCenterFill: "#2f80ff",
     tabCenterInk: "#ffffff",
     tabBadge: "#f56178",
     tabBadgeInk: "#ffffff",
@@ -914,14 +855,11 @@ export const glassUi: Readonly<Record<ColorScheme, Readonly<GlassUiColors>>> = {
     buttonAquaGlow: "#38bdf880",
     buttonBrandFrom: "#0a6cff",
     buttonBrandTo: "#19ecfa",
-    buttonBrandGlow: "#19c8fa80",
     buttonInk: "#061a3d",
-    buttonSheen: "#ffffffb3",
     linkInk: "#22d3ee",
     dangerFill: "#2a10244d",
     dangerRim: "#ff6b7a",
     dangerInk: "#ff7a85",
-    dangerGlow: "#ff4d6d66",
     starFill: "#fbbf24",
     starGlow: "#f59e0b99",
     starOutline: "#e6eef8",

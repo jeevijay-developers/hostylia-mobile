@@ -17,7 +17,7 @@
  *   (admin Approvals) or capped at `maxRows` with "See all" (Brief).
  */
 import { FlashList } from "@shopify/flash-list";
-import { Check, CircleAlert, Eye, FileBadge, ShieldCheck, X } from "lucide-react-native";
+import { Check, Eye, FileBadge, ShieldCheck, X } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, View } from "react-native";

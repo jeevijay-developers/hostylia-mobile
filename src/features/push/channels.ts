@@ -81,7 +81,8 @@ export function ensureAndroidChannels(): Promise<void> {
             name: i18n.t(`push.channels.${id}.name`),
             description: i18n.t(`push.channels.${id}.description`),
             importance: IMPORTANCE[id],
-            sound: "default",
+            // No `sound` key: that is how expo-notifications asks for the system default.
+            // `sound: "default"` is read as a file name, which does not exist (silent channel).
             enableVibrate: true,
             showBadge: true,
             ...(PRIVATE_ON_LOCK_SCREEN.has(id)

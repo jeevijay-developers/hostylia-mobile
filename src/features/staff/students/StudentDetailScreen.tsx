@@ -345,7 +345,6 @@ export function StudentDetailScreen({ role, tenantId, propertyId, permissions }:
   const statusKey = isArchived ? "ARCHIVED" : student.status;
   const statusVisual = studentStatusVisual(statusKey);
   const kycSummary = kyc.data ? summarizeKyc(kyc.data) : null;
-  const primaryGuardian = guardians.data?.find((g) => g.isPrimary) ?? guardians.data?.[0] ?? null;
   const webUrl = `${WEB_APP_ORIGIN}/${role === "HOSTEL_ADMIN" ? "admin" : "warden"}/students/${encodeURIComponent(student.id)}`;
   const openWeb = () => {
     void WebBrowser.openBrowserAsync(webUrl).catch(() => notify.error(t("staffStudents.errors.webFailed")));

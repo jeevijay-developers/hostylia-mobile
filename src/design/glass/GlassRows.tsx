@@ -417,18 +417,18 @@ export function GlassNote({
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  section: { fontSize: 22, lineHeight: 28, letterSpacing: -0.2, marginTop: 6 },
+  section: { fontSize: 17.6, lineHeight: 22.4, letterSpacing: -0.2, marginTop: 6 },
   cardTitleBlock: { gap: 2 },
-  cardTitle: { fontSize: 18, lineHeight: 24 },
-  cardHint: { fontSize: 14.5, lineHeight: 19 },
+  cardTitle: { fontSize: 14.4, lineHeight: 19.2 },
+  cardHint: { fontSize: 11.6, lineHeight: 15.2 },
   well: { alignItems: "center", justifyContent: "center", borderWidth: 1, borderCurve: "continuous" },
   vDivider: { width: 1, alignSelf: "stretch", marginVertical: 4 },
   hDivider: { height: StyleSheet.hairlineWidth * 2, alignSelf: "stretch" },
 
   rowCard: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, paddingHorizontal: 12, minHeight: 66 },
   rowTitleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
-  rowTitle: { fontSize: 17, lineHeight: 22, flexShrink: 1 },
-  rowSubtitle: { fontSize: 14.5, lineHeight: 19, marginTop: 1 },
+  rowTitle: { fontSize: 13.6, lineHeight: 17.6, flexShrink: 1 },
+  rowSubtitle: { fontSize: 11.6, lineHeight: 15.2, marginTop: 1 },
   unreadDot: { width: 8, height: 8, borderRadius: 4 },
 
   list: { overflow: "hidden" },
@@ -438,31 +438,31 @@ const styles = StyleSheet.create({
   disabledRow: { opacity: 0.55 },
 
   rowPill: { alignSelf: "center", minHeight: 38, paddingHorizontal: 20 },
-  pillTextLarge: { fontSize: 16, fontWeight: "700" },
+  pillTextLarge: { fontSize: 12.8, fontWeight: "700" },
 
   detailRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 10, paddingLeft: 16, paddingRight: 18, minHeight: 54 },
-  detailLabel: { fontSize: 16.5, lineHeight: 22, flexShrink: 0 },
-  detailValue: { flex: 1, fontSize: 17, lineHeight: 22, textAlign: "right" },
+  detailLabel: { fontSize: 13.2, lineHeight: 17.6, flexShrink: 0 },
+  detailValue: { flex: 1, fontSize: 13.6, lineHeight: 17.6, textAlign: "right" },
 
   media: { flexDirection: "row", alignItems: "center", gap: 14, padding: 14, minHeight: 96 },
   mediaImage: { width: 118, height: 82, borderRadius: 14 },
   mediaText: { gap: 3 },
-  mediaTitle: { fontSize: 19, lineHeight: 25 },
-  mediaSubtitle: { fontSize: 15, lineHeight: 20 },
+  mediaTitle: { fontSize: 15.2, lineHeight: 20 },
+  mediaSubtitle: { fontSize: 12, lineHeight: 16 },
   mediaExtra: { marginTop: 6, flexDirection: "row" },
 
   summaryRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 32 },
-  summaryLabel: { fontSize: 16.5, lineHeight: 22, flexShrink: 1 },
-  summaryLabelStrong: { fontSize: 20, lineHeight: 26, flexShrink: 1 },
-  summaryValue: { fontSize: 18, lineHeight: 24, fontVariant: ["tabular-nums"] },
-  summaryValueStrong: { fontSize: 28, lineHeight: 34, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  summaryLabel: { fontSize: 13.2, lineHeight: 17.6, flexShrink: 1 },
+  summaryLabelStrong: { fontSize: 16, lineHeight: 20.8, flexShrink: 1 },
+  summaryValue: { fontSize: 14.4, lineHeight: 19.2, fontVariant: ["tabular-nums"] },
+  summaryValueStrong: { fontSize: 22.4, lineHeight: 27.2, fontWeight: "800", fontVariant: ["tabular-nums"] },
 
   chip: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 6, borderRadius: 999, borderWidth: 1 },
   chipSm: { paddingHorizontal: 10, paddingVertical: 2 },
   chipMd: { paddingHorizontal: 14, paddingVertical: 4, minHeight: 32 },
-  chipTextSm: { fontSize: 13, fontWeight: "700" },
-  chipTextMd: { fontSize: 15.5, fontWeight: "700" },
+  chipTextSm: { fontSize: 10.4, fontWeight: "700" },
+  chipTextMd: { fontSize: 12.4, fontWeight: "700" },
 
   note: { flexDirection: "row", alignItems: "center", gap: 12 },
-  noteText: { flex: 1, fontSize: 15.5, lineHeight: 21 },
+  noteText: { flex: 1, fontSize: 12.4, lineHeight: 16.8 },
 });

@@ -477,7 +477,7 @@ function PropertyDashboard({ propertyId }: { propertyId: string }) {
       isLoading: isPending(lateQ) || dayPending,
       isError: lateQ.isError,
       onRetry: () => void lateQ.refetch(),
-      onPress: () => nav.toGate("feed"),
+      onPress: () => nav.toGate("feed", "late-today"),
       hint: t("adminDashboard.today.lateHint"),
     },
   ];
