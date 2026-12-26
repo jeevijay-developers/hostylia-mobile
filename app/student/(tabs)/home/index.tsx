@@ -173,6 +173,16 @@ export default function StudentHomeScreen() {
   const showAttendance = canAttendance && kycComplete;
   const attendance = useAttendanceMonthRecords(showAttendance ? studentId : null, today.slice(0, 7));
   const markedToday = (attendance.data ?? []).some((r) => r.attendance_date === today);
+  // A failed first read is not an answer ("No menu published", "No active pass", "Not marked yet"):
+  // the tile says so and a tap retries it. Cached data still shows after a failed background refetch.
+  const isMenuError = menus.isError && menus.data === undefined;
+  const isPassError = passes.isError && passes.data === undefined;
+  const isAttendanceError = attendance.isError && attendance.data === undefined;
+  const attendanceValue = isAttendanceError
+    ? t("studentHome.couldNotLoad")
+    : markedToday
+      ? t("studentHome.attendance.marked")
+      : t("studentHome.attendance.notMarked");
   const moveOut = useMyMoveOutNotice(canNotice ? studentId : null);
   const notice = moveOut.data ?? null;
 
@@ -338,13 +348,11 @@ export default function StudentHomeScreen() {
               <InfoTile
                 kind="attendance"
                 label={t("studentHome.attendance.title")}
-                value={markedToday ? t("studentHome.attendance.marked") : t("studentHome.attendance.notMarked")}
+                value={attendanceValue}
                 isLoading={attendance.isLoading}
-                onPress={() => router.push(studentStack.attendance)}
-                accessibilityLabel={t("studentHome.attendance.a11y", {
-                  status: markedToday ? t("studentHome.attendance.marked") : t("studentHome.attendance.notMarked"),
-                })}
-                accessibilityHint={t("studentHome.attendance.hint")}
+                onPress={isAttendanceError ? () => void attendance.refetch() : () => router.push(studentStack.attendance)}
+                accessibilityLabel={t("studentHome.attendance.a11y", { status: attendanceValue })}
+                accessibilityHint={isAttendanceError ? t("studentHome.retryHint") : t("studentHome.attendance.hint")}
               />
             ) : null}
           </View>
@@ -424,14 +432,14 @@ export default function StudentHomeScreen() {
                   }
                   time={featured ? formatServeTime(featured.meal.menu.serve_time, fmt.locale) : null}
                   items={
-                    menus.isError && menus.data === undefined
-                      ? t("studentHome.mess.empty")
+                    isMenuError
+                      ? t("studentHome.couldNotLoad")
                       : featured
                         ? mealItems
                         : t("studentHome.mess.empty")
                   }
-                  actionLabel={t("studentHome.mess.viewMenu")}
-                  onPress={() => shellNavigate(studentTab.mess)}
+                  actionLabel={isMenuError ? t("common.retry") : t("studentHome.mess.viewMenu")}
+                  onPress={isMenuError ? () => void menus.refetch() : () => shellNavigate(studentTab.mess)}
                   isLoading={messClock.isLoading || menus.isLoading}
                   showPhoto={!!featured}
                 />
@@ -441,15 +449,21 @@ export default function StudentHomeScreen() {
                   icon={GateIcon}
                   iconColor={passOverdue ? c.alertDot : c.actionPass}
                   title={t("studentHome.pass.title")}
-                  subtitle={passes.isLoading ? t("common.loading") : passLine}
-                  onPress={
-                    headlinePass
-                      ? () => router.push({ pathname: studentStack.gatePassDetail, params: { id: headlinePass.id } })
-                      : () => shellNavigate(studentTab.gatePass)
+                  subtitle={
+                    passes.isLoading ? t("common.loading") : isPassError ? t("studentHome.tapToRetry") : passLine
                   }
-                  accessibilityHint={headlinePass ? t("studentHome.pass.hint") : undefined}
+                  onPress={
+                    isPassError
+                      ? () => void passes.refetch()
+                      : headlinePass
+                        ? () => router.push({ pathname: studentStack.gatePassDetail, params: { id: headlinePass.id } })
+                        : () => shellNavigate(studentTab.gatePass)
+                  }
+                  accessibilityHint={
+                    isPassError ? t("studentHome.retryHint") : headlinePass ? t("studentHome.pass.hint") : undefined
+                  }
                   trailing={
-                    !headlinePass && !passes.isLoading && canRequestPass ? (
+                    !headlinePass && !passes.isLoading && !isPassError && canRequestPass ? (
                       <RowPillButton label={t("studentHome.pass.request")} onPress={requestPass} />
                     ) : undefined
                   }

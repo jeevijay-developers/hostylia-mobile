@@ -41,6 +41,59 @@ Update this file after meaningful work. It is the running status of the Expo app
 
 ## Session log
 
+### 2026-12-26, Easebuzz switch (2026-12-17) and payment / web parity pass (uncommitted; NOT built, NOT tested on a device)
+
+**A new native build is required.** Every build from before commit `35d1305` opens Razorpay through an Edge Function
+that no longer exists, so it cannot take a payment. That includes the AAB in `dist-aab/` (versionCode 2): never
+upload it. OTA is off, so only a new store build reaches users. This pass ran type and script checks only.
+
+**Gateway switch, 2026-12-17.** Owner decision: Easebuzz replaces Razorpay completely.
+- Production is live (`EASEBUZZ_ENV=prod`); the `razorpay-*` functions and `RAZORPAY_*` secrets are deleted.
+- Mobile commit `35d1305` removed `react-native-razorpay`, its types and its keep rules. Checkout is Easebuzz's
+  hosted page in `react-native-webview` (`src/features/fees/WebCheckoutModal.tsx`), opened from
+  `easebuzz-create-order`. The app holds no payment key; `EASEBUZZ_ENV` on the shared project decides test or live
+  for every build.
+- Older entries below that name Razorpay are history. They say Razorpay was live from 2026-09-16; web
+  `docs/MEMORY.md` says it only ran in test mode. Not settled here: the owner can check the Razorpay dashboard.
+
+**This pass, payer side** (`src/features/fees/`):
+- After checkout the app waits for the `payments` row and meanwhile asks `easebuzz-reconcile`. The row is the only
+  proof; the function's answer is a hint, and an error from it only means "keep waiting".
+- Leaving the page is "closed", not "cancelled", because a UPI app may still finish the payment.
+- The checkout in progress is kept in SecureStore (`pending-checkout.ts`: ids and amount, 30 minutes, cleared on
+  sign-out), so it is checked again after the OS kills the app.
+
+**This pass, staff, parent and shared:**
+- Warden permission catalog has the 43 keys of web WFP1 (`20261212090000`): fee-template, invoice, payment view /
+  edit / delete and refund keys, all off by default. `finance_any` follows web, and the warden Finance row opens
+  `/warden/finance` on web. `payments_view` shows payment history and the deposit ledger on the student.
+- Notifications: `PAYMENT_NEEDS_RECONCILIATION` and `PAYMENT_CAPTURE_ALERT` have labels and a warning icon. The
+  second (super admins) opens nothing. Warden refund notifications open the Daily Brief or Refunds on web, by key.
+- Payment detail shows why a payment needs review, in plain words (`invoice_not_payable`, `exceeds_balance`,
+  `stale_order`, `activation_failed`, `refunded_outside_app`). The query reads only those metadata keys, no payer
+  details.
+- Refund detail explains a refund waiting for deposit clearance (done on web), the gateway state while it is
+  processing, and the last error. The Pending list and its count now include refunds waiting for clearance.
+- Student Home shows "Couldn't load" with a retry when the first read of the meal, gate pass or attendance fails,
+  instead of an empty state.
+- Parent and staff chat load 50 messages at a time, with "Load earlier messages".
+- Docs: current-state docs now describe Easebuzz. Dated release records got a "superseded" note.
+
+**Backend this build expects** (web repo, written 2026-12-26, not deployed when this was written): migrations
+`20261226090000_easebuzz_reconcile.sql` and `20261226090100_refund_processing_permission.sql`, then
+`easebuzz-create-order`, `easebuzz-webhook`, `easebuzz-refund`, `easebuzz-reconcile`, then web, then this app.
+Without them the app still works; it only waits for the webhook as before.
+
+**Checks:** `tsc --noEmit`, `check-i18n-keys.mjs` and `check-theme-tokens.mjs` pass.
+
+**Next step (owner):**
+1. Confirm web migration `20261212090000` is applied on production; until then the new Warden keys do nothing.
+2. Deploy the backend above in that order.
+3. Run `eas build --profile production --platform android` and upload that AAB (`docs/V2-RELEASE.md` §5, §6).
+4. On a phone: one minimum-amount live payment through a UPI app, one with the payment page closed after approving,
+   and one refund to the end (`docs/qa/V2-QA-MATRIX.md` §4.2).
+5. Decide the store "payment info" answers for the WebView checkout (`docs/STORE-PREP.md` §2).
+
 ### 2026-12-19, Tab header without logo; Gate Pass button = blue QR disc
 
 - `TabRootHeader` no longer shows the Hostylia lockup: the title (Home greeting / screen name) + subtitle take its top-left place, bell + avatar stay on the right, one row. Auth, startup, not-found,

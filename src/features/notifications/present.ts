@@ -75,6 +75,10 @@ const KNOWN_TYPES = new Set([
   "SUBSCRIPTION_EXPIRING",
   "SUBSCRIPTION_EXPIRED",
   "GUARDIAN_LINK_REVIEW",
+  // Online payment that staff must check (20261226090000 fn_flag_payment_for_review).
+  "PAYMENT_NEEDS_RECONCILIATION",
+  // Gateway health alert to super admins (20261226090000 fn_alert_payment_capture_health).
+  "PAYMENT_CAPTURE_ALERT",
 ]);
 
 const DANGER = new Set([
@@ -103,6 +107,8 @@ const WARNING = new Set([
   "SUBSCRIPTION_EXPIRING",
   // D-TAKEOVER: a parent's phone matched a guardian linked to another login (resolved on the web).
   "GUARDIAN_LINK_REVIEW",
+  "PAYMENT_NEEDS_RECONCILIATION",
+  "PAYMENT_CAPTURE_ALERT",
 ]);
 const SUCCESS = new Set([
   "PAYMENT_RECEIPT",

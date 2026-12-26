@@ -7,7 +7,8 @@
  *   B8 is not deployed, an existing readable conversation (contract §5.2),
  *   else "Chat is not available yet" with the office number. No warden
  *   assigned (B8 `warden_count 0`) → web's "No warden yet" state.
- * - Thread: newest 200 messages by hostel day (Today / Yesterday / date on
+ * - Thread: the newest 50 messages, older ones with "Load earlier messages"
+ *   (web chat-thread.ts), by hostel day (Today / Yesterday / date on
  *   the property clock), runs from one sender grouped, author label from
  *   the participant role (profiles are self-only), times on the hostel
  *   clock, "Sent" / "Seen" under the parent's newest message (a staff
@@ -219,8 +220,8 @@ function ParentChat({ child, scope }: { child: ParentChild; scope: ParentScope }
   useMarkParentChatRead({
     conversationId: meta.data ? meta.data.id : null,
     userId,
-    newestMessageId: newest?.id ?? (messagesQ.isSuccess ? "empty" : null),
-    isOnScreen: isFocused && messagesQ.isSuccess,
+    newestMessageId: newest?.id ?? (messagesQ.data ? "empty" : null),
+    isOnScreen: isFocused && messagesQ.data !== undefined,
   });
 
   const unread = useParentChatUnread(scope);
@@ -239,12 +240,17 @@ function ParentChat({ child, scope }: { child: ParentChild; scope: ParentScope }
   // Scrolling: follow the newest message only while the reader is at the bottom.
   const scrollRef = useRef<ScrollView>(null);
   const isNearBottom = useRef(true);
-  const shownCount = useRef(0);
+  /** First and last message on screen, to tell a new message from an earlier page. */
+  const shownEnds = useRef<{ oldest: string; newest: string } | null>(null);
+  const scrollY = useRef(0);
+  const contentHeight = useRef(0);
   const scrollToEnd = (animated: boolean) => scrollRef.current?.scrollToEnd({ animated });
 
-  // Bubbles that arrive after the first render fade in; the initial thread does not animate.
-  const initialIds = useRef<ReadonlySet<string> | null>(null);
-  if (initialIds.current === null && messagesQ.isSuccess) initialIds.current = new Set(messages.map((m) => m.id));
+  // Bubbles that arrive after the first render fade in; the initial thread and earlier pages do not animate.
+  const initialNewestAt = useRef<number | null>(null);
+  if (initialNewestAt.current === null && messagesQ.isSuccess) {
+    initialNewestAt.current = newest ? Date.parse(newest.sentAt) : 0;
+  }
 
   // Only a pull shows the spinner (receipts poll and realtime refetch quietly).
   const [isRefreshing, setRefreshing] = useState(false);
@@ -388,8 +394,20 @@ function ParentChat({ child, scope }: { child: ParentChild; scope: ParentScope }
         tz={tz}
         fmtTime={fmt.time}
         fmtDay={dayFmt.date}
-        initialIds={initialIds.current}
+        initialNewestAt={initialNewestAt.current}
         onSuggestion={setDraft}
+        earlier={
+          messagesQ.hasNextPage ? (
+            <Button
+              label={t(messagesQ.isFetchNextPageError ? "parentChat.loadEarlierFailed" : "parentChat.loadEarlier")}
+              variant="ghost"
+              size="sm"
+              className="self-center"
+              isLoading={messagesQ.isFetchingNextPage}
+              onPress={() => void messagesQ.fetchNextPage()}
+            />
+          ) : null
+        }
       />
     );
   }
@@ -420,15 +438,23 @@ function ParentChat({ child, scope }: { child: ParentChild; scope: ParentScope }
           scrollEventThrottle={32}
           onScroll={(e) => {
             const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+            scrollY.current = contentOffset.y;
             isNearBottom.current = contentOffset.y + layoutMeasurement.height >= contentSize.height - 120;
           }}
-          onContentSizeChange={() => {
-            const count = messages.length;
-            const isFirst = shownCount.current === 0 && count > 0;
-            const grew = count > shownCount.current;
-            shownCount.current = count;
-            if (isFirst) scrollToEnd(false);
-            else if (grew && isNearBottom.current) scrollToEnd(true);
+          onContentSizeChange={(_width, height) => {
+            const added = height - contentHeight.current;
+            contentHeight.current = height;
+            const oldest = messages[0];
+            const before = shownEnds.current;
+            shownEnds.current = oldest && newest ? { oldest: oldest.id, newest: newest.id } : null;
+            if (!oldest || !newest) return;
+            if (!before) scrollToEnd(false);
+            else if (before.newest !== newest.id) {
+              if (isNearBottom.current) scrollToEnd(true);
+            } else if (before.oldest !== oldest.id) {
+              // Earlier messages were added above: keep the reader on the same message.
+              scrollRef.current?.scrollTo({ y: scrollY.current + added, animated: false });
+            }
           }}
           // The keyboard shrinking the viewport keeps the newest message in view when at the bottom.
           onLayout={() => {
@@ -493,8 +519,9 @@ function Thread({
   tz,
   fmtTime,
   fmtDay,
-  initialIds,
+  initialNewestAt,
   onSuggestion,
+  earlier,
 }: {
   messages: readonly ParentChatMessage[];
   participants: readonly ChatParticipant[];
@@ -503,8 +530,11 @@ function Thread({
   tz: string | null;
   fmtTime: (v: string) => string;
   fmtDay: (v: string) => string;
-  initialIds: ReadonlySet<string> | null;
+  /** When the newest message of the first load was sent (ms): only later ones animate in. */
+  initialNewestAt: number | null;
   onSuggestion: (text: string) => void;
+  /** "Load earlier messages", when there are any. */
+  earlier: ReactNode;
 }) {
   const { t } = useTranslation();
   const roles = useMemo(() => new Map(participants.map((p) => [p.userId, p.role])), [participants]);
@@ -560,6 +590,7 @@ function Thread({
 
   return (
     <View accessibilityRole="list" accessibilityLabel={t("parentChat.historyLabel", { name: childName })}>
+      {earlier}
       {groups.map((g) => (
         <View key={g.day} className="gap-0.5 pb-2">
           <ChatDayDivider
@@ -588,7 +619,7 @@ function Thread({
                 time={row.isRunEnd || showReceipt ? time : undefined}
                 isRunStart={row.isRunStart}
                 isRunEnd={row.isRunEnd || showReceipt}
-                isNew={initialIds !== null && !initialIds.has(m.id)}
+                isNew={initialNewestAt !== null && Date.parse(m.sentAt) > initialNewestAt}
                 footer={
                   showReceipt ? (
                     <ChatReceipt

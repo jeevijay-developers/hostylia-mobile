@@ -1,8 +1,9 @@
 // @ts-check
 /**
  * Adds Android 11+ package-visibility <queries>:
- * - UPI apps, so Razorpay checkout can discover installed UPI apps and launch
- *   them via UPI intent (V17);
+ * - UPI apps, which the Easebuzz payment page hands payments to
+ *   (src/features/fees/WebCheckoutModal.tsx). Opening a UPI link works without
+ *   this; checking which apps are installed does not (V17);
  * - mail apps (SENDTO / VIEW `mailto:`), so the support / account-deletion
  *   email links resolve (src/components/LegalLinks.tsx, access-pending).
  *

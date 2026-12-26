@@ -36,7 +36,7 @@ Unsupported roles (Admin / Accountant / Super Admin) see a clear “open Hostyli
 | Slot | Screen | Notes |
 | --- | --- | --- |
 | Tab | **Home** | Status summary, notices, shortcuts, agreement/KYC prompts |
-| Tab | **Fees** | Invoices, pay (Razorpay later), receipts |
+| Tab | **Fees** | Invoices, pay (Easebuzz), receipts |
 | Tab | **Gate Pass** | Request / show QR `{id,t}`, status |
 | Tab | **Mess** | Today’s menu / headcount signals |
 | Tab | **Complaints** | List + create + timeline |
@@ -81,7 +81,7 @@ Empty home shell only (“Parent overview coming soon”) so routing and role re
 | `can_view_complaints` | Child’s complaints |
 | `can_view_gate_events` | Entry/exit / gate event feed |
 | `can_approve_gate_pass` | Approve/reject gate pass requests |
-| `can_pay_fees` | Pay invoices for child (Razorpay) |
+| `can_pay_fees` | Pay invoices for child (Easebuzz) |
 
 Hide or disable UI when flag is false; never rely on hiding alone for security (RLS must deny).
 
@@ -128,7 +128,7 @@ Daily brief, Attendance, Gate (list + scanner), Complaints, Mess, Student list/d
 
 ## 7. Out of first pass (skeleton)
 
-Full Student fees/complaints/mess implementations, Razorpay SDK, camera scan, Parent permission UI, Warden brief widgets, OS push, offline attendance, Moti/Lottie, Admin native, shared Zod package with web.
+Full Student fees/complaints/mess implementations, online payment, camera scan, Parent permission UI, Warden brief widgets, OS push, offline attendance, Moti/Lottie, Admin native, shared Zod package with web.
 
 ---
 

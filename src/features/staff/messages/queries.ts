@@ -10,7 +10,8 @@
  *   counts and previews.
  * - one conversation (student, subject) and its participants' roles (to
  *   label bubbles: profiles are self-only, so names are not readable);
- * - one thread: the newest 200 messages, oldest first (web).
+ * - one thread: the newest 50 messages, older pages on demand (web
+ *   chat-thread.ts keyset paging), shown oldest first.
  *
  * Messages and participants are readable only by participants
  * (`can_access_conversation`). Keys: `staffKey(t, p, "messages", …)`; the
@@ -25,10 +26,14 @@ import { staffKey } from "../keys";
 import {
   CHAT_PAGE_SIZE,
   CHAT_RECENT_LIMIT,
-  CHAT_THREAD_LIMIT,
+  CHAT_THREAD_PAGE_SIZE,
   chatSearchTerm,
+  flattenChatThread,
+  nextChatThreadCursor,
+  olderThanCursorFilter,
   summariseRecent,
   type ChatMessage,
+  type ChatThreadCursor,
   type RecentMessage,
   type StaffConversation,
 } from "./model";
@@ -246,29 +251,34 @@ export function useConversationMeta(scope: ChatScope, conversationId: string | n
   });
 }
 
+/** One thread: `data` is every loaded message, oldest first; `fetchNextPage` loads earlier ones. */
 export function useConversationMessages(scope: ChatScope, conversationId: string | null) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: staffKey(scope.tenantId, scope.propertyId, "messages", "thread", conversationId),
     enabled: !!conversationId,
-    queryFn: async (): Promise<ChatMessage[]> => {
+    initialPageParam: null as ChatThreadCursor,
+    getNextPageParam: nextChatThreadCursor,
+    select: flattenChatThread<ChatMessage>,
+    queryFn: async ({ pageParam }): Promise<ChatMessage[]> => {
       if (!conversationId) return [];
-      const { data, error } = await supabase
+      let query = supabase
         .from("messages")
         .select("id, body, sender_user_id, sent_at, message_type")
         .eq("conversation_id", conversationId)
-        .is("deleted_at", null)
+        .is("deleted_at", null);
+      if (pageParam) query = query.or(olderThanCursorFilter(pageParam));
+      const { data, error } = await query
         .order("sent_at", { ascending: false })
-        .limit(CHAT_THREAD_LIMIT);
+        .order("id", { ascending: false })
+        .limit(CHAT_THREAD_PAGE_SIZE);
       if (error) throw new ChatReadError("staffMessages.errors.loadThread", error.message);
-      return (data ?? [])
-        .map((m) => ({
-          id: m.id,
-          body: m.body,
-          senderUserId: m.sender_user_id,
-          sentAt: m.sent_at,
-          messageType: m.message_type,
-        }))
-        .reverse();
+      return (data ?? []).map((m) => ({
+        id: m.id,
+        body: m.body,
+        senderUserId: m.sender_user_id,
+        sentAt: m.sent_at,
+        messageType: m.message_type,
+      }));
     },
   });
 }

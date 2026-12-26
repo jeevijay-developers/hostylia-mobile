@@ -8,8 +8,9 @@
  *
  * Writes:
  * - Paying never writes from the client: `easebuzz-create-order` (Edge
- *   Function) creates the order, and only the hash-verified Easebuzz webhook records
- *   the payment. `usePaymentConfirmation` polls for that webhook row.
+ *   Function) creates the order, and only the server records the payment (the
+ *   hash-verified Easebuzz webhook, or `easebuzz-reconcile`).
+ *   `usePaymentConfirmation` polls for that row.
  * - Refund request (D7): a direct RLS insert (`refunds_student_insert`), the
  *   path the contract allows ONLY once B20 (ownership guard) is deployed. The
  *   screen checks the B20 capability before offering it.
@@ -24,6 +25,7 @@ import type { TablesInsert } from "@/lib/db.types";
 import { useActiveTenantId } from "@/lib/student-queries";
 import { supabase } from "@/lib/supabase";
 
+import { reconcileCheckout } from "./checkout";
 import { feesKeys, isFeesQueryKey } from "./keys";
 import {
   RECEIVED_PAYMENT_STATUSES,
@@ -32,6 +34,7 @@ import {
   type StudentInvoiceRow,
   type StudentRefundRow,
 } from "./model";
+import { resolveCheckout } from "./pending-checkout";
 
 /** Latest payments shown (web PAYMENT_LIMIT): a safety bound, not a page. */
 export const PAYMENT_LIMIT = 50;
@@ -148,46 +151,80 @@ export type StudentPaymentDetail = NonNullable<ReturnType<typeof useStudentPayme
 
 /** Poll delays after checkout: quick at first, then backing off (ms). */
 const CONFIRM_DELAYS = [2_000, 3_000, 4_000, 5_000, 8_000, 10_000, 15_000] as const;
-/** After this long without a webhook row, show "still confirming" (the poll stops). */
+/** After this long without a payment row, show "still confirming" (the poll stops). */
 export const CONFIRM_TIMEOUT_MS = 90_000;
 
 export type ConfirmedPayment = { id: string; payment_number: string; amount_paise: number; provider: string | null };
+
+/** The gateway is asked this long after checkout ended, so the webhook usually answers first. */
+const RECONCILE_FIRST_MS = 4_000;
+/** Then at most this often while waiting (server limit: 40 per 10 minutes). */
+const RECONCILE_EVERY_MS = 15_000;
+
+/** The checkout whose payment row is awaited. */
+export type AwaitedCheckout = {
+  paymentOrderId: string;
+  invoiceId: string;
+  /** When checkout ended (epoch ms). */
+  endedAt: number;
+  /**
+   * The payer left checkout, so most likely nothing was paid: the first answer
+   * from the gateway ends the spinner instead of the full wait.
+   */
+  isUnsure: boolean;
+};
 
 export type ConfirmationState =
   | { kind: "idle" }
   | { kind: "confirming" }
   | { kind: "confirmed"; payment: ConfirmedPayment }
+  /** The gateway says this checkout was not paid. A late payment row still wins. */
+  | { kind: "failed" }
+  /** No payment yet; the check goes on quietly until CONFIRM_TIMEOUT_MS. */
   | { kind: "timeout" };
 
+/** One wait: a new one starts per order and per "Check again". */
+type Wait = {
+  orderId: string | null;
+  startedAt: number;
+  isRecheck: boolean;
+  outcome: "waiting" | "undecided" | "failed";
+};
+
+function newWait(orderId: string | null, isRecheck: boolean): Wait {
+  return { orderId, startedAt: Date.now(), isRecheck, outcome: "waiting" };
+}
+
 /**
- * Waits for the hash-verified `easebuzz-webhook` to record the payment for one
- * order. The checkout callback is NEVER proof of payment: this only reports
- * "confirmed" once a `payments` row with that `payment_order_id` and a
- * received status is readable under RLS. Polls with backoff, and also
- * re-checks at once when the invoice row changes (invoices are in the
- * realtime publication; payments are not). Stops after
- * `CONFIRM_TIMEOUT_MS` with `timeout`; `checkAgain()` restarts the wait.
+ * Waits for the server to record the payment for one order (the hash-verified
+ * `easebuzz-webhook`, or `easebuzz-reconcile` when the webhook is late). The
+ * checkout callback is NEVER proof of payment: this only reports "confirmed"
+ * once a `payments` row with that `payment_order_id` and a received status is
+ * readable under RLS. Polls with backoff, and also re-checks at once when the
+ * invoice row changes (invoices are in the realtime publication; payments are
+ * not). Meanwhile it asks `easebuzz-reconcile` to look the checkout up at the
+ * gateway: "paid" only triggers a re-read, "failed" ends the wait. After
+ * `CONFIRM_TIMEOUT_MS` it reports `timeout`; `checkAgain()` asks again at once.
  */
-export function usePaymentConfirmation(
-  studentId: string | null | undefined,
-  order: { paymentOrderId: string; invoiceId: string } | null,
-) {
+export function usePaymentConfirmation(studentId: string | null | undefined, order: AwaitedCheckout | null) {
   const tenantId = useActiveTenantId();
   const qc = useQueryClient();
   const instanceId = useId();
-  const [startedAt, setStartedAt] = useState<number>(() => Date.now());
   const orderId = order?.paymentOrderId ?? null;
   const invoiceId = order?.invoiceId ?? null;
+  const endedAt = order?.endedAt ?? 0;
+  const [wait, setWait] = useState<Wait>(() => newWait(orderId, false));
+  // Another order: start over in the same render, never show the previous answer.
+  if (wait.orderId !== orderId) setWait(newWait(orderId, false));
+  const { startedAt, isRecheck } = wait;
+  const endsOnFirstAnswer = isRecheck || (order?.isUnsure ?? false);
 
   useEffect(() => {
-    if (orderId) setStartedAt(Date.now());
-  }, [orderId]);
-
-  const [timedOut, setTimedOut] = useState(false);
-  useEffect(() => {
-    setTimedOut(false);
     if (!orderId) return;
-    const timer = setTimeout(() => setTimedOut(true), Math.max(0, startedAt + CONFIRM_TIMEOUT_MS - Date.now()));
+    const timer = setTimeout(
+      () => setWait((w) => (w.startedAt === startedAt && w.outcome === "waiting" ? { ...w, outcome: "undecided" } : w)),
+      Math.max(0, startedAt + CONFIRM_TIMEOUT_MS - Date.now()),
+    );
     return () => clearTimeout(timer);
   }, [orderId, startedAt]);
 
@@ -219,6 +256,40 @@ export function usePaymentConfirmation(
   });
 
   const { refetch } = q;
+  const confirmed = q.data ?? null;
+  const isConfirmed = confirmed !== null;
+
+  // Ask the gateway: after a short head start for the webhook, then every
+  // RECONCILE_EVERY_MS until the row is there, the gateway says no, or time is up.
+  useEffect(() => {
+    if (!studentId || !isUuid(orderId) || isConfirmed) return;
+    const id = orderId;
+    let isCancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const settle = (outcome: Wait["outcome"]) =>
+      setWait((w) => (w.orderId === id && w.startedAt === startedAt ? { ...w, outcome } : w));
+    const ask = async () => {
+      const answer = await reconcileCheckout(id);
+      if (isCancelled) return;
+      void refetch();
+      if (answer === "failed") {
+        resolveCheckout(id);
+        settle("failed");
+        return;
+      }
+      if (endsOnFirstAnswer && answer !== "paid") settle("undecided");
+      if (Date.now() + RECONCILE_EVERY_MS < startedAt + CONFIRM_TIMEOUT_MS) {
+        timer = setTimeout(() => void ask(), RECONCILE_EVERY_MS);
+      }
+    };
+    const delay = isRecheck ? 0 : Math.max(0, endedAt + RECONCILE_FIRST_MS - Date.now());
+    timer = setTimeout(() => void ask(), delay);
+    return () => {
+      isCancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [endedAt, endsOnFirstAnswer, isConfirmed, isRecheck, orderId, refetch, startedAt, studentId]);
+
   // Closed in the background (a UPI app switch longer than the grace);
   // resuming re-checks at once.
   const isActive = useRealtimeGate(() => {
@@ -240,24 +311,25 @@ export function usePaymentConfirmation(
     };
   }, [instanceId, invoiceId, isActive, orderId, refetch]);
 
-  const confirmed = q.data ?? null;
   useEffect(() => {
-    if (!confirmed) return;
+    if (!isConfirmed || !orderId) return;
+    resolveCheckout(orderId);
     // Invoice balance, payment history and (first payment) the allocation changed.
     void qc.invalidateQueries({ predicate: (query) => isFeesQueryKey(query.queryKey) });
     void qc.invalidateQueries({ queryKey: ["student-self"] });
-  }, [confirmed, qc]);
+  }, [isConfirmed, orderId, qc]);
 
   let state: ConfirmationState;
   if (!order) state = { kind: "idle" };
   else if (confirmed) state = { kind: "confirmed", payment: confirmed };
-  else if (timedOut) state = { kind: "timeout" };
+  else if (wait.outcome === "failed") state = { kind: "failed" };
+  else if (wait.outcome === "undecided") state = { kind: "timeout" };
   else state = { kind: "confirming" };
 
   return {
     state,
     checkAgain: () => {
-      setStartedAt(Date.now());
+      setWait(newWait(orderId, true));
       void refetch();
     },
   };

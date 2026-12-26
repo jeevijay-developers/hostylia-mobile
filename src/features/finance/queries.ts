@@ -450,8 +450,9 @@ export function usePaymentList({ tenantId, propertyId }: FinanceScope, f: Paymen
   });
 }
 
+// `metadata` also holds the gateway's own payload (payer phone / email), so only the review keys are read (S3).
 const PAYMENT_DETAIL_COLUMNS =
-  "id, payment_number, mode, amount_paise, currency, status, provider, provider_payment_ref, paid_at, created_at, offline_reference, cheque_date, notes, student_id, invoice_id, students(full_name, admission_number), invoices(id, invoice_number, status, total_paise, paid_paise, balance_paise, due_date)";
+  "id, payment_number, mode, amount_paise, currency, status, provider, provider_payment_ref, paid_at, created_at, offline_reference, cheque_date, notes, student_id, invoice_id, needs_reconciliation:metadata->needs_reconciliation, reconciliation_reason:metadata->reconciliation_reason, overpaid_paise:metadata->overpaid_paise, external_refunds:metadata->external_refunds, activation_error:metadata->activation_error, students(full_name, admission_number), invoices(id, invoice_number, status, total_paise, paid_paise, balance_paise, due_date)";
 
 /** One payment of the active property (web receipt row) plus, with refunds access, its refunds. null = not found here. */
 export function usePaymentDetail({ tenantId, propertyId }: FinanceScope, paymentId: string | null, canViewRefunds: boolean) {

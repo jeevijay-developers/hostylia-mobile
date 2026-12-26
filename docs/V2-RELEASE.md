@@ -18,6 +18,11 @@ gate pass shows the pass number + manual code; warden manual entry by pass numbe
 roster is removed, owner decision 2026-12-09). Same status: not committed, not applied, not deployed, SQL
 parse-checked only.
 
+**Superseded for payments, 2026-12-17:** Easebuzz replaced Razorpay on production. This file stays a record of the
+2026-12-09 release, so its `razorpay-*` functions, `RAZORPAY_*` secrets, blockers R4 / R5 and rollback notes no
+longer apply: they are deleted. What runs today is in the note at the top of §3. Any mobile build older than commit
+`35d1305` cannot take a payment, so a new native build is required (§6).
+
 Related documents (do not duplicate them, follow the links):
 
 | Topic | Document |
@@ -26,7 +31,7 @@ Related documents (do not duplicate them, follow the links):
 | Backend contract, deploy rules, open points | `docs/V2-BACKEND-CONTRACT.md` (§0.1, §5, §6) |
 | Push prerequisites and device checks | `docs/PUSH-SETUP.md` |
 | Sentry | `docs/OBSERVABILITY.md` |
-| QA matrix, Razorpay smoke, RLS test run | `docs/qa/V2-QA-MATRIX.md` |
+| QA matrix, Easebuzz live check, RLS test run | `docs/qa/V2-QA-MATRIX.md` |
 | App Store / Play submission | `docs/STORE-PREP.md` |
 | Owner checklists (user-owned, not edited here) | `docs/ANDROID-LAUNCH-CHECKLIST.md`, `docs/DEVICE-QA-CHECKLIST.md`, `docs/PLAY-CONSOLE-SETUP.md`, `docs/DESIGN-REVIEW.md` |
 | Ledgers | mobile `docs/MEMORY.md`, web `docs/MEMORY.md` |
@@ -341,6 +346,14 @@ Auth settings.
 them. The table lists only the extra secret **names** each function reads. Check the names exist with
 `supabase secrets list --project-ref umznrrdqduynifpatslb` (it shows digests, never values).
 
+> **Superseded rows (2026-12-17):** the `razorpay-*` rows below no longer exist on production. Their replacements:
+> `easebuzz-create-order` (`verify_jwt` true), `easebuzz-refund` (true), `easebuzz-webhook` (false) and, written
+> 2026-12-26 and not deployed when this note was added, `easebuzz-reconcile` (false; it also reads
+> `INTERNAL_FUNCTION_SECRET`). Secrets: `EASEBUZZ_ENV`, `EASEBUZZ_PRODUCTION_KEY`, `EASEBUZZ_PROD_SALT_KEY`,
+> `EASEBUZZ_TEST_KEY`, `EASEBUZZ_TEST_SALT_KEY`, optional `EASEBUZZ_RETURN_URL`. Easebuzz calls
+> `https://www.hostylia.com/api/easebuzz/webhook`, which forwards to the function. Deploy order: web
+> `docs/MEMORY.md`, "Payment hardening (2026-12-26)".
+
 | Function | New / changed | `verify_jwt` | Extra secrets it reads | When |
 |---|---|---|---|---|
 | `accept-agreement` | new (B4) | true (default) | none | §2.0 step 2 |
@@ -487,7 +500,7 @@ each build profile.
 | `EXPO_PUBLIC_APP_ENV`, `IOS_APS_ENVIRONMENT`, `APP_ENV` | set in `eas.json` | — | — | — | do not duplicate in EAS env |
 
 Commands for Sentry: `docs/OBSERVABILITY.md`. For the Firebase file: `docs/PUSH-SETUP.md` §2.1. There is no
-Razorpay variable: the key comes from `razorpay-create-order`.
+payment variable: the gateway keys are Edge Function secrets (`EASEBUZZ_*`).
 
 ### 5.2 Local `.env` (mobile)
 
@@ -533,7 +546,7 @@ The real collision risk is the build number, not the version string:
 - **App Store Connect** rejects a reused `CFBundleVersion`.
 
 **OWNER TODO (one command, before the first production build):** if any AAB was ever uploaded to a
-Play track (a v1 AAB exists locally in the ignored `dist-aab/`), run
+Play track (a v1 AAB exists locally in the ignored `dist-aab/`; it predates Easebuzz, so never upload it), run
 `eas build:version:set -p android` to set the remote `versionCode` above it. `eas build:version:get`
 shows the current value.
 

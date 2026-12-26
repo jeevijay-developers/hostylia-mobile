@@ -14,6 +14,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useCallback } from "react";
 
+import { clearPendingCheckout } from "@/features/fees/pending-checkout";
 import { unregisterPushForLogout } from "@/features/push/registration";
 import { supabase } from "@/lib/supabase";
 
@@ -43,6 +44,7 @@ export async function signOutCompletely(queryClient?: QueryClient): Promise<void
   await clearWorkspaceStore({ forgetSelection: true });
   queryClient?.clear();
   clearPrivateDeviceState();
+  await clearPendingCheckout();
   const { error } = await supabase.auth.signOut();
   if (error) {
     // A network failure keeps the local session in supabase-js; drop it locally.

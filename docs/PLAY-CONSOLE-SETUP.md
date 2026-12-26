@@ -12,7 +12,7 @@ Hostel & PG ops for Indian coaching institutes — fees, attendance, gate pass.
 Hostylia is the mobile companion for students, parents, and wardens using the Hostylia hostel management platform.
 
 **Students**
-• View fees and pay securely with Razorpay
+• View fees and pay securely through Easebuzz
 • Request and track gate passes
 • Check attendance and mess info
 • Raise and follow complaints
@@ -54,7 +54,7 @@ Collected / shared as applicable:
 | Phone number | Account auth (OTP via MSG91) | Required for phone login | Supabase Auth, MSG91 |
 | Email | Staff / alternate login | Optional | Supabase Auth |
 | Photos / camera | Profile photo, gate QR scan | Optional (permission) | Supabase Storage |
-| Purchase history / financial | Hostel fee payments | Required for pay flow | Razorpay |
+| Purchase history / financial | Hostel fee payments | Required for pay flow | Easebuzz (its payment page opens inside the app; card and UPI details are typed there and Hostylia never receives them) |
 | Device / crash diagnostics | (none in v1 SDK) | — | Play Android vitals only |
 
 - Encryption in transit: Yes (HTTPS / TLS)
@@ -72,7 +72,7 @@ Provide Play reviewers:
 
 1. Test student phone OR email+password for a demo tenant
 2. Note: Phone OTP requires SMS — prefer email/password staff or a pre-provisioned test account
-3. Steps: Install → Login → Student home → Fees (do not charge live card; use test mode until live cutover)
+3. Steps: Install → Login → Student home → Fees (payments are live: please do not pay; the demo account needs no payment to be reviewed)
 
 ## Permissions declarations
 

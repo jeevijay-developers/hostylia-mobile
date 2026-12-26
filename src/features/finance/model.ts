@@ -23,6 +23,8 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 
+import { z } from "zod";
+
 import { shiftDateKey } from "@/lib/property-time";
 import type { StatusTone } from "@/theme/status";
 
@@ -170,6 +172,50 @@ export function summariseRefunds(rows: ReadonlyArray<{ amount_paise: number; sta
     completed: rows.filter((r) => r.status === "COMPLETED").length,
     awaitingApproval: rows.filter((r) => AWAITING_REFUND_STATUSES.includes(r.status)).length,
   };
+}
+
+// ─── Payment that staff must check ───────────────────────────────────────────
+
+/**
+ * The review keys of `payments.metadata`, written by web migration
+ * 20261226090000 (fn_record_gateway_payment, fn_flag_external_refund). Any
+ * other shape counts as "not set".
+ */
+const paymentReviewSchema = z.object({
+  needs_reconciliation: z.literal(true),
+  reconciliation_reason: z.string().nullable().catch(null),
+  overpaid_paise: z.number().int().nullable().catch(null),
+  external_refunds: z.array(z.object({ amount_paise: z.number().int() })).catch([]),
+  activation_error: z.string().nullable().catch(null),
+});
+
+export interface PaymentReviewLine {
+  /** Under `finance.paymentDetail.review`. */
+  key: string;
+  /** The extra or refunded amount, when the line names one. */
+  amountPaise: number | null;
+}
+
+/** What to check on a flagged payment, most important first; empty when it is not flagged. */
+export function paymentReviewLines(payment: object): PaymentReviewLine[] {
+  const parsed = paymentReviewSchema.safeParse(payment);
+  if (!parsed.success) return [];
+  const m = parsed.data;
+  const lines: PaymentReviewLine[] = [];
+  const overpaid = m.overpaid_paise ?? 0;
+  const refunded = m.external_refunds.reduce((sum, r) => sum + r.amount_paise, 0);
+  if (m.reconciliation_reason === "invoice_not_payable") lines.push({ key: "invoice_not_payable", amountPaise: null });
+  // A later flag replaces the reason but keeps the excess, so the amount decides.
+  else if (overpaid > 0) lines.push({ key: "exceeds_balance", amountPaise: overpaid });
+  if (m.reconciliation_reason === "stale_order") lines.push({ key: "stale_order", amountPaise: null });
+  if (m.reconciliation_reason === "activation_failed" || m.activation_error) {
+    lines.push({ key: "activation_failed", amountPaise: null });
+  }
+  if (refunded > 0) lines.push({ key: "refunded_outside_app", amountPaise: refunded });
+  else if (m.reconciliation_reason === "refunded_outside_app") {
+    lines.push({ key: "refunded_outside_app_plain", amountPaise: null });
+  }
+  return lines.length > 0 ? lines : [{ key: "unknown", amountPaise: null }];
 }
 
 // ─── Invoices list ───────────────────────────────────────────────────────────

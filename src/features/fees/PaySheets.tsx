@@ -4,11 +4,12 @@
  * - `ReviewPaymentSheet`: before checkout. The invoice (period, number, due
  *   date), invoice amount, already paid, the amount to pay, "secure
  *   checkout" note, Continue to payment (creates the order) and Cancel.
- * - `PaymentConfirmSheet`: after checkout. Waits for the signed webhook and
- *   never claims "paid" on the checkout callback.
+ * - `PaymentConfirmSheet`: after checkout. Waits for the server's payment row
+ *   and never claims "paid" on the checkout callback. When the payer left
+ *   checkout it only says it is checking, and gives up after one answer.
  * - `SimulatedPaymentSheet`: simulation mode (test pill, D11 / REL-1).
  */
-import { ArrowRight, CircleCheck, FlaskConical, Hourglass, Lock, ReceiptText, RefreshCw } from "lucide-react-native";
+import { ArrowRight, CircleAlert, CircleCheck, FlaskConical, Hourglass, Lock, ReceiptText, RefreshCw } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
@@ -34,10 +35,10 @@ import { useGlassUi } from "@/theme/use-theme-colors";
 import { isProductionBuild } from "./checkout";
 import type { FeeDocumentOptions } from "./documents";
 import { invoicePeriodLabel, type StudentInvoiceRow } from "./model";
-import { usePaymentConfirmation } from "./queries";
+import { usePaymentConfirmation, type AwaitedCheckout } from "./queries";
 import { useShareFeeDocument } from "./use-share-fee-document";
 
-export type PendingConfirm = { paymentOrderId: string; invoiceId: string; amountPaise: number };
+export type PendingConfirm = AwaitedCheckout & { amountPaise: number };
 export type SimulatedResult = { amountPaise: number; paymentNumber: string | null };
 
 /**
@@ -108,10 +109,13 @@ function SheetTextAction({ label, onPress, isDisabled }: { label: string; onPres
 export function ReviewPaymentSheet({
   invoice,
   isStarting,
+  hasUnansweredCheckout,
   onContinue,
   onClose,
 }: {
   invoice: StudentInvoiceRow | null;
+  /** The payer left a checkout for this invoice minutes ago: warn against paying twice. */
+  hasUnansweredCheckout: boolean;
   /** The checkout order is being created (Continue spins, the sheet stays open). */
   isStarting: boolean;
   onContinue: () => void;
@@ -166,6 +170,11 @@ export function ReviewPaymentSheet({
             <GlassDivider style={styles.divider} />
             <GlassSummaryRow label={t("fees.review.amountToPay")} value={toPay} isEmphasized />
           </View>
+          {hasUnansweredCheckout ? (
+            <GlassNote icon={Hourglass} isFramed>
+              {t("fees.review.unansweredNote")}
+            </GlassNote>
+          ) : null}
           <GlassNote icon={Lock} isFramed>
             {t("fees.review.secureNote")}
           </GlassNote>
@@ -177,7 +186,7 @@ export function ReviewPaymentSheet({
 
 // ─── Confirmation ───────────────────────────────────────────────────────────
 
-/** Waits for the signed webhook; never claims "paid" on the checkout callback. */
+/** Waits for the payment row; never claims "paid" on the checkout callback. */
 export function PaymentConfirmSheet({
   studentId,
   pending,
@@ -194,10 +203,8 @@ export function PaymentConfirmSheet({
   const fmt = useFormatters();
   const docs = useShareFeeDocument(studentId, documents);
   const shown = useRetained(pending);
-  const { state, checkAgain } = usePaymentConfirmation(
-    studentId,
-    pending ? { paymentOrderId: pending.paymentOrderId, invoiceId: pending.invoiceId } : null,
-  );
+  const isUnsure = shown?.isUnsure ?? false;
+  const { state, checkAgain } = usePaymentConfirmation(studentId, pending);
   const announced = useRef<string | null>(null);
 
   useEffect(() => {
@@ -212,8 +219,8 @@ export function PaymentConfirmSheet({
   let icon: GlyphComponent = SpinnerGlyph;
   let iconColor = c.accentInk;
   let wellFill = c.wellBlue;
-  let title = t("fees.confirm.title");
-  let body = t("fees.confirm.body");
+  let title = isUnsure ? t("fees.confirm.checkingTitle") : t("fees.confirm.title");
+  let body = isUnsure ? t("fees.confirm.checkingBody") : t("fees.confirm.body");
   let footer = <SheetTextAction label={t("fees.confirm.close")} onPress={onClose} />;
   if (state.kind === "confirmed") {
     icon = CircleCheck;
@@ -232,12 +239,18 @@ export function PaymentConfirmSheet({
         <SheetTextAction label={t("common.done")} onPress={onClose} />
       </>
     );
+  } else if (state.kind === "failed") {
+    icon = CircleAlert;
+    iconColor = c.heroDangerChipInk;
+    wellFill = c.heroDangerChipFill;
+    title = t("fees.confirm.failedTitle");
+    body = t("fees.confirm.failedBody");
   } else if (state.kind === "timeout") {
     icon = Hourglass;
     iconColor = c.heroChipInk;
     wellFill = c.heroChipFill;
-    title = t("fees.confirm.slowTitle");
-    body = t("fees.confirm.slowBody");
+    title = isUnsure ? t("fees.confirm.unsureTitle") : t("fees.confirm.slowTitle");
+    body = isUnsure ? t("fees.confirm.unsureBody") : t("fees.confirm.slowBody");
     footer = (
       <>
         <GlowButton label={t("fees.confirm.checkAgain")} icon={RefreshCw} onPress={checkAgain} />

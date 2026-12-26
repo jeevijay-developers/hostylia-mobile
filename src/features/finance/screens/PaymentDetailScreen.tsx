@@ -3,7 +3,8 @@
  * role-agnostic and read-only:
  *
  * - Amount, status (colour + icon + label), a "Test payment" warning for
- *   simulated payments, refunded notes.
+ *   simulated payments, refunded notes, and what to check on a payment the
+ *   gateway flagged for review (`metadata.needs_reconciliation`).
  * - Details: receipt / reference number, date (property clock), method,
  *   reference, cheque date, resident; the invoice it paid (opens it); its
  *   refunds when the role can see refunds (each opens the refund).
@@ -39,6 +40,7 @@ import { isReceivedPayment, isSimulatedProvider, isUuid, paymentModeKey, payment
 import { useStaffToday } from "@/features/staff/shared/today";
 
 import { useFinance } from "../context";
+import { paymentReviewLines } from "../model";
 import { usePaymentDetail, type FinancePaymentDetail } from "../queries";
 import { FinanceErrorState, TABULAR } from "../components/FinanceBits";
 import { FinanceNoProperty } from "./FinanceNoProperty";
@@ -136,6 +138,7 @@ function PaymentDetailBody({ detail, dates }: { detail: FinancePaymentDetail; da
   const reference = pay.offline_reference || pay.provider_payment_ref;
   const name = pay.students?.full_name ?? t("finance.unknownResident");
   const amount = fmt.money(pay.amount_paise);
+  const review = paymentReviewLines(pay);
 
   const rows: Array<[string, string]> = [
     [received ? t("fees.receipt.receiptNo") : t("fees.receipt.refNo"), pay.payment_number || "—"],
@@ -177,6 +180,19 @@ function PaymentDetailBody({ detail, dates }: { detail: FinancePaymentDetail; da
         </Card>
       </Reveal>
 
+      {review.length > 0 ? (
+        <Banner
+          tone="warning"
+          title={t("finance.paymentDetail.review.title")}
+          description={review
+            .map((line) =>
+              t(`finance.paymentDetail.review.${line.key}`, {
+                amount: line.amountPaise === null ? "" : fmt.money(line.amountPaise),
+              }),
+            )
+            .join(" ")}
+        />
+      ) : null}
       {isTest ? <Banner tone="warning" description={t("finance.paymentDetail.testBody")} /> : null}
       {pay.status === "REFUNDED" || pay.status === "PARTIALLY_REFUNDED" ? (
         <Banner

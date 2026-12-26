@@ -39,7 +39,7 @@ Anything on the web that today uses the **service-role** key (e.g. opening paren
 
 | Layer | Choice | Notes |
 | --- | --- | --- |
-| Runtime | Expo + Expo Router + TypeScript | Development builds (EAS) when Razorpay native / camera land; skeleton may run in Expo Go |
+| Runtime | Expo + Expo Router + TypeScript | EAS development builds (camera, push, UPI app hand-off); there is no payment SDK |
 | Package manager | **bun** (preferred); npm fallback if Expo tooling fails | Match web repo habit |
 | Styling | NativeWind v4 | Semantic CSS variables mapped from web `src/styles.css` |
 | Motion | `react-native-reanimated` + `react-native-gesture-handler` only | No Moti, no Lottie in v1 |
@@ -47,7 +47,7 @@ Anything on the web that today uses the **service-role** key (e.g. opening paren
 | Data | TanStack Query + `@supabase/supabase-js` | Online-only; no offline mutation outbox |
 | Auth persistence | `expo-secure-store` | Session never in AsyncStorage plaintext |
 | i18n | `i18next` + `react-i18next` | **English only** (D-EN, 2026-12-08; was `en` + `hi`): one mobile-owned `en.json` (do not import incomplete web locales), fixed `en`, en-IN formatting |
-| Payments (later) | `razorpay-react-native` + `razorpay-create-order` Edge Function | Success only via verified webhook |
+| Payments | Easebuzz hosted page in `react-native-webview` + `easebuzz-create-order` Edge Function (Easebuzz replaced Razorpay on 2026-12-17) | Success only when the server-recorded `payments` row exists |
 | QR (later) | Student: SVG QR; Warden: `expo-camera` barcode | Payload `{ id, t }` — match web student gate-pass |
 
 **Explicitly not in this app**
@@ -165,18 +165,19 @@ Call existing functions via `supabase.functions.invoke` — never reimplement we
 
 | Function | Mobile use (when feature ships) |
 | --- | --- |
-| `razorpay-create-order` | Start fee payment (Student / Parent with `can_pay_fees`) |
+| `easebuzz-create-order` | Start fee payment (Student / Parent with `can_pay_fees`) |
+| `easebuzz-reconcile` | After checkout: ask the server to check the order with Easebuzz. Its answer only triggers a refetch |
 | `generate-receipt` | Fetch / display receipt after paid |
 | `send-notification` | Prefer server-triggered; client invoke only if web does for same flow |
-| `razorpay-webhook` | **Never** call from the app — Razorpay → Supabase only |
+| `easebuzz-webhook`, `easebuzz-refund` | **Never** call from the app: gateway → server, and staff refunds on web |
 
-Payment success is **only** confirmed by the verified, signature-checked, idempotent webhook — never by SDK callback alone.
+Payment success is **only** confirmed by the `payments` row the server writes after Easebuzz confirms (hash-verified, idempotent webhook, or the status check in `easebuzz-reconcile`), never by the checkout result alone.
 
 ---
 
 ## 8. What must not live in the app
 
-- Service-role key, webhook secrets, Razorpay secret, SMS provider secrets.
+- Service-role key, webhook secrets, Easebuzz key / salt, SMS provider secrets.
 - TanStack Start server functions or any Node-only Hostylia web `*.functions.ts` imported into Expo.
 - Full Admin / Accountant / Super Admin product surfaces.
 - Decorative animation libraries beyond Reanimated + Gesture Handler.
@@ -200,7 +201,7 @@ Documented in `.env.example` with empty placeholders — never commit real secre
 ## 10. Build / distribute (later)
 
 - Skeleton: Expo Go acceptable.
-- When `razorpay-react-native` or custom native modules land: **EAS development builds**, not Expo Go.
+- Native modules (camera, push, WebView config plugins): **EAS development builds**, not Expo Go.
 - Store listings, deep links, and OS push are out of first pass.
 
 ---

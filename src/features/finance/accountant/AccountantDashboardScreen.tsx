@@ -325,7 +325,7 @@ function Dashboard({ propertyId }: { propertyId: string }) {
           isLoading: isPending(approvedRefundsQ),
           isError: approvedRefundsQ.isError,
           onRetry: () => void approvedRefundsQ.refetch(),
-          // APPROVED refunds live in History (Pending = PENDING_APPROVAL only).
+          // APPROVED refunds live in History (Pending = clearance or approval).
           onPress: () => nav.toRefunds({ view: "history" }),
           hint: t("accountantPortal.refunds.approvedHint"),
         },

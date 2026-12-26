@@ -76,10 +76,11 @@ Add rows here as mobile features land. Prefer RPCs already used by the web clien
 
 ## Edge Functions (invoke; not schema, but backend contract)
 
-- `razorpay-create-order`
+- `easebuzz-create-order`
+- `easebuzz-reconcile` (after checkout; the `payments` row stays the only proof)
 - `generate-receipt`
 - `send-notification` (if client-invoked on web for same flows)
-- Never invoke `razorpay-webhook` from the app
+- Never invoke `easebuzz-webhook` or `easebuzz-refund` from the app
 
 ---
 

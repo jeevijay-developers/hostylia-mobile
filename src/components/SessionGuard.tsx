@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import { clearPrivateDeviceState } from "@/features/auth/private-files";
 import { clearWorkspaceStore } from "@/features/auth/workspace-store";
+import { clearPendingCheckout } from "@/features/fees/pending-checkout";
 import { handlePushSignedOut } from "@/features/push/registration";
 import { supabase } from "@/lib/supabase";
 
@@ -31,9 +32,10 @@ export function SessionGuard() {
       handlePushSignedOut();
       void clearWorkspaceStore();
       queryClient.clear();
-      // KYC / complaint / CSV copies and payment intents: an involuntary
+      // KYC / complaint / CSV copies, payment intents and the open checkout: an involuntary
       // sign-out must leave as little behind as the explicit logout.
       clearPrivateDeviceState();
+      void clearPendingCheckout();
       if (!isPublicPath(pathname)) {
         router.replace("/login");
       }

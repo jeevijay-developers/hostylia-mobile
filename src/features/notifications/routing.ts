@@ -9,7 +9,7 @@
  * | `complaint_id` / COMPLAINT_*             | Complaint⁶   | Complaints tab  | Complaint¹⁸ / Operations → Complaints | – | Complaints  |
  * | `gate_pass_id` / `pass_id` / GATE_PASS_* | Pass detail¹ | Gate pass¹³     | Operations → Gate pass¹³ | –          | Gate Pass   |
  * | VISITOR_GATE                             | Home²⁴       | Gate (visitors) | Operations → Visitors    | –          | –           |
- * | `refund_id` / REFUND_*                   | Refund²      | –               | Approvals → Refund¹⁷     | Refund²¹   | Fees        |
+ * | `refund_id` / REFUND_*                   | Refund²      | –²⁵             | Approvals → Refund¹⁷     | Refund²¹   | Fees        |
  * | `invoice_id` / FEE_* / PAYMENT_*         | Invoice / Receipt³ | –               | Invoice / Payment / Dues¹⁹ | Invoice / Payment²¹ | Fees |
  * | NOTICE_BROADCAST                         | Notices⁷     | Notices¹⁵       | Operations → Notices¹⁵   | –          | Notices²³   |
  * | ADMISSION_*                              | Profile⁸     | Students¹²      | Students (applicants)    | –          | –           |
@@ -132,13 +132,25 @@
  * ²⁴ Student: VISITOR_GATE (B1.3, the host student's own visitor arrived /
  *   left) opens Home (contract §1.3); the student portal has no visitor log.
  *
+ * ²⁵ Warden: refunds have no phone screen, so `notificationWebPath` gives the
+ *   web page and the detail sheet offers "Open on web":
+ *   REFUND_PENDING_VERIFICATION (deposit clearance) → the web Daily Brief,
+ *   which lists it (`refund_verification`); other REFUND_* → web Refunds
+ *   (`refunds`), as in the web bell.
+ *
+ * PAYMENT_NEEDS_RECONCILIATION (20261226090000; reasons include
+ * activation_failed and refunded_outside_app) carries `payment_id` for admins
+ * and accountants, so that payment opens with a banner that says what to
+ * check. PAYMENT_CAPTURE_ALERT goes to super admins, who have no phone portal,
+ * and names no payment: the detail sheet only.
+ *
  * Push (Phase 6, audit 2026-12-08, V2-BACKEND-CONTRACT §1.5): every
  * event_type a push can carry for a role in the plan's mapping (pass
  * decision, fee due, complaint update, notice; new pass, new / assigned
  * complaint, late return, KYC submitted, refund pending; child out / in /
  * late, chat) resolves to a screen above. Admin CHAT_MESSAGE (only when an
  * admin was added as a participant) and Warden REFUND_PENDING_VERIFICATION
- * (deposit clearance is web-only) open the inbox detail sheet.
+ * (deposit clearance is web-only²⁵) open the inbox detail sheet.
  *
  * Everything else (staff invites, support sessions, and the
  * "–" cells above) has no mobile screen yet: `null`, and the inbox shows the
@@ -230,7 +242,7 @@ export function notificationTarget(
   ctx: NotificationRouteContext,
 ): Href | null {
   const kind = notificationKind(row);
-  if (!kind) return null;
+  if (!kind || row.event_type === "PAYMENT_CAPTURE_ALERT") return null;
   const complaintId = str(row.payload ?? {}, "complaint_id");
   // Staff: the Complaints list opens `?complaintId=` once (pushes the detail),
   // so Back lands on the list.
@@ -542,13 +554,20 @@ export function notificationTarget(
 }
 
 /**
- * ²² A web page for a notification that has no phone screen in this role but
+ * ²² ²⁵ A web page for a notification that has no phone screen in this role but
  * belongs to a module the user was granted on web (Accountant operational
- * modules), or null. The inbox detail sheet shows it as "Open on web".
+ * modules, Warden refunds), or null. The inbox detail sheet shows it as "Open
+ * on web".
  */
 export function notificationWebPath(row: AppNotificationRow, ctx: NotificationRouteContext): string | null {
-  if (ctx.role !== "ACCOUNTANT" || !ctx.bag) return null;
   const kind = notificationKind(row);
+  if (ctx.role === "WARDEN" && kind === "refund") {
+    if (row.event_type === "REFUND_PENDING_VERIFICATION") {
+      return ctx.can("refund_verification") ? "/warden/daily-brief" : null;
+    }
+    return ctx.can("refunds") ? "/warden/refunds" : null;
+  }
+  if (ctx.role !== "ACCOUNTANT" || !ctx.bag) return null;
   let key: AccountantWebModuleKey | null = null;
   if (kind === "complaint") key = "complaints";
   else if (kind === "gatePass" || kind === "visitor" || kind === "gateEvent" || kind === "overdue") key = "gate";

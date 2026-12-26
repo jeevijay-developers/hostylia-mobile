@@ -12,7 +12,7 @@ This file does not repeat other checklists. Run these too, and link the results:
 - `docs/PUSH-SETUP.md` §5: push end-to-end checks per device.
 - `docs/OBSERVABILITY.md` "Verifying on a device": Sentry.
 
-**Real money warning.** Production `umznrrdqduynifpatslb` has used live Razorpay keys since 2026-09-16, and every
+**Real money warning.** Production `umznrrdqduynifpatslb` takes live payments (Easebuzz since 2026-12-17), and every
 build (development, preview, production) points at it. Pay only minimum-amount invoices on demo accounts (§4).
 
 **Test accounts.** Use the demo accounts described in `docs/STORE-PREP.md` §1.2. Credentials live only in the
@@ -124,8 +124,8 @@ done for the journeys marked ★.
 
 Use only a minimum-amount invoice on a demo account (§4).
 
-1. Open an unpaid invoice → Pay. Expected: native Razorpay checkout (UPI intent on Android lists installed UPI
-   apps).
+1. Open an unpaid invoice → Pay. Expected: the Easebuzz payment page opens inside the app. Choosing a UPI app
+   on it opens that app, and returning brings back the payment page.
 2. Complete the payment. Expected:
    - "Confirming" state; never "Paid" from the checkout callback alone;
    - the status becomes Paid only after the webhook row exists;
@@ -222,7 +222,8 @@ Use only a minimum-amount invoice on a demo account (§4).
    - every decision is audited.
 3. Accountant: the refund is visible, read-only, with the student shown by finance identity only (no phone or
    email, D-S3).
-4. Payout happens on web only. `razorpay-refund` is not deployed (runbook R4).
+4. Payout happens on web only (Finance → Refunds, `easebuzz-refund`). While the gateway works on it, the app shows
+   the refund as processing with the gateway state.
 
 ### J12. Push permission and tap routing
 
@@ -293,25 +294,26 @@ the web when asked):
 
 ---
 
-## 4. Razorpay smoke scripts
+## 4. Easebuzz smoke scripts
 
 Key facts:
-- The key comes from the `razorpay-create-order` Edge secret `RAZORPAY_KEY_ID`, never from the app.
-- Production has been **live** since 2026-09-16, and the shared project must never be switched back to test keys
-  (V2-PLAN §7).
+- The merchant key and salt are Edge secrets (`EASEBUZZ_*`), never in the app. `EASEBUZZ_ENV` picks test or live.
+- Production has been **live** on Easebuzz since 2026-12-17 (`EASEBUZZ_ENV=prod`), and the shared project must never
+  be switched back to test.
 
 ### 4.1 Test-mode smoke (only on a separate staging project)
 
 Run this only if the owner creates a staging Supabase project:
-- the project has `rzp_test_` secrets and its own Razorpay test webhook;
+- the project has `EASEBUZZ_ENV=test` with the test key and salt, and the Easebuzz test dashboard's webhook reaches
+  that project's `easebuzz-webhook` (without it, only `easebuzz-reconcile` records the payment);
 - the v2 migrations and functions are applied there;
 - a preview build points at it through `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the
   EAS preview environment.
 
 1. Create an invoice for a staging demo student.
-2. Pay with a Razorpay **test** card or test UPI ID. Expected: "Confirming", then Paid. One `payments` row with
-   `provider = 'razorpay'`, `status = 'CAPTURED'`.
-3. In the Razorpay test dashboard → Webhooks, resend the same `payment.captured` event if the dashboard offers it.
+2. Pay with an Easebuzz **test** card or test UPI ID. Expected: "Confirming", then Paid. One `payments` row with
+   `provider = 'easebuzz'`, `status = 'CAPTURED'`.
+3. In the Easebuzz test dashboard, resend the same transaction webhook if the dashboard offers it.
    Expected: still exactly one payment row (dedupe on `webhook_events.event_id`).
 4. Receipt renders and shares.
 5. Fail a payment with a failure test card. Expected: no CAPTURED row; the invoice stays unpaid.
@@ -328,20 +330,21 @@ If no staging project exists, skip §4.1 and rely on §4.2 (V2-PLAN §7 option b
    select p.id, p.provider, p.status, p.amount_paise, p.provider_payment_ref, p.created_at
      from public.payments p
     where p.invoice_id = '<invoice id>' order by p.created_at;
-   -- exactly 1 row, provider razorpay, CAPTURED, 100
+   -- exactly 1 row, provider easebuzz, CAPTURED, 100
 
    select event_type, status, count(*) from public.webhook_events
-    where provider = 'razorpay' and event_id = '<provider_payment_ref>' group by 1, 2;
-   -- one PROCESSED row
+    where provider = 'easebuzz' and event_id = '<provider_payment_ref>:transaction.success' group by 1, 2;
+   -- one PROCESSED row (no row when easebuzz-reconcile recorded the payment before the webhook)
    ```
 
-4. Duplicate webhook: Razorpay dashboard → Webhooks → the event → resend (if offered). Re-run the queries.
+4. Duplicate webhook: Easebuzz dashboard → the transaction → resend the webhook (if offered). Re-run the queries.
    Expected: still one payment and one event row.
-5. Refund it from the **Razorpay dashboard**. In-app refund payout is deferred, and `razorpay-refund` is not
-   deployed (runbook R4).
-   - A dashboard refund has no Hostylia `refunds` row, so the webhook ignores its `refund.processed`.
-   - The demo invoice therefore stays Paid in Hostylia. Note the invoice number in the QA log, and keep demo
-     tenants out of revenue reports.
+5. Refund it in Hostylia: raise the refund, approve it as a different admin, then process it on web (Finance →
+   Refunds). Expected: Processing while Easebuzz works on it, then Processed.
+   - Do not refund from the Easebuzz dashboard. Such a refund has no Hostylia `refunds` row: the invoice stays Paid
+     and, once the 2026-12-26 backend is deployed, the payment is only flagged for review ("refunded outside
+     Hostylia") for the admins.
+   - Note the invoice number in the QA log, and keep demo tenants out of revenue reports.
 6. Push / bell: the student (and a fee-viewing parent) gets "Payment received" once B24 is live.
 
 ---
@@ -398,7 +401,7 @@ release and fix it with a new migration.
 Run read-only in the SQL editor before release, and again on release day:
 
 ```sql
--- 1. Effective value per tenant (the function razorpay-create-order calls). Expect 0.
+-- 1. Effective value per tenant (the function easebuzz-create-order calls). Expect 0.
 select count(*) as tenants_with_simulation
   from public.tenants t
  where (public.fn_effective_feature(t.id, 'payment_simulation_mode') ->> 'enabled')::boolean;
@@ -417,9 +420,9 @@ select count(*) from public.payments where provider = 'simulated' and created_at
 Result on 2026-12-08: query 1 = 0 of 12 tenants; query 3 = 0. The simulation is off because the only override has
 expired. Recommended owner write: delete or disable that row.
 
-Defence in depth (after §3 of the runbook): with a live key, `razorpay-create-order` refuses simulation with `409`
-"Payment simulation is not allowed with live Razorpay keys." Device check: none needed while query 1 is 0. Mobile
-maps that 409 to the "already paid" copy until runbook R2 is fixed.
+Defence in depth (after §3 of the runbook): in live mode, `easebuzz-create-order` refuses simulation with `409`
+"Payment simulation is not allowed with live payments." Device check: none needed while query 1 is 0. Mobile
+shows "Online payment is not available right now" for it.
 
 ---
 
@@ -449,7 +452,7 @@ On D2, D3, D6 and D8 in dark mode:
 - sheets, toasts and frosted headers are legible;
 - charts and status pills keep contrast;
 - the theme override in Settings drives the native bars;
-- the Razorpay checkout is usable.
+- the Easebuzz payment page is usable.
 
 ### 7.3 Language (D-EN)
 
@@ -493,7 +496,7 @@ On D2 (AX5), D4 (SE) and D8 (200%):
 | Devices run (D1–D10) | |
 | Journeys failed / blocked | |
 | RLS suites (pass / fail, date) | |
-| Live Razorpay smoke (invoice number, payment id, refund id) | |
+| Live Easebuzz smoke (invoice number, payment id, refund id) | |
 | Simulation proof (query 1 result, date) | |
 | Tested by / date | |
 | Ready for Play closed testing / TestFlight external? | Yes / No |

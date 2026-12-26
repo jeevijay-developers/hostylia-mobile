@@ -263,16 +263,6 @@ export function visibleSecondaryModules(can: (key: string) => boolean, role: Sta
 
 // ─── Web-only modules (V2-PLAN §9) ──────────────────────────────────────────
 
-/**
- * The warden finance web row ("Collect payments", web /warden/invoices) needs
- * both keys of the optional Cash collection toggle (owner decision 2026-12-09,
- * off by default): "Collect" (payments_create) and "View dues" (invoices_view).
- * Under PRM1 these are the only finance keys a warden can hold; web's sidebar
- * shows the same single "Collect payments" entry. Recording also works natively
- * from the student profile (StudentDetailScreen "pay").
- */
-export const WARDEN_FINANCE_ANY_KEYS = ["payments_create", "invoices_view"] as const;
-
 export interface StaffWebModule {
   key: "allocations" | "finance";
   icon: LucideIcon;
@@ -285,8 +275,12 @@ export interface StaffWebModule {
 
 /**
  * Warden secondary modules that stay on web (web SIDEBAR_NAV.WARDEN order:
- * Allocations, Collect payments). Shown only when granted, as web does; the
- * Hostel Admin reaches them through "Continue on web" in Profile & Settings.
+ * Allocations, Finance). Shown only when granted, as web does; the Hostel
+ * Admin reaches them through "Continue on web" in Profile & Settings.
+ *
+ * Finance (web /warden/finance, `finance_any`) shows for any granted finance
+ * area; that page shows only what the warden was given. Dues, payment history
+ * and recording a payment also work natively on the student profile.
  */
 export const STAFF_WEB_MODULES: readonly StaffWebModule[] = [
   {
@@ -302,8 +296,8 @@ export const STAFF_WEB_MODULES: readonly StaffWebModule[] = [
     icon: Wallet,
     titleKey: "staff.webModules.finance",
     subtitleKey: "staff.webModules.financeSub",
-    path: "/warden/invoices",
-    isVisible: (can) => WARDEN_FINANCE_ANY_KEYS.every((k) => can(k)),
+    path: "/warden/finance",
+    isVisible: (can) => can("finance_any"),
   },
 ];
 

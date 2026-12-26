@@ -20,9 +20,9 @@ import { supabase } from "@/lib/supabase";
 import { fillStudentEmbeds, nameAndAdmissionEmbed } from "../student-labels";
 
 import {
-  DECIDABLE_REFUND_STATUS,
   REFUND_PAGE_SIZE,
   UNKNOWN_ACTOR,
+  WAITING_REFUND_STATUSES,
   type RefundActor,
   type RefundListRow,
   type RefundQueueView,
@@ -59,7 +59,7 @@ export function useRefundQueue(scope: RefundScope, view: RefundQueueView, enable
         .select(LIST_COLUMNS, { count: "exact" })
         .eq("tenant_id", tenantId)
         .eq("property_id", propertyId);
-      q = view === "pending" ? q.eq("status", DECIDABLE_REFUND_STATUS) : q.neq("status", DECIDABLE_REFUND_STATUS);
+      q = view === "pending" ? q.in("status", WAITING_REFUND_STATUSES) : q.not("status", "in", `(${WAITING_REFUND_STATUSES.join(",")})`);
       const { data, error, count } = await q
         .order("initiated_at", { ascending: false })
         .order("id")
@@ -92,8 +92,8 @@ export function useRefundQueue(scope: RefundScope, view: RefundQueueView, enable
 }
 
 /**
- * Refunds waiting for a Hostel Admin decision (web nav-badges `finance`): one
- * head count, refreshed every 2 minutes like web's sidebar badge.
+ * Refunds in the Pending list (clearance or approval): one head count,
+ * refreshed every 2 minutes like web's sidebar badge.
  */
 export function useRefundPendingCount(scope: RefundScope, enabled = true) {
   const { tenantId, propertyId } = scope;
@@ -109,7 +109,7 @@ export function useRefundPendingCount(scope: RefundScope, enabled = true) {
         .select("id", { count: "exact", head: true })
         .eq("tenant_id", tenantId)
         .eq("property_id", propertyId)
-        .eq("status", DECIDABLE_REFUND_STATUS);
+        .in("status", WAITING_REFUND_STATUSES);
       if (error) throw new Error(error.message);
       return count ?? 0;
     },

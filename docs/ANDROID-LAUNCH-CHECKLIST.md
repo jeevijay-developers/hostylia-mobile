@@ -1,14 +1,14 @@
 # Android App — Before Launch Checklist
 
-**Checked: 82 / 102**
+**Checked: 72 / 100**
 
-SMS provider: **MSG91**. Payments: **Razorpay** (Edge secrets currently **TEST** `rzp_test_…` until live cutover). Evidence updated 12 Sep 2026.
+SMS provider: **MSG91**. Payments: **Easebuzz**, live on production since 2026-12-17 (`EASEBUZZ_ENV=prod`): every build charges real money. Evidence updated 12 Sep 2026; payment and build lines updated 26 Dec 2026. The release steps are in `docs/V2-RELEASE.md` §5 and §6.
 
 ## What's blocking production store release
 
-1. **Google Play Console UI** — create app, paste listing from `docs/PLAY-CONSOLE-SETUP.md`, Data safety, content rating, upload AAB from EAS.
-2. **Razorpay LIVE keys** — operator has TEST keys only; run `hostylia-residence-hub/scripts/razorpay-live-cutover.ps1` when `rzp_live_…` + webhook secret are ready.
-3. **Razorpay webhook secret** — create webhook in Dashboard → set `RAZORPAY_WEBHOOK_SECRET` on Edge.
+1. **Google Play Console UI** — create app, paste listing from `docs/PLAY-CONSOLE-SETUP.md`, Data safety, content rating, upload the **new** AAB (item 2).
+2. **New production AAB** — the September build (versionCode 2) is superseded: it calls a deleted Razorpay function and cannot take a payment. Deploy the backend first, then run `eas build --profile production --platform android` (§2).
+3. **One live payment on a physical phone** — a minimum-amount invoice on a demo account, paid through a UPI app (`docs/qa/V2-QA-MATRIX.md` §4.2).
 4. **App Links SHA-256** — replace placeholders in `assetlinks.json` after Play App Signing fingerprint is known; redeploy hub.
 5. **Real-device QA sign-off** — fill `docs/DEVICE-QA-CHECKLIST.md` on internal-track install.
 6. **FCM / crash SDK** — deferred for v1 (M8 / by design).
@@ -31,9 +31,10 @@ SMS provider: **MSG91**. Payments: **Razorpay** (Edge secrets currently **TEST**
 
 - [x] `versionName` / Expo `version` is `1.0.0` (`app.json`, `package.json`)
 - [x] EAS `cli.appVersionSource` is `remote` + production `autoIncrement` (`eas.json`)
-- [x] Production AAB **finished** on EAS (versionCode **2**): https://expo.dev/accounts/icodelakshay/projects/hostylia-mobile/builds/c3cd2cb8-3aee-4f22-baa6-ae904e85c874
-- [x] AAB artifact: https://expo.dev/artifacts/eas/P3SnSoWvQvTCyMGsumGTtZ4jy9Y9Abgu16q_nrUrb08.aab (also `dist-aab/hostylia-mobile-production.aab`, gitignored)
-- [ ] *Upload that AAB to Play Internal testing*
+- [x] **Superseded, do not upload:** production AAB of Sep 2026 (versionCode **2**, v1 app, Razorpay checkout): https://expo.dev/accounts/icodelakshay/projects/hostylia-mobile/builds/c3cd2cb8-3aee-4f22-baa6-ae904e85c874
+- [x] **Superseded, do not upload:** its artifact https://expo.dev/artifacts/eas/P3SnSoWvQvTCyMGsumGTtZ4jy9Y9Abgu16q_nrUrb08.aab (also `dist-aab/hostylia-mobile-production.aab`, gitignored)
+- [ ] *Build the current app: `eas build --profile production --platform android`; first check that `eas build:version:get -p android` is at least 2, so the new versionCode is higher (`docs/V2-RELEASE.md` §5, §6)*
+- [ ] *Upload the new AAB to Play Internal testing*
 
 ## 3. Signing, build & packaging
 
@@ -44,7 +45,7 @@ SMS provider: **MSG91**. Payments: **Razorpay** (Edge secrets currently **TEST**
 - [x] Cleartext HTTP disabled (`usesCleartextTraffic`: false)
 - [x] Target / compile SDK 36, min SDK 24
 - [x] `android.allowBackup` is false
-- [x] Production AAB build **succeeded** (see §2)
+- [x] The production profile has built an AAB before (the superseded one in §2); the current app has not been built yet
 - [x] Remote Android credentials / keystore used by EAS for this build
 - [x] Offline backup procedure documented (`scripts/backup-android-signing.ps1`)
 - [ ] *Operator: run `.\scripts\backup-android-signing.ps1` / `eas credentials -p android`; store keystore offline*
@@ -89,20 +90,20 @@ SMS provider: **MSG91**. Payments: **Razorpay** (Edge secrets currently **TEST**
 - [x] Production builds throw if those env vars are missing
 - [x] `.env` gitignored; mobile `.env.example` has no MSG91 auth key
 - [x] No service-role in mobile source
-- [x] **EAS production env set:** `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_RAZORPAY_KEY_ID` (test key until live cutover)
+- [x] **EAS production env set:** `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. No payment key belongs here; delete an old `EXPO_PUBLIC_RAZORPAY_KEY_ID` if `eas env:list` still shows it
 - [x] EAS values point at production project `umznrrdqduynifpatslb`
 
-## 8. Payments (Razorpay)
+## 8. Payments (Easebuzz)
 
-- [x] Checkout does not mark invoices paid; webhook confirms capture
-- [x] Orders via Edge `razorpay-create-order`; webhook HMAC + dedupe
+- [x] Checkout does not mark invoices paid; the app waits for the `payments` row the server records
+- [x] Orders via Edge `easebuzz-create-order`; webhook hash check + dedupe
 - [x] Duplicate PENDING order reuse; student/guardian authz
-- [x] In-product refunds maker-checker (no gateway Refunds API yet — deferred)
-- [x] Live cutover script ready: `hostylia-residence-hub/scripts/razorpay-live-cutover.ps1`
-- [x] Webhook URL documented: `https://umznrrdqduynifpatslb.supabase.co/functions/v1/razorpay-webhook`
-- [ ] *Operator: create Razorpay webhook + set `RAZORPAY_WEBHOOK_SECRET`*
-- [ ] *Operator: when ready, replace Edge secrets with `rzp_live_…` and run cutover script*
-- [ ] *Device: pay invoice and confirm `CAPTURED` only after webhook*
+- [x] Refunds maker-checker; the payout runs from web Finance through `easebuzz-refund`
+- [x] Live cutover done 2026-12-17 (`EASEBUZZ_ENV=prod`, web `docs/MEMORY.md`)
+- [x] Webhook URL (Transaction and Refund) saved in the Easebuzz dashboard: `https://www.hostylia.com/api/easebuzz/webhook`
+- [ ] *Operator: deploy the 2026-12-26 payment migrations and Edge Functions, including `easebuzz-reconcile` (order in web `docs/MEMORY.md`, "Payment hardening")*
+- [ ] *Device: pay a minimum-amount invoice through a UPI app; it shows Paid only after the server records it*
+- [ ] *Device: close the payment page or kill the app after approving; the payment is still found*
 
 ## 9. SMS (MSG91)
 
@@ -146,16 +147,16 @@ SMS provider: **MSG91**. Payments: **Razorpay** (Edge secrets currently **TEST**
 ## 15. Security & data protection
 
 - [x] RLS authorization boundary; rate limit RPC; debug ingest `__DEV__`-gated
-- [x] Razorpay webhook signature rejection
+- [x] Easebuzz webhook hash rejection
 - [x] Dev Auth users banned before listing
-- [x] Data safety processor list drafted (Supabase, Razorpay, MSG91)
+- [x] Data safety processor list drafted (Supabase, Easebuzz, MSG91)
 - [ ] *Play Data safety form submitted*
 
 ## 16. Testing (device & Play)
 
 - [x] Typecheck / expo config previously verified
 - [x] Device QA checklist written (`docs/DEVICE-QA-CHECKLIST.md`)
-- [ ] *Internal testing: install AAB on physical phone; complete DEVICE-QA-CHECKLIST*
+- [ ] *Internal testing: install the new AAB on physical phone; complete DEVICE-QA-CHECKLIST*
 - [ ] *Pre-launch report optional*
 
 ## 17. Production ops & monitoring
@@ -163,7 +164,7 @@ SMS provider: **MSG91**. Payments: **Razorpay** (Edge secrets currently **TEST**
 - [x] Hub Edge functions present and ACTIVE
 - [x] Legal routes live on hostylia.com
 - [ ] *Pager/alerting on webhook/SMS failures*
-- [ ] *Confirm EAS build finished green; download AAB*
+- [ ] *Confirm the new EAS build finished green; download its AAB*
 
 ---
 
@@ -174,11 +175,11 @@ SMS provider: **MSG91**. Payments: **Razorpay** (Edge secrets currently **TEST**
 | App name | Hostylia |
 | Package name | `com.hostylia.mobile` |
 | versionName | `1.0.0` |
-| versionCode | `2` (EAS remote autoIncrement for this production build) |
+| versionCode | assigned by EAS (remote autoIncrement); must be higher than `2`, the superseded build |
 | Expo SDK | 57.0.0 |
 | EAS project | `c517d9ad-cd7b-42cf-8fd0-dcf4431c1792` / `@icodelakshay/hostylia-mobile` |
-| EAS build | https://expo.dev/accounts/icodelakshay/projects/hostylia-mobile/builds/c3cd2cb8-3aee-4f22-baa6-ae904e85c874 |
-| Payments | Razorpay TEST on Edge until live cutover |
+| EAS build | _new build pending_. Superseded: https://expo.dev/accounts/icodelakshay/projects/hostylia-mobile/builds/c3cd2cb8-3aee-4f22-baa6-ae904e85c874 |
+| Payments | Easebuzz, live (`EASEBUZZ_ENV=prod`) |
 | SMS | MSG91 (`send-sms-hook`) |
 | Privacy policy | https://hostylia.com/privacy |
 | Account deletion | https://hostylia.com/account-deletion |
@@ -188,4 +189,4 @@ SMS provider: **MSG91**. Payments: **Razorpay** (Edge secrets currently **TEST**
 | Product sign-off | _blank_ |
 | Date | _blank_ |
 
-Operator still must: finish EAS build download, Play Console forms + AAB upload, Razorpay webhook/live keys, SHA-256 in assetlinks, device QA sign-off.
+Operator still must: deploy the payment backend, make a new EAS production build, Play Console forms + AAB upload, one live payment check, SHA-256 in assetlinks, device QA sign-off.

@@ -2,8 +2,8 @@
  * One parent chat thread (web MessagesPanel `ConversationThread`), pushed
  * from the inbox or a CHAT_MESSAGE notification (`?id=`):
  *
- * - The newest 200 messages, oldest first, grouped by day on the property
- *   clock; my bubbles on the right (brand tint), the others on the left,
+ * - The newest 50 messages, older ones with "Load earlier messages" (web
+ *   chat-thread.ts), oldest first, grouped by day on the property clock; my bubbles on the right (brand tint), the others on the left,
  *   labelled with the sender's participant role (profiles are self-only).
  * - Live: a realtime channel on this conversation's messages (unique topic
  *   per mount, removed on unmount) plus the shell channel.
@@ -133,7 +133,10 @@ export function ConversationScreen({
   const headerHeight = useHeaderHeight();
   /** Follow the newest message only while the reader is at the bottom. */
   const isNearBottom = useRef(true);
-  const shownCount = useRef(0);
+  /** First and last message on screen, to tell a new message from an earlier page. */
+  const shownEnds = useRef<{ oldest: string; newest: string } | null>(null);
+  const scrollY = useRef(0);
+  const contentHeight = useRef(0);
   const scrollToEnd = (animated: boolean) => scrollRef.current?.scrollToEnd({ animated });
 
   // Live delivery for this thread (unique topic per mount); closed in the
@@ -160,7 +163,7 @@ export function ConversationScreen({
   }, [conversationId, tenantId, propertyId, instanceId, isLiveActive, qc]);
 
   // Opening the thread, and every new message while it is open, marks it read (web).
-  const count = messagesQ.data?.length ?? 0;
+  const newestId = messagesQ.data?.at(-1)?.id ?? null;
   useEffect(() => {
     if (!conversationId || !userId || !meta) return;
     const inboxKey = staffKey(tenantId, propertyId, "messages", "inbox");
@@ -168,7 +171,7 @@ export function ConversationScreen({
     void markConversationRead(conversationId, userId).then(() =>
       Promise.all([qc.invalidateQueries({ queryKey: inboxKey }), qc.invalidateQueries({ queryKey: unreadKey })]),
     );
-  }, [conversationId, userId, meta, count, qc, tenantId, propertyId]);
+  }, [conversationId, userId, meta, newestId, qc, tenantId, propertyId]);
 
   if (!propertyId) return <StaffNoProperty />;
 
@@ -209,12 +212,20 @@ export function ConversationScreen({
   // On content changes, scroll to the end only for the first load or when a
   // message arrived while the reader was already at the bottom (never while
   // they read older history, never for a new line typed in the composer).
-  const onContentSizeChange = () => {
-    const grew = messages.length > shownCount.current;
-    const isFirst = shownCount.current === 0 && messages.length > 0;
-    shownCount.current = messages.length;
-    if (isFirst) scrollToEnd(false);
-    else if (grew && isNearBottom.current) scrollToEnd(true);
+  // Earlier messages added above keep the reader on the same message.
+  const onContentSizeChange = (_width: number, height: number) => {
+    const added = height - contentHeight.current;
+    contentHeight.current = height;
+    const oldestId = messages[0]?.id;
+    const before = shownEnds.current;
+    shownEnds.current = oldestId && newestId ? { oldest: oldestId, newest: newestId } : null;
+    if (!oldestId || !newestId) return;
+    if (!before) scrollToEnd(false);
+    else if (before.newest !== newestId) {
+      if (isNearBottom.current) scrollToEnd(true);
+    } else if (before.oldest !== oldestId) {
+      scrollRef.current?.scrollTo({ y: scrollY.current + added, animated: false });
+    }
   };
   const groups = groupByDay(messages, (iso) => propertyDateKey(iso, day.tz));
   const isOpen = meta?.status === "OPEN";
@@ -237,6 +248,7 @@ export function ConversationScreen({
           scrollEventThrottle={32}
           onScroll={(e) => {
             const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+            scrollY.current = contentOffset.y;
             isNearBottom.current = contentOffset.y + layoutMeasurement.height >= contentSize.height - 120;
           }}
           onContentSizeChange={onContentSizeChange}
@@ -265,7 +277,7 @@ export function ConversationScreen({
               <Skeleton className="h-14 w-2/3 self-end rounded-2xl" />
               <Skeleton className="h-14 w-1/2 rounded-2xl" />
             </View>
-          ) : messagesQ.isError || metaQ.isError ? (
+          ) : (messagesQ.isError && !messagesQ.data) || metaQ.isError ? (
             <Banner
               tone="danger"
               icon={CircleAlert}
@@ -287,6 +299,16 @@ export function ConversationScreen({
             />
           ) : (
             <View className="gap-4" accessibilityRole="list">
+              {messagesQ.hasNextPage ? (
+                <Button
+                  label={t(messagesQ.isFetchNextPageError ? "staffMessages.thread.loadEarlierFailed" : "staffMessages.thread.loadEarlier")}
+                  variant="ghost"
+                  size="sm"
+                  className="self-center"
+                  isLoading={messagesQ.isFetchingNextPage}
+                  onPress={() => void messagesQ.fetchNextPage()}
+                />
+              ) : null}
               {groups.map((g) => (
                 <View key={g.day} className="gap-3">
                   <Text variant="caption1" color="muted" className="text-center" accessibilityRole="header">

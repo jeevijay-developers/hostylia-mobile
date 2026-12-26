@@ -12,8 +12,34 @@
 export const CHAT_PAGE_SIZE = 20;
 /** Web reads the newest 300 messages of the listed conversations for unread + preview. */
 export const CHAT_RECENT_LIMIT = 300;
-/** Web reads the newest 200 messages of an open thread. */
-export const CHAT_THREAD_LIMIT = 200;
+/** Messages per page of an open thread, newest first (web chat-thread.ts CHAT_PAGE_SIZE). */
+export const CHAT_THREAD_PAGE_SIZE = 50;
+
+/** Keyset cursor of the next (older) thread page: the oldest loaded message. null = the newest page. */
+export type ChatThreadCursor = { sentAt: string; id: string } | null;
+
+/**
+ * PostgREST `or()` for "strictly older than the cursor", ties on `sent_at`
+ * broken by `id` (web useChatThread), so pages never skip or repeat a message
+ * when new ones arrive between them.
+ */
+export function olderThanCursorFilter(cursor: NonNullable<ChatThreadCursor>): string {
+  const at = JSON.stringify(cursor.sentAt);
+  return `sent_at.lt.${at},and(sent_at.eq.${at},id.lt.${cursor.id})`;
+}
+
+/** The cursor after `lastPage` (newest first), or undefined when it was the last page. */
+export function nextChatThreadCursor(lastPage: ReadonlyArray<{ id: string; sentAt: string }>): ChatThreadCursor | undefined {
+  const oldest = lastPage.at(-1);
+  return oldest && lastPage.length >= CHAT_THREAD_PAGE_SIZE ? { sentAt: oldest.sentAt, id: oldest.id } : undefined;
+}
+
+/** Every loaded page as one list for display, oldest first, each message once. */
+export function flattenChatThread<T extends { id: string }>(data: { pages: ReadonlyArray<readonly T[]> }): T[] {
+  const unique = new Map<string, T>();
+  for (const page of data.pages) for (const m of page) if (!unique.has(m.id)) unique.set(m.id, m);
+  return [...unique.values()].reverse();
+}
 
 export interface StaffConversation {
   id: string;

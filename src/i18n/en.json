@@ -424,6 +424,8 @@
       "REFUND_COMPLETED": "Refund completed",
       "REFUND_FAILED": "Refund failed",
       "PAYMENT_RECEIVED": "Payment received",
+      "PAYMENT_NEEDS_RECONCILIATION": "Payment to review",
+      "PAYMENT_CAPTURE_ALERT": "Payment gateway alert",
       "SUBSCRIPTION_EXPIRING": "Plan ending soon",
       "SUBSCRIPTION_EXPIRED": "Plan ended",
       "GUARDIAN_LINK_REVIEW": "Parent sign-in to review"
@@ -981,6 +983,9 @@
     "noRecordTitle": "Your student record is not linked yet",
     "loadErrorTitle": "Could not load your home",
     "loadErrorBody": "Pull down to try again.",
+    "couldNotLoad": "Couldn't load",
+    "tapToRetry": "Couldn't load. Tap to try again.",
+    "retryHint": "Tries to load it again",
     "kycCheckErrorTitle": "Couldn't check your KYC status",
     "kycCheckErrorBody": "Hostel services stay hidden until we can confirm it. Please try again.",
     "room": {
@@ -1213,8 +1218,8 @@
     "webModules": {
       "allocations": "Allocations",
       "allocationsSub": "Assign beds and move students in",
-      "finance": "Collect payments",
-      "financeSub": "Unpaid invoices for your hostel",
+      "finance": "Finance",
+      "financeSub": "Invoices, payments, refunds and fee templates",
       "hint": "Opens the Hostylia web app",
       "onWeb": "On the web app"
     }
@@ -1537,7 +1542,17 @@
       "heroA11y": "{{amount}} from {{name}}, {{status}}",
       "testBody": "A test payment made in simulation mode. It is not counted in collections.",
       "refundsTitle": "Refunds on this payment",
-      "refundHint": "Opens the refund"
+      "refundHint": "Opens the refund",
+      "review": {
+        "title": "This payment needs a check",
+        "exceeds_balance": "{{amount}} is more than the balance due. Refund the extra amount on the web.",
+        "invoice_not_payable": "The invoice was already paid or closed. If this is a double payment, refund it on the web.",
+        "activation_failed": "The payment is recorded, but the stay was not activated. Check the bed and the allocation.",
+        "refunded_outside_app": "{{amount}} was refunded from the Easebuzz dashboard. The invoice was not changed.",
+        "refunded_outside_app_plain": "Money was refunded from the Easebuzz dashboard. The invoice was not changed.",
+        "stale_order": "It was paid on an outdated checkout. Compare the amount with the invoice.",
+        "unknown": "Compare this payment with its invoice."
+      }
     },
     "revenue": {
       "title": "Revenue & Collections",
@@ -1711,7 +1726,7 @@
       "cardSubtitle": "A Hostel Admin approves refunds; approved ones are paid out on the web",
       "allClear": "Nothing to follow up right now.",
       "awaiting": "Waiting for approval",
-      "awaitingSub": "Raised and waiting for a Hostel Admin",
+      "awaitingSub": "Waiting for deposit clearance or a Hostel Admin",
       "awaitingHint": "Opens the pending refunds",
       "approved": "Approved, to pay out",
       "approvedSub": "Paid out from the web Refunds page",
@@ -1857,7 +1872,7 @@
       "raisedBy": "Raised by",
       "deposit": "Deposit check",
       "depositCleared": "Cleared",
-      "depositPending": "Waiting for the warden",
+      "depositPending": "Not cleared yet",
       "payment": "Payment",
       "paidOn": "Paid on",
       "method": "Method",
@@ -1874,7 +1889,8 @@
       "decisionReason": "Decision reason",
       "payoutBy": "Payout started by",
       "providerRef": "Gateway reference",
-      "failure": "Why it failed"
+      "failure": "Why it failed",
+      "lastError": "Last error"
     },
     "views": {
       "label": "Refund list",
@@ -1906,6 +1922,11 @@
       "decideTitle": "Your decision",
       "decideBody": "Approving lets the refund be paid out on the web. Rejecting closes the request. Both need a reason.",
       "waitingAdmin": "Waiting for a Hostel Admin to approve or reject it.",
+      "clearanceTitle": "Waiting for deposit clearance",
+      "clearanceAdmin": "Confirm on the web that the deposit can be returned. Then you can approve this refund.",
+      "clearanceBody": "A Hostel Admin, or a warden who checks deposits, must confirm that the deposit can be returned. Then it can be approved.",
+      "gatewayWaiting": "Waiting for the payment gateway ({{ref}}). You can check the status on the web.",
+      "gatewaySent": "Sent to the payment gateway. No confirmation yet. Check the status on the web.",
       "payout": {
         "APPROVED": "Approved. Payout is done on the web",
         "PROCESSING": "The payout is in progress",
@@ -2178,7 +2199,7 @@
       "notEnabledBody": "Your hostel has not enabled online payment for your account. Pay at the hostel office.",
       "notStarted": "Payment could not start",
       "cancelled": "Payment cancelled",
-      "cancelledBody": "No money was taken. If your UPI app still completes the payment, it will show up here.",
+      "cancelledBody": "You cancelled this payment. If your UPI app still completes it, it will show up here.",
       "failed": "Payment failed",
       "failureHint": "If money was deducted, it will show up here once Easebuzz confirms it. Otherwise, try again.",
       "webhookNote": "An invoice is marked paid only after Easebuzz confirms the payment to the hostel, not when the checkout screen closes.",
@@ -2190,8 +2211,22 @@
         "unavailable": "Online payment is not available right now. Try again later or pay at the hostel office.",
         "notFound": "This invoice could not be found.",
         "phone": "Add a 10-digit mobile number to your profile, then try again.",
+        "phoneGuardian": "Your account has no mobile number. Ask the hostel office to add it, then try again.",
+        "confirming": "A payment for this invoice is being confirmed. Wait a few minutes before paying again.",
+        "notPayable": "This invoice can no longer be paid online. Ask the hostel office.",
         "generic": "Something went wrong. Try again."
       }
+    },
+    "checkout": {
+      "leaveTitle": "Leave payment?",
+      "leaveBody": "If you have already approved the payment, stay here until this page finishes. If you leave, we will check whether it went through.",
+      "stay": "Stay on this page",
+      "leave": "Leave",
+      "noUpiApp": "No UPI app could open this payment. Choose another method.",
+      "loadErrorTitle": "The payment page did not load",
+      "loadErrorBody": "Check your internet connection. If you have already paid, do not pay again: check the payment status.",
+      "tryAgain": "Try again",
+      "checkStatus": "Check payment status"
     },
     "confirm": {
       "title": "Confirming your payment",
@@ -2200,6 +2235,12 @@
       "doneBody": "Receipt {{number}} is ready.",
       "slowTitle": "Still confirming",
       "slowBody": "Confirmation is taking longer than usual. If money was deducted, the payment will show up here once Easebuzz confirms it. You can close this screen.",
+      "checkingTitle": "Checking your payment",
+      "checkingBody": "Checking whether a payment went through. You can close this at any time.",
+      "unsureTitle": "No payment confirmed yet",
+      "unsureBody": "If you did not pay, close this and pay when you are ready. If you did pay, it will show up here once Easebuzz confirms it. Do not pay again until then.",
+      "failedTitle": "Payment not completed",
+      "failedBody": "Easebuzz reported that this payment did not go through. If money was deducted, it will show up here once Easebuzz confirms it. Otherwise, try again.",
       "checkAgain": "Check again",
       "close": "Close"
     },
@@ -2218,6 +2259,7 @@
       "alreadyPaid": "Already paid",
       "amountToPay": "Amount to pay",
       "secureNote": "You'll continue to secure checkout.",
+      "unansweredNote": "You left a payment for this invoice a few minutes ago. If you already paid, wait for it to show up here before paying again.",
       "continue": "Continue to payment"
     },
     "detail": {
@@ -5473,6 +5515,8 @@
       "attachment": "Attachment",
       "bubbleA11y": "{{author}}, {{time}}: {{body}}",
       "today": "Today",
+      "loadEarlier": "Load earlier messages",
+      "loadEarlierFailed": "Couldn't load earlier messages. Try again",
       "empty": "No messages yet",
       "emptyBody": "Write the first reply below.",
       "composerLabel": "Reply",
@@ -6239,7 +6283,7 @@
       "kycSub": "Waiting for review",
       "kycHint": "Opens the KYC queue",
       "refunds": "Refunds",
-      "refundsSub": "Waiting for your approval",
+      "refundsSub": "Waiting for clearance or approval",
       "refundsHint": "Opens refund approvals",
       "leave": "Leave requests",
       "leaveSub": "Waiting for a decision",
@@ -6946,6 +6990,8 @@
     },
     "today": "Today",
     "yesterday": "Yesterday",
+    "loadEarlier": "Load earlier messages",
+    "loadEarlierFailed": "Couldn't load earlier messages. Try again",
     "attachment": "Sent an attachment",
     "you": "You",
     "sent": "Sent",

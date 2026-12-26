@@ -31,7 +31,7 @@ Do **not** invent a seventh role. Do **not** build Hostel Admin / Accountant / S
 
 - Store and transmit money as **integer paise** (`bigint` / number of paise). Never float/double for amounts.
 - Currency is separate; default INR.
-- Payment success is confirmed **only** by the verified Razorpay webhook path — never by browser/SDK redirect alone.
+- Payment success is confirmed **only** by a `payments` row the server wrote after Easebuzz itself confirmed the payment (hash-verified webhook, or the gateway's status API through `easebuzz-reconcile`), never by the checkout page, its redirect or a function's answer alone.
 - Never store card PAN/CVV/PIN.
 - No optimistic UI for finance mutations.
 - Do not label collections-only views as full P&L.

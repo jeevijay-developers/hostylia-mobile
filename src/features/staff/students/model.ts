@@ -197,7 +197,7 @@ export interface StudentPermissions {
   canRecordPayment: boolean;
   /** Dues + invoices. Warden: "View dues" (invoices_view, off by default). */
   canViewDues: boolean;
-  /** Payments + receipts. Hostel Admin only on this screen (payments_view is never a Warden key: PRM1). */
+  /** Payments, receipts + deposit ledger. Warden: payments_view (off by default). */
   canViewPayments: boolean;
   /** KYC tab (any warden of the property). */
   canViewKyc: boolean;
@@ -218,13 +218,13 @@ export interface StudentPermissions {
 /**
  * Hostel Admin: everything. Warden: web wardenStudentDetailPermissions over the
  * warden-permissions port (`can` already applies the role defaults). Under the
- * staff permission catalog (PRM1, 20261209090100) a Warden's only finance keys
- * are the optional Cash collection pair (owner decision 2026-12-09, both off by
- * default): "View dues" (invoices_view) shows dues + invoices, and "Collect"
- * (payments_create, which requires View dues) adds Record payment (B12; the
- * sheet gets canShareReceipt=false because payments_view is never a Warden key —
- * the receipt still reaches the student and guardians). Payment history,
- * deposit ledger, fee plans and refunds stay off for a Warden.
+ * staff permission catalog (PRM1 + WFP1, 20261212090000) a Warden's finance keys
+ * are optional and off by default: "View dues" (invoices_view) shows dues +
+ * invoices, "Collect" (payments_create, which requires View dues) adds Record
+ * payment (B12), and payments_view shows the payment history, receipts and the
+ * deposit ledger, as on web (without it the record sheet offers no receipt; the
+ * receipt still reaches the student and guardians). Fee plans, charges and
+ * refund requests stay on the web Finance pages.
  */
 export function studentPermissions(role: StaffRole, can: (key: string) => boolean): StudentPermissions {
   if (role === "HOSTEL_ADMIN") {
@@ -252,7 +252,7 @@ export function studentPermissions(role: StaffRole, can: (key: string) => boolea
     canMoveOut: can("allocations_edit"),
     canRecordPayment: can("payments_create") && can("invoices_view"),
     canViewDues: can("invoices_view"),
-    canViewPayments: false,
+    canViewPayments: can("payments_view"),
     canViewKyc: true,
     canReviewKyc: true,
     canEditGuardian: can("students_edit"),

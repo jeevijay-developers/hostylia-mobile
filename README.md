@@ -7,7 +7,7 @@ See `docs/ARCHITECTURE.md`, `docs/PRODUCT.md`, `docs/RULES.md`.
 ## Requirements
 
 - [bun](https://bun.sh) (preferred) or Node 20+ / npm
-- Expo Go (skeleton) or later an EAS development build when Razorpay / camera land
+- An EAS development build (`eas build --profile development`). Expo Go is not enough: push, camera and the UPI app hand-off need the native build
 
 ## Setup
 
@@ -24,7 +24,7 @@ EXPO_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-anon-publishable-key
 ```
 
-Never put `SUPABASE_SERVICE_ROLE_KEY` in this app.
+Never put `SUPABASE_SERVICE_ROLE_KEY` in this app. Payments (Easebuzz) need no key here: the gateway keys are Edge Function secrets of the Supabase project, and its `EASEBUZZ_ENV` decides test or live for every build.
 
 ## Run
 

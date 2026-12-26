@@ -27,7 +27,7 @@ export interface FinanceNav {
   toDepositLedger: (params?: { studentId?: string }) => void;
   /**
    * The portal's refunds list (admin: Approvals → Refunds; accountant: Refunds
-   * tab). `view` picks Pending (PENDING_APPROVAL) or History (every other
+   * tab). `view` picks Pending (clearance or approval) or History (every other
    * status, e.g. APPROVED waiting for payout); the admin queue ignores it.
    */
   toRefunds: (params?: { view?: RefundQueueView }) => void;

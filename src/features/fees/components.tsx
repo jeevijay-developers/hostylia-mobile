@@ -57,6 +57,7 @@ import {
 import { useHoldPushPriming } from "@/features/push/priming";
 import { useOpenWebPage } from "@/hooks/use-open-web-page";
 import { useFormatters, type Formatters } from "@/lib/format";
+import { useRealtimeGate } from "@/lib/app-active";
 import { formatInProperty } from "@/lib/property-time";
 import { isKycQueryKey } from "@/lib/student-queries";
 import { WEB_APP_ORIGIN } from "@/lib/web-app";
@@ -91,6 +92,14 @@ import {
   type StudentInvoiceRow,
   type StudentRefundRow,
 } from "./model";
+import {
+  claimInterruptedCheckout,
+  dismissCheckout,
+  hasUnansweredCheckout,
+  readInterruptedCheckout,
+  rememberCheckout,
+  resolveCheckout,
+} from "./pending-checkout";
 import {
   RefundRequestError,
   useRefundablePayments,
@@ -586,10 +595,12 @@ export interface PayInvoiceOptions {
 /**
  * Translated text for a refused order. A guardian's 403 is the B17 case (a
  * guardian row in another tenant, a turned-off link, or `can_pay_fees` off):
- * contract §5.2 copy, "not available for this child yet".
+ * contract §5.2 copy, "not available for this child yet". A guardian cannot edit
+ * their own mobile number in the app, so "phone" sends them to the office.
  */
 function payErrorText(code: PayError["code"], payer: FeesPayer, t: (key: string) => string): string {
   if (payer === "guardian" && (code === "forbidden" || code === "kyc")) return t("parentFees.errors.forbidden");
+  if (payer === "guardian" && code === "phone") return t("fees.pay.errors.phoneGuardian");
   return t(`fees.pay.errors.${code}`);
 }
 
@@ -599,11 +610,14 @@ function payErrorText(code: PayError["code"], payer: FeesPayer, t: (key: string)
  * 1. "Review payment" shows the invoice and the amount; Continue creates the
  *    Easebuzz checkout and opens its hosted page in the in-app WebView
  *    (works in every build, no native SDK).
- * 2. Checkout says "paid" → the confirmation sheet waits for the WEBHOOK row
- *    (never marks paid itself). Cancel / failure → toast + re-read fees now
- *    and twice more (a UPI app may still complete it).
+ * 2. Checkout says "paid" → the confirmation sheet waits for the server's
+ *    payment row (never marks paid itself). The payer left checkout → the same
+ *    sheet, neutral: it checks whether a payment went through and settles after
+ *    one answer. Cancel / failure reported by the gateway → toast + re-read
+ *    fees now and twice more (a UPI app may still complete it).
  * 3. Simulation mode → test sheet in test builds, a warning in production.
- * Only one order at a time: every Pay button locks while one is created.
+ * A checkout the OS cut short (app killed behind a UPI app) is checked once on
+ * the next launch. Only one order at a time: every Pay button locks while one is created.
  * `easebuzz-create-order` decides who may pay (student: self + KYC; guardian:
  * live link with `can_pay_fees`, B17); the client never records money.
  */
@@ -631,12 +645,41 @@ export function usePayInvoice(studentId: string | null | undefined, options: Pay
     timers.current = [4_000, 12_000].map((ms) => setTimeout(refreshFees, ms));
   };
 
+  // Back from a real backgrounding: a payment confirmed meanwhile is not announced again.
+  useRealtimeGate(refreshFees);
+
+  // The app was killed during checkout: check once whether that payment went through.
+  useEffect(() => {
+    if (!studentId) return;
+    let isCancelled = false;
+    void readInterruptedCheckout(studentId).then((entry) => {
+      if (isCancelled || !entry || !claimInterruptedCheckout(entry)) return;
+      setConfirm({
+        paymentOrderId: entry.paymentOrderId,
+        invoiceId: entry.invoiceId,
+        amountPaise: entry.amountPaise,
+        endedAt: entry.startedAt,
+        isUnsure: true,
+      });
+    });
+    return () => {
+      isCancelled = true;
+    };
+  }, [studentId]);
+
   const onOutcome = (order: PaymentOrder, invoiceId: string, outcome: CheckoutOutcome) => {
-    if (outcome.kind === "submitted") {
-      haptics.impact();
-      setConfirm({ paymentOrderId: order.payment_order_id, invoiceId, amountPaise: order.amount_paise });
+    if (outcome.kind === "submitted" || outcome.kind === "closed") {
+      if (outcome.kind === "submitted") haptics.impact();
+      setConfirm({
+        paymentOrderId: order.payment_order_id,
+        invoiceId,
+        amountPaise: order.amount_paise,
+        endedAt: Date.now(),
+        isUnsure: outcome.kind === "closed",
+      });
       return;
     }
+    resolveCheckout(order.payment_order_id);
     refreshSoon();
     if (outcome.kind === "cancelled") {
       notify.show({ variant: "default", label: t("fees.pay.cancelled"), description: t("fees.pay.cancelledBody") });
@@ -648,7 +691,9 @@ export function usePayInvoice(studentId: string | null | undefined, options: Pay
   const handleError = (e: unknown) => {
     if (e instanceof PayError) {
       if (e.code === "kyc") void qc.invalidateQueries({ predicate: (q) => isKycQueryKey(q.queryKey) });
-      if (e.code === "paid" || e.code === "notFound") refreshFees();
+      if (e.code === "paid" || e.code === "notFound" || e.code === "notPayable" || e.code === "confirming") {
+        refreshFees();
+      }
       notify.error(t("fees.pay.notStarted"), payErrorText(e.code, payer, t));
       return;
     }
@@ -668,6 +713,15 @@ export function usePayInvoice(studentId: string | null | undefined, options: Pay
         refreshFees();
         setSimulated({ amountPaise: res.amountPaise, paymentNumber: res.paymentNumber });
         return;
+      }
+      if (studentId) {
+        rememberCheckout({
+          paymentOrderId: res.order.payment_order_id,
+          invoiceId: invoice.id,
+          studentId,
+          amountPaise: res.order.amount_paise,
+          startedAt: Date.now(),
+        });
       }
       setWebCheckout({ order: res.order, invoiceId: invoice.id });
     } catch (e) {
@@ -690,6 +744,7 @@ export function usePayInvoice(studentId: string | null | undefined, options: Pay
       <ReviewPaymentSheet
         invoice={review}
         isStarting={!!review && payingId === review.id}
+        hasUnansweredCheckout={!!review && hasUnansweredCheckout(review.id)}
         onContinue={() => {
           if (review) void start(review);
         }}
@@ -707,7 +762,12 @@ export function usePayInvoice(studentId: string | null | undefined, options: Pay
         studentId={studentId}
         pending={confirm}
         documents={documents}
-        onClose={() => setConfirm(null)}
+        onClose={() => {
+          setConfirm(null);
+          dismissCheckout();
+          // The payment may be recorded just after the check was closed.
+          refreshSoon();
+        }}
       />
       <SimulatedPaymentSheet result={simulated} onClose={() => setSimulated(null)} />
     </>

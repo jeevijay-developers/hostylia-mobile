@@ -8,8 +8,8 @@ only, and locally in the git-ignored `docs/TEST-ACCOUNTS.local.md`.
 Related documents:
 - `docs/V2-RELEASE.md`: runbook. Blockers R1–R5 apply here too.
 - `docs/qa/V2-QA-MATRIX.md`: QA that must pass first.
-- `docs/PLAY-CONSOLE-SETUP.md` (user-owned): listing text. Its data-safety table, "Match `app.json`" and "test
-  mode until live cutover" lines are out of date; use §2 below.
+- `docs/PLAY-CONSOLE-SETUP.md` (user-owned): listing text. Its data-safety table and "Match `app.json`"
+  line are out of date; use §2 below.
 - `docs/ANDROID-LAUNCH-CHECKLIST.md` (user-owned).
 
 App identity: name **Hostylia**, bundle id / package `com.hostylia.mobile`, EAS project
@@ -26,7 +26,7 @@ This is the single source for both stores' forms.
 |---|---|---|---|
 | Phone number | Phone OTP login (`app/(auth)/login.tsx`, `send-phone-otp`); profiles | Required for OTP users | Supabase Auth; MSG91 (SMS delivery, server side) |
 | Email address | Email login, profile edit | Required for staff; optional for others | Supabase |
-| Name | Profile (`src/features/profile/model.ts` `fullName`) | Required | Supabase; Razorpay checkout prefill (`src/features/fees/checkout.ts`) |
+| Name | Profile (`src/features/profile/model.ts` `fullName`) | Required | Supabase; Easebuzz when the user starts a payment (the server sends the payer's name, email and mobile number to create the checkout, `easebuzz-create-order`) |
 | Date of birth, gender | Student profile (`personal` section) | Optional | Supabase |
 | Blood group | Student profile (`bloodGroup`) | Optional | Supabase |
 | Physical address (line, city, state, PIN) | Student profile `address`; guardian self-edit | Optional | Supabase. **The PIN code is also sent from the device to `https://api.postalpincode.in/pincode/`** to fill city and state. |
@@ -36,7 +36,7 @@ This is the single source for both stores' forms.
 | Documents | KYC: AADHAAR, COLLEGE_ID, PHOTO, OTHER (`src/features/student/kyc/`, `expo-document-picker`) | Required by the hostel to unlock modules | Supabase Storage |
 | User content | Complaints, comments, gate-pass requests, leave requests, notices (staff), support replies (admin) | Feature use | Supabase |
 | In-app messages | Parent ↔ warden chat | Feature use | Supabase; a 120-character preview goes into push notifications (Expo → FCM / APNs) |
-| Payments | Invoices, payments, refunds, deposits (amounts in paise) | Required to pay fees | Supabase. Card / UPI details are entered in the **Razorpay** SDK (`react-native-razorpay`); the app never sees them. |
+| Payments | Invoices, payments, refunds, deposits (amounts in paise) | Required to pay fees | Supabase. Card / UPI details are typed on **Easebuzz's** own payment page, shown in an in-app WebView (`src/features/fees/WebCheckoutModal.tsx`); the app and Hostylia's servers never receive them. There is no payment SDK in the app. |
 | Identifiers | Supabase auth user id; Expo push token; a random installation UUID (`expo-crypto` `randomUUID`, `src/features/push/registration.ts`); platform, app version | Required for push | Supabase (`device_push_tokens`); Expo push service |
 | Diagnostics | Sentry crashes, errors, 10% performance traces in production, navigation breadcrumbs; `user` reduced to `{ id }`; PII scrubbed (`src/lib/sentry-scrub.ts`); no screenshots or view hierarchy | Always on when a DSN is set | Sentry |
 | Biometrics | Face ID / fingerprint via the OS (`expo-local-authentication`) | Optional | **Nothing.** The app only gets pass / fail. |
@@ -97,7 +97,7 @@ not in the repo, and must be removed after review.
 > tools are web-only, so that role sees a "Continue on web" screen.
 >
 > Payments: students and parents pay hostel rent and deposits (real-world accommodation services, Guideline
-> 3.1.5(a)) through Razorpay. Payments are live. The demo student has no unpaid invoice except one ₹1 invoice;
+> 3.1.5(a)) through the payment gateway Easebuzz, whose payment page opens inside the app. Payments are live. The demo student has no unpaid invoice except one ₹1 invoice;
 > please do not pay it, or we refund it.
 >
 > Camera: staff scan gate-pass QR codes; everyone can take profile, KYC and complaint photos.
@@ -116,7 +116,7 @@ Functionality** unless noted.
 |---|---|---|---|
 | Contact Info | Name, Email Address, Phone Number, Physical Address | Yes | Address is optional (student and guardian profile) |
 | Health & Fitness | Health | **OWNER decision** | Only the optional blood-group field. Declare "Health", or remove the field from the app. |
-| Financial Info | Payment Info | No | Entered in the Razorpay SDK; Hostylia never has access (Apple's payment-service exemption) |
+| Financial Info | Payment Info | No | Typed on Easebuzz's payment page (WebView); Hostylia never has access (Apple's payment-service exemption). **OWNER decision:** confirm this answer, because the page opens inside the app |
 | Purchases | Purchase History | Yes | Fee invoices and payments |
 | User Content | Photos or Videos | Yes | Profile, complaint and KYC photos |
 | User Content | Emails or Text Messages | Yes | In-app parent ↔ warden chat |
@@ -129,8 +129,8 @@ Functionality** unless noted.
 | Location, Contacts, Browsing / Search History, Usage Data, Sensitive Info, Body | — | No | Not collected. Face ID data never reaches the app. |
 
 Also check the archive's privacy report: download the IPA from EAS, then Xcode → Organizer → Generate Privacy
-Report. It shows that the third-party SDKs (Sentry, Razorpay, Expo modules) declare manifests consistent with
-this table. **OWNER TODO** if Razorpay's iOS SDK lacks a privacy manifest.
+Report. It shows that the third-party SDKs (Sentry, Expo modules) declare manifests consistent with this table.
+There is no payment SDK in the app, so none needs a manifest.
 
 The app's own manifest (`app.config.ts` `privacyManifests`) declares these required-reason APIs:
 - UserDefaults `CA92.1`;
@@ -186,7 +186,7 @@ The app's own manifest (`app.config.ts` `privacyManifests`) declares these requi
 
 - `compileSdkVersion` / `targetSdkVersion` **36** (Android 16), `minSdkVersion` 24. **OWNER TODO:** confirm in
   Play Console that 36 meets the target-API rule on the submission date.
-- R8 minify and resource shrinking are on (Razorpay keep rules), `usesCleartextTraffic: false`,
+- R8 minify and resource shrinking are on, `usesCleartextTraffic: false`,
   `allowBackup: false`.
 - No https App Links (no `autoVerify` intent filters), only the `hostylia://` scheme.
 - Permissions in the merged manifest:
@@ -202,8 +202,8 @@ The app's own manifest (`app.config.ts` `privacyManifests`) declares these requi
 
   There is no `READ_MEDIA_IMAGES`: the photo picker is used, so **no "Photo and video permissions"
   declaration** is needed.
-- **OWNER TODO:** confirm on the built AAB with `bundletool dump manifest --bundle <file>.aab`. The Razorpay
-  Maven SDK and Firebase are merged at build time. Check there is no `READ_SMS` / `RECEIVE_SMS`, no location,
+- **OWNER TODO:** confirm on the built AAB with `bundletool dump manifest --bundle <file>.aab`. Firebase
+  is merged at build time. Check there is no `READ_SMS` / `RECEIVE_SMS`, no location,
   no `com.google.android.gms.permission.AD_ID` and no foreground service. If any appears, the declarations change.
 - Notification permission: Android 13+ asks only after the in-app priming sheet ("Turn on"). Android 12 and
   below get notifications without a prompt. Six channels (Gate, Fees, Complaints, Notices, Chat, General) are
@@ -215,7 +215,7 @@ The app's own manifest (`app.config.ts` `privacyManifests`) declares these requi
 - Is all data encrypted in transit? **Yes** (HTTPS only; cleartext disabled).
 - Can users request deletion? **Yes**, URL `https://hostylia.com/account-deletion`. This answer is only accurate
   once §1.5 is improved; today it is an email process.
-- **Shared:** no. Supabase, MSG91, Razorpay, Sentry, Expo / FCM, Resend and Twilio act as service providers
+- **Shared:** no. Supabase, MSG91, Easebuzz, Sentry, Expo / FCM, Resend and Twilio act as service providers
   processing on Hostylia's behalf, which Play does not count as sharing. **OWNER decision** on
   `api.postalpincode.in`: the device sends only a PIN code. Either treat it as not personal on its own, or move
   the lookup server-side.
@@ -230,7 +230,7 @@ The app's own manifest (`app.config.ts` `privacyManifests`) declares these requi
 | Personal info | Other info (date of birth, gender, academic, emergency contact) | Yes | Optional | App functionality |
 | Health and fitness | Health info (blood group) | Yes, **or remove the field** | Optional | App functionality |
 | Financial info | Purchase history | Yes | Required for payers | App functionality |
-| Financial info | User payment info | **OWNER TODO** | — | Collected by the Razorpay SDK inside the app; check Razorpay's published Data safety guidance and declare as it says |
+| Financial info | User payment info | **OWNER TODO** | — | Typed on Easebuzz's payment page, which opens in a WebView inside the app; Hostylia never receives it. Decide whether to declare it: check Google's rule for payment pages in a WebView and Easebuzz's own guidance |
 | Messages | Other in-app messages | Yes | Optional (feature) | App functionality |
 | Photos and videos | Photos | Yes | Optional | App functionality |
 | Files and docs | Files and docs (KYC) | Yes | Required by the hostel | App functionality |
@@ -250,7 +250,7 @@ the app.
 | Ads | No ads. Advertising ID: not used (verify the merged manifest has no `AD_ID`). |
 | Content rating | IARC questionnaire: utility / education; user communication with staff exists (chat). |
 | Target audience | Users include 13–17-year-old students. Choose the age groups honestly. Selecting under-13 brings the Families policy. |
-| Financial features | The app lets users pay a third party (hostel fees through Razorpay). It offers no loans, banking or crypto. Answer the declaration accordingly. |
+| Financial features | The app lets users pay a third party (hostel fees through Easebuzz). It offers no loans, banking or crypto. Answer the declaration accordingly. |
 | Health apps | No health features (blood group is a profile field). |
 | Government apps | No. |
 | Data deletion | URL above; see §1.5. |
@@ -268,7 +268,7 @@ the app.
 
 Versioning: EAS remote versions with `autoIncrement`. **OWNER TODO:**
 - make sure the next `versionCode` is higher than any AAB already uploaded (the v1 production AAB in the
-  ignored `dist-aab/`);
+  ignored `dist-aab/`; never upload that file itself: it calls the deleted Razorpay function and cannot take a payment);
 - decide whether the store version string should be `2.0.0`.
 
 ---
@@ -284,8 +284,8 @@ Versioning: EAS remote versions with `autoIncrement`. **OWNER TODO:**
 | 5 | App Store Connect record + numeric `ascAppId`; Play service-account key for `eas submit` | both | Yes |
 | 6 | EAS env: Supabase URL / key, Sentry DSN / org / project / token, `GOOGLE_SERVICES_JSON` per environment; FCM v1 key; APNs key | both | Yes (production Android build fails without `GOOGLE_SERVICES_JSON`) |
 | 7 | Blood-group field: declare Health, or remove it | both | Form accuracy |
-| 8 | Razorpay SDK: payment-info declaration (Play) and privacy manifest (Apple) | both | Form accuracy |
+| 8 | Payment info: decide the Play "User payment info" and Apple "Payment Info" answers for Easebuzz's page in an in-app WebView (no payment SDK since 2026-12-17) | both | Form accuracy |
 | 9 | Merged-manifest check with bundletool (SMS, location, `AD_ID`) | Play | Form accuracy |
 | 10 | Screenshots, feature graphic, 512 px icon, age rating, target audience, financial-features declaration | both | Yes |
-| 11 | `docs/PLAY-CONSOLE-SETUP.md` data-safety table and "test mode" lines; `docs/ANDROID-LAUNCH-CHECKLIST.md` TEST-key lines | Play | Docs only |
+| 11 | ~~`docs/PLAY-CONSOLE-SETUP.md` and `docs/ANDROID-LAUNCH-CHECKLIST.md` payment lines~~ Done 2026-12-26 (Easebuzz). The data-safety table there is still shorter than §2.2 here | Play | Docs only |
 | 12 | Backend deployed and RLS suites green (runbook §2–§4) before any external tester | both | Yes |

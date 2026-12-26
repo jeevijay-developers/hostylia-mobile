@@ -20,7 +20,7 @@ import { REFUND_REASON_MAX, REFUND_REASON_MIN } from "@/features/fees/model";
 
 export const REFUND_PAGE_SIZE = 20;
 
-/** Pending = the admin's queue (web RefundApprovalList); history = every other status. */
+/** Pending = still waiting for a decision (web RefundApprovalList); history = every other status. */
 export type RefundQueueView = "pending" | "history";
 export const REFUND_QUEUE_VIEWS: readonly RefundQueueView[] = ["pending", "history"];
 
@@ -29,7 +29,13 @@ export function parseRefundQueueView(raw: string | string[] | undefined): Refund
   return REFUND_QUEUE_VIEWS.find((v) => v === value) ?? "pending";
 }
 
-/** The only status an admin decides from the app (web lists PENDING_APPROVAL only). */
+/**
+ * Refunds that still wait: a deposit refund first for clearance (done on web), then for approval. Both are
+ * in the Pending list and its count, as on web, so a refund stuck at clearance is never hidden in History.
+ */
+export const WAITING_REFUND_STATUSES = ["PENDING_VERIFICATION", "PENDING_APPROVAL"] as const;
+
+/** The only status an admin decides from the app (clearance is confirmed on web). */
 export const DECIDABLE_REFUND_STATUS = "PENDING_APPROVAL";
 
 export function canDecideRefund(status: string): boolean {

@@ -3,13 +3,14 @@
  * in behaviour. The Warden effective-permission resolver used for UI gating, a thin layer over the
  * staff permission catalog (./staff-catalog.ts, a port of web src/schemas/staff-permissions.ts), which
  * mirrors the database rule private.staff_permission_allowed()
- * (20261209090100_staff_permission_catalog.sql). RLS remains the real enforcement.
+ * (catalog: 20261212090000_warden_finance_permissions.sql). RLS remains the real enforcement.
  *
  * Rules (for a WARDEN row; HOSTEL_ADMIN is unconditional and never customised):
- *  1. Only keys in the Warden catalog count; any other key is false. The only finance keys a Warden
- *     can hold are the optional Cash collection pair — "View dues" (invoices_view) and "Collect"
- *     (payments_create, which requires invoices_view) — both off by default (owner decision
- *     2026-12-09). The synthetic "cash_collection" key below is true only with both.
+ *  1. Only keys in the Warden catalog count; any other key is false. A Warden's finance keys are the
+ *     optional Finance section (WFP1: fee templates, invoices, payments, refund requests), all off
+ *     by default; a write key requires its View key. The synthetic "cash_collection" key
+ *     (payments_create + invoices_view) means "may record a payment"; "finance_any" shows the
+ *     Finance entry.
  *  2. An explicit `true` / `false` in role_assignments.permissions wins.
  *  3. An absent key is the Warden default (Students view / add / edit, Attendance, Complaints, Gate
  *     passes, Gate log, Visitors, read-only Allocations and Rooms & beds; everything else off).
@@ -56,7 +57,9 @@ export function toPermissionBag(value: unknown): Record<string, boolean> {
  * The Warden `can(key)` used for UI gating — same as web useWardenPermissions:
  * the synthetic `gate_any` key (Gate page hosts Gate Pass and Visitors), the
  * synthetic `cash_collection` key (Collect + View dues, both needed to record a
- * payment) and `forUi` resolution.
+ * payment), the synthetic `finance_any` key (any View key or `refunds`; every
+ * write key requires its View key, so these cover them all) and `forUi`
+ * resolution.
  */
 export function wardenCan(bag: WardenPermissionBag, key: string): boolean {
   if (key === "gate_any") {
@@ -64,6 +67,14 @@ export function wardenCan(bag: WardenPermissionBag, key: string): boolean {
   }
   if (key === "cash_collection") {
     return wardenCan(bag, "payments_create") && wardenCan(bag, "invoices_view");
+  }
+  if (key === "finance_any") {
+    return (
+      wardenCan(bag, "invoices_view") ||
+      wardenCan(bag, "payments_view") ||
+      wardenCan(bag, "fee_plans_view") ||
+      wardenCan(bag, "refunds")
+    );
   }
   return resolveWardenPermission(bag, key, { forUi: true });
 }

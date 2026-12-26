@@ -9,6 +9,12 @@ including the Warden Cash collection toggle).
 function below was checked against the web repo (`hostylia-residence-hub`, branch
 `feat/mobile-v2-backend`) and the live database (read-only introspection) on 2026-12-07.
 
+> **Payment gateway superseded (2026-12-17).** Easebuzz replaced Razorpay. Everything below that names a
+> `razorpay-*` function, key or webhook is a dated record: the functions and secrets are deleted. Today:
+> `easebuzz-create-order` (checkout), `easebuzz-webhook`, `easebuzz-refund`, and from 2026-12-26
+> `easebuzz-reconcile`. Warden finance keys: WFP1 (web `20261212090000`, 43 keys) replaced the two-key Cash
+> collection toggle. See web `docs/MEMORY.md` and mobile `docs/MEMORY.md` (2026-12-26).
+
 This file is the single source of truth that both lanes implement against:
 
 - **Backend lane** (web repo): migrations, Edge Functions, web edits.
@@ -3012,7 +3018,7 @@ finance, a Warden runs the hostel", amended by "keep wardens' cash collection as
     receipt is generated server-side and reaches the student and guardians.
 - **Raw writes closed (section 5):** INSERT policies `payments_staff_insert`, `dep_ledger_staff_insert`
   and `porders_staff_insert` are dropped (for Accountants too; no client used them), and
-  `activate_allocation(uuid)` is `service_role` only. `porders_student_insert` stays.
+  `activate_allocation(uuid)` is `service_role` only. `porders_student_insert` is dropped by web migration `20261226090000` (orders are inserted only by `easebuzz-create-order`).
 - **Receipt access (section 6 and the `_shared/receipt.ts` fix):** storage `receipts_finance_select`
   now needs `can_view_payments` (Hostel Admin, an Accountant with `payments_view`) or, for someone who may
   record payments there, the receipt of a payment they recorded themself (`private.is_payment_recorder`;

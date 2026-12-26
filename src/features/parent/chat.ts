@@ -34,11 +34,19 @@
  * is not in the realtime publication: it is re-read every 30 s while the
  * thread is on screen, and with every new message.
  */
-import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 
-import { summariseRecent, type RecentMessage } from "@/features/staff/messages/model";
+import {
+  CHAT_THREAD_PAGE_SIZE,
+  flattenChatThread,
+  nextChatThreadCursor,
+  olderThanCursorFilter,
+  summariseRecent,
+  type ChatThreadCursor,
+  type RecentMessage,
+} from "@/features/staff/messages/model";
 import {
   EdgeFunctionError,
   isNotDeployedError,
@@ -52,8 +60,6 @@ import { chatMessageSchema } from "@/schemas/message";
 import { isChatLiveQueryKey, isChatQueryKey, parentKeys } from "./keys";
 import type { ParentScope } from "./scope";
 
-/** Web reads the newest 200 messages of the thread. */
-export const PARENT_CHAT_THREAD_LIMIT = 200;
 /** Web MessagesPanel counts unread over the newest 300 messages. */
 const UNREAD_RECENT_LIMIT = 300;
 /** Read receipts refresh while the thread is on screen. */
@@ -244,35 +250,41 @@ export interface ParentChatMessage {
 }
 
 /**
- * The newest 200 messages, oldest first (web). Runs only once `meta`
- * confirmed the conversation is the selected child's.
+ * The thread, 50 messages a page from the newest (web chat-thread.ts):
+ * `data` is every loaded message, oldest first; `fetchNextPage` loads earlier
+ * ones. Runs only once `meta` confirmed the conversation is the selected
+ * child's.
  */
 export function useParentChatMessages(child: ParentChild, meta: ParentConversationMeta | null | undefined) {
   const conversationId = meta && meta.studentId === child.student_id ? meta.id : null;
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: parentKeys.chatThread(child.tenant_id, child.student_id, conversationId),
     enabled: !!conversationId,
     staleTime: 15_000,
-    queryFn: async (): Promise<ParentChatMessage[]> => {
+    initialPageParam: null as ChatThreadCursor,
+    getNextPageParam: nextChatThreadCursor,
+    select: flattenChatThread<ParentChatMessage>,
+    queryFn: async ({ pageParam }): Promise<ParentChatMessage[]> => {
       if (!conversationId) return [];
-      const { data, error } = await supabase
+      let query = supabase
         .from("messages")
         .select("id, body, sender_user_id, sent_at, message_type, document_id")
         .eq("conversation_id", conversationId)
-        .is("deleted_at", null)
+        .is("deleted_at", null);
+      if (pageParam) query = query.or(olderThanCursorFilter(pageParam));
+      const { data, error } = await query
         .order("sent_at", { ascending: false })
-        .limit(PARENT_CHAT_THREAD_LIMIT);
+        .order("id", { ascending: false })
+        .limit(CHAT_THREAD_PAGE_SIZE);
       if (error) throw new ParentChatError("parentChat.errors.loadThread", error.message);
-      return (data ?? [])
-        .map((m) => ({
-          id: m.id,
-          body: m.body,
-          senderUserId: m.sender_user_id,
-          sentAt: m.sent_at,
-          messageType: m.message_type,
-          hasAttachment: m.document_id !== null,
-        }))
-        .reverse();
+      return (data ?? []).map((m) => ({
+        id: m.id,
+        body: m.body,
+        senderUserId: m.sender_user_id,
+        sentAt: m.sent_at,
+        messageType: m.message_type,
+        hasAttachment: m.document_id !== null,
+      }));
     },
   });
 }

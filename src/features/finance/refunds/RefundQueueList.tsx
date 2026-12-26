@@ -1,8 +1,10 @@
 /**
  * A property's refunds as an inset-grouped FlashList, paged in the database
- * (range + exact count): Pending (waiting for a Hostel Admin) · History.
+ * (range + exact count): Pending (waiting for deposit clearance or for a
+ * Hostel Admin) · History.
  *
- * With `canDecide` (Hostel Admin), pending rows swipe:
+ * With `canDecide` (Hostel Admin), rows waiting for approval swipe (deposit
+ * clearance is confirmed on web, from the refund's banner):
  * - right = approve, left = reject. Money is always confirmed, so a swipe
  *   only opens the confirm sheet with that decision preset (reason 3–500);
  * - your own request (maker-checker) only offers reject.

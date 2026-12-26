@@ -8,8 +8,11 @@
  * `canDecide` (Hostel Admin) adds the decision card on a PENDING_APPROVAL
  * refund: Approve (hidden on your own request, maker-checker) and Reject,
  * both through the confirm sheet (reason 3–500, no optimistic update).
- * After approval the payout is completed on web (V2-PLAN §9): the card says
- * so and links there. Nothing here moves money.
+ * A deposit refund waits in PENDING_VERIFICATION until the deposit is
+ * cleared, which is done on web; the banner says so. After approval the
+ * payout is completed on web (V2-PLAN §9): the card says so and links there,
+ * with the gateway state while a payout is PROCESSING (web refundNotes).
+ * Nothing here moves money.
  *
  * Deep link: REFUND_PENDING_APPROVAL notifications carry `refund_id`, which
  * opens this screen (`?id=`).
@@ -280,6 +283,8 @@ function DetailBody({
       )
     : null;
   const openWeb = () => openWebPage(webRefundsUrl, onRefetch);
+  const isGatewayPayout = r.status === "PROCESSING" && detail.payment?.provider === "easebuzz";
+  const payoutError = r.status === "FAILED" || r.status === "PROCESSING" ? (r.failureReason ?? r.lastError) : null;
 
   return (
     <>
@@ -326,13 +331,28 @@ function DetailBody({
         <Reveal index={1}>
           <Banner tone="info" description={t("refundsAdmin.detail.waitingAdmin")} />
         </Reveal>
+      ) : r.status === "PENDING_VERIFICATION" ? (
+        <Reveal index={1}>
+          <Banner
+            tone="warning"
+            title={t("refundsAdmin.detail.clearanceTitle")}
+            description={t(canDecide ? "refundsAdmin.detail.clearanceAdmin" : "refundsAdmin.detail.clearanceBody")}
+            action={canDecide ? { label: t("refundsAdmin.continueOnWeb"), onPress: openWeb } : undefined}
+          />
+        </Reveal>
       ) : r.status === "APPROVED" || r.status === "PROCESSING" || r.status === "FAILED" ? (
         <Reveal index={1}>
           <Banner
-            tone={r.status === "FAILED" ? "danger" : "info"}
+            tone={r.status === "FAILED" ? "danger" : payoutError ? "warning" : "info"}
             icon={ExternalLink}
             title={t(`refundsAdmin.detail.payout.${r.status}`)}
-            description={t("refundsAdmin.detail.payoutBody")}
+            description={
+              isGatewayPayout
+                ? r.providerRefundRef
+                  ? t("refundsAdmin.detail.gatewayWaiting", { ref: r.providerRefundRef })
+                  : t("refundsAdmin.detail.gatewaySent")
+                : t("refundsAdmin.detail.payoutBody")
+            }
             action={{ label: t("refundsAdmin.continueOnWeb"), onPress: openWeb }}
           />
         </Reveal>
@@ -459,10 +479,10 @@ function DetailBody({
           {r.providerRefundRef ? (
             <KeyValueRow label={t("refundsAdmin.fields.providerRef")} value={r.providerRefundRef} hasDivider />
           ) : null}
-          {r.status === "FAILED" && (r.failureReason || r.lastError) ? (
+          {payoutError ? (
             <KeyValueRow
-              label={t("refundsAdmin.fields.failure")}
-              value={r.failureReason ?? r.lastError ?? "—"}
+              label={t(r.status === "FAILED" ? "refundsAdmin.fields.failure" : "refundsAdmin.fields.lastError")}
+              value={payoutError}
               layout="stacked"
               hasDivider
             />

@@ -14,7 +14,8 @@ Install the **internal-track** AAB (or EAS production artifact), not Expo Go / d
 | 1 | Fresh install — opens, no debug/OTP stub UI | | |
 | 2 | Phone OTP login (real SIM) — MSG91 SMS → verify → role dashboard | | |
 | 3 | Email/password staff login → correct shell | | |
-| 4 | Student fees — Razorpay checkout → status CAPTURED after webhook | | |
+| 4 | Student fees — Easebuzz payment page (in the app) → pay in a UPI app → back in Hostylia → "Confirming" → Paid once Easebuzz confirms. **Real money: use a minimum-amount invoice on a demo account** (QA matrix §4) | | |
+| 4a | Close the payment page after approving in the UPI app → the app checks and shows the payment, never "No money was taken" | | |
 | 5 | Kill app → reopen → session persists | | |
 | 6 | Airplane mode → offline banner / graceful errors | | |
 | 7 | Hardware back on OTP / profile | | |
@@ -27,7 +28,7 @@ Install the **internal-track** AAB (or EAS production artifact), not Expo Go / d
 
 - [ ] Login phone field labelled
 - [ ] Tab bar navigable
-- [ ] Razorpay WebView usable enough for payment
+- [ ] Easebuzz payment page (WebView) usable enough for payment
 
 ## Sign-off
 

@@ -1,23 +1,24 @@
 /**
  * PORT of web src/schemas/staff-permissions.ts (hostylia-residence-hub) — the staff permission
- * catalog (decision PRM1). Only the rules half is ported (keys, role defaults, resolver); the labels
+ * catalog (decisions PRM1 + WFP1). Only the rules half is ported (keys, role defaults, resolver); the labels
  * and the Admin permission editor stay on web, mobile has no staff-permission editing.
  *
  * The database is authoritative: private.staff_permission_catalog() in web
- * supabase/migrations/20261209090100_staff_permission_catalog.sql. Keep the three in step.
+ * supabase/migrations/20261212090000_warden_finance_permissions.sql (43 WARDEN keys, 14 ACCOUNTANT
+ * keys). Keep the three in step, in the same order.
  *
  * Rules (the same in RLS, on web and here):
  *  - Hostel Admin always has everything (handled by the caller).
  *  - A Warden / Accountant holds only keys in their own role's catalog; any other key is false.
  *  - An explicit `true` / `false` in role_assignments.permissions wins; an absent key is the role
  *    default. Stored bags are `{}` (role defaults) or complete.
- *  - Accountant = finance only. Warden = operations, plus optional Cash collection (owner decision
- *    2026-12-09, "keep wardens' cash collection as an optional toggle"): "View dues" (invoices_view)
- *    and "Collect" (payments_create), both off by default — the only finance keys a Warden can hold.
- *    payments_create = true requires invoices_view = true; the database enforces that (22023, hint
- *    STAFF_PERMISSION_REQUIRES_KEY) and the web editor never builds such a bag. Mobile has no editor,
- *    so it only mirrors the keys / defaults and gates collection on both keys (wardenCan
- *    "cash_collection").
+ *  - Accountant = finance only. Warden = operations, plus the optional Finance section (WFP1,
+ *    2026-12-12): fee templates, invoices, payments and refund requests, every key off by default.
+ *    A write key needs its View key and `refunds` (raise a REQUEST; approving and paying out are
+ *    never a Warden's) needs payments_view; the database enforces that (22023, hint
+ *    STAFF_PERMISSION_REQUIRES_KEY). Mobile has no editor, so it only mirrors the keys / defaults:
+ *    the Finance workspace itself is a "Continue on web" row (wardenCan "finance_any"), and
+ *    recording a payment needs both keys (wardenCan "cash_collection").
  */
 
 export type StaffCatalogRole = "WARDEN" | "ACCOUNTANT";
@@ -54,9 +55,20 @@ export const STAFF_PERMISSION_DEFAULTS: Readonly<Record<StaffCatalogRole, Readon
     mess_menus: false,
     feedback: false,
     refund_verification: false,
-    // Cash collection (optional, off by default); payments_create requires invoices_view.
+    // Finance (optional, off by default); a write key requires its View key, refunds requires payments_view.
+    fee_plans_view: false,
+    fee_plans_create: false,
+    fee_plans_edit: false,
+    fee_plans_delete: false,
     invoices_view: false,
+    invoices_create: false,
+    invoices_edit: false,
+    invoices_delete: false,
+    payments_view: false,
+    payments_edit: false,
+    payments_delete: false,
     payments_create: false,
+    refunds: false,
     reports_view: false,
   },
   ACCOUNTANT: {
