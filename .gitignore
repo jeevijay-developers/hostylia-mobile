@@ -50,3 +50,14 @@ dist-aab/
 
 # Firebase Android config (supplied to EAS as the GOOGLE_SERVICES_JSON file env; docs/PUSH-SETUP.md 2.1)
 google-services.json
+
+# Emulator screenshots and UI dumps (may show test logins); only the written QA docs are tracked
+docs/qa/*
+!docs/qa/*.md
+
+# Other local env files, keys, builds and logs
+.env.*
+!.env.example
+*.keystore
+*.apk
+*.log
