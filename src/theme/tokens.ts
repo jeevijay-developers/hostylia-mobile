@@ -552,6 +552,13 @@ export const printColors = {
   bad: "#b91c1c",
 } as const;
 
+/** Google's fixed sign-in button colours (branding guidelines): never themed to ours. */
+export const googleBrand = {
+  logo: { red: "#EA4335", blue: "#4285F4", yellow: "#FBBC05", green: "#34A853" },
+  light: { fill: "#ffffff", rim: "#747775", ink: "#1f1f1f" },
+  dark: { fill: "#131314", rim: "#8e918f", ink: "#e3e3e3" },
+} as const;
+
 /* ─── Liquid Glass shell (startup + student home) ─────────────────────── */
 
 /**
@@ -573,11 +580,9 @@ export type GlassUiColors = {
   ink: string;
   inkSecondary: string;
   inkTertiary: string;
-  /** Frosted content card: fill, top sheen, rim, shadow. */
+  /** Frosted content card: even fill + rim. */
   cardFill: string;
-  cardSheen: string;
   cardRim: string;
-  cardShadow: string;
   /** Thin vertical divider inside row cards. */
   divider: string;
   /** Icon wells + their glyphs. */
@@ -628,9 +633,6 @@ export type GlassUiColors = {
   startupGlow: string;
   startupShapeFill: string;
   startupShapeRim: string;
-  startupTrack: string;
-  startupBarFrom: string;
-  startupBarTo: string;
   startupInk: string;
   /** Accent glyphs on glass (form label icons, detail row icons, notes). */
   accentInk: string;
@@ -695,9 +697,7 @@ export const glassUi: Readonly<Record<ColorScheme, Readonly<GlassUiColors>>> = {
     inkSecondary: "#4a586e",
     inkTertiary: "#5d6b82",
     cardFill: "#ffffff6b",
-    cardSheen: "#ffffffb3",
-    cardRim: "#ffffffd9",
-    cardShadow: "#4a7fb52e",
+      cardRim: "#ffffffd9",
     divider: "#a9c3dd",
     wellBlue: "#cdeefc",
     wellBlueInk: "#1d4f91",
@@ -739,9 +739,6 @@ export const glassUi: Readonly<Record<ColorScheme, Readonly<GlassUiColors>>> = {
     startupGlow: "#c4ecfc",
     startupShapeFill: "#dceefb",
     startupShapeRim: "#ffffff",
-    startupTrack: "#dcebfa",
-    startupBarFrom: "#1e7bf0",
-    startupBarTo: "#22e3f5",
     startupInk: "#1d2b45",
     accentInk: "#0b74c9",
     sheetGroundTop: "#f7fbff",
@@ -791,9 +788,7 @@ export const glassUi: Readonly<Record<ColorScheme, Readonly<GlassUiColors>>> = {
     inkSecondary: "#9db7d2",
     inkTertiary: "#b7c6d8",
     cardFill: "#12305666",
-    cardSheen: "#3f7fc02e",
-    cardRim: "#4f86bd59",
-    cardShadow: "#00000066",
+      cardRim: "#4f86bd59",
     divider: "#2e4d6e",
     wellBlue: "#123e5e",
     wellBlueInk: "#cfe9ff",
@@ -835,9 +830,6 @@ export const glassUi: Readonly<Record<ColorScheme, Readonly<GlassUiColors>>> = {
     startupGlow: "#0a5a72",
     startupShapeFill: "#0a2440",
     startupShapeRim: "#1e6aa0",
-    startupTrack: "#13294a",
-    startupBarFrom: "#1e7bf0",
-    startupBarTo: "#22e3f5",
     startupInk: "#c9d3e0",
     accentInk: "#4fd6f0",
     sheetGroundTop: "#0c2c55",

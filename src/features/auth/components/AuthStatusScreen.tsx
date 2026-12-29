@@ -5,9 +5,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BrandLockup } from "@/design/BrandLockup";
 import { IconWell } from "@/design/IconWell";
-import { Reveal } from "@/design/Reveal";
 import { Text } from "@/design/Text";
 import type { StatusTone } from "@/theme/status";
+import { useCSSColor } from "@/theme/use-theme-colors";
 
 /**
  * Full-screen status page for the auth flow (access pending, web hand-off,
@@ -27,31 +27,30 @@ export function AuthStatusScreen({
   tone?: StatusTone;
   children?: ReactNode;
 }) {
+  // Uniwind class names do not reach SafeAreaView (a third-party view): with
+  // `className` it had no background and dark mode showed light text on grey.
+  const background = useCSSColor("background");
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["top", "left", "right", "bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: background }} edges={["top", "left", "right", "bottom"]}>
       <ScrollView
         contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 24, paddingVertical: 32 }}
         showsVerticalScrollIndicator={false}
       >
-        <Reveal index={0}>
-          <View className="items-center">
-            <BrandLockup height={32} isDecorative />
-            <View className="mb-5 mt-10">
-              <IconWell icon={icon} tone={tone} size={72} shape="circle" />
-            </View>
-            <Text variant="title2" className="text-center">
-              {title}
-            </Text>
-            {subtitle ? (
-              <Text variant="callout" color="muted" className="mt-2 max-w-sm text-center">
-                {subtitle}
-              </Text>
-            ) : null}
+        <View className="items-center">
+          <BrandLockup height={32} isDecorative />
+          <View className="mb-5 mt-10">
+            <IconWell icon={icon} tone={tone} size={72} shape="circle" />
           </View>
-        </Reveal>
-        <Reveal index={1}>
-          <View className="mt-8 w-full max-w-sm self-center">{children}</View>
-        </Reveal>
+          <Text variant="title2" className="text-center">
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text variant="callout" color="muted" className="mt-2 max-w-sm text-center">
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+        <View className="mt-8 w-full max-w-sm self-center">{children}</View>
       </ScrollView>
     </SafeAreaView>
   );

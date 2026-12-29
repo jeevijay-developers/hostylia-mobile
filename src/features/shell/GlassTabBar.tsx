@@ -88,7 +88,7 @@ export function GlassTabBar({
       style={[styles.wrap, { paddingBottom: insets.bottom + BAR_BOTTOM_GAP }]}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
     >
-      <GlassChrome radius={BAR_HEIGHT / 2} shadow={false} style={styles.bar}>
+      <GlassChrome radius={BAR_HEIGHT / 2} style={styles.bar}>
         <View style={styles.row} accessibilityRole="tablist">
           {routes.map((route) => {
             const item = byName.get(route.name)!;
@@ -267,5 +267,5 @@ const styles = StyleSheet.create({
     fontSize: 9.2,
     fontWeight: "600",
   },
-  pressed: { opacity: 0.9, transform: [{ scale: 0.96 }] },
+  pressed: { opacity: 0.9 },
 });

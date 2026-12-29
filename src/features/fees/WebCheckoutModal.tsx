@@ -154,7 +154,7 @@ function CheckoutPage({ order, onFinish }: { order: PaymentOrder; onFinish: (out
   };
 
   return (
-    <Modal visible animationType="slide" onRequestClose={() => setIsLeaving((open) => !open)}>
+    <Modal visible animationType="none" onRequestClose={() => setIsLeaving((open) => !open)}>
       <View className="flex-1 bg-background" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
         <View
           className="flex-1"

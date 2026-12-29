@@ -11,8 +11,10 @@ import type { LucideIcon } from "lucide-react-native";
 import { View, type ViewProps } from "react-native";
 
 import { cx } from "@/design/cx";
+import { glassChipTone, useGlassChipColors } from "@/design/glass/tone";
 import { Text } from "@/design/Text";
 import { toneSpecs, type StatusTone } from "@/theme/status";
+import { useOnGlass } from "@/theme/glass-ground";
 import { useToneColors } from "@/theme/use-theme-colors";
 
 export type PillSize = "sm" | "md";
@@ -36,10 +38,13 @@ export function TonePill({
   size = "sm",
   className,
   accessibilityLabel,
+  style,
   ...rest
 }: TonePillProps) {
   const spec = toneSpecs[tone];
   const colors = useToneColors(tone);
+  const isGlass = useOnGlass();
+  const chip = useGlassChipColors(glassChipTone(tone));
   const Icon = icon ?? spec.icon;
   return (
     <View
@@ -53,12 +58,14 @@ export function TonePill({
         spec.className.border,
         className,
       )}
+      style={isGlass ? [{ backgroundColor: chip.bg, borderColor: chip.rim }, style] : style}
       {...rest}
     >
-      <Icon size={ICON_SIZE[size]} color={colors.fg} strokeWidth={2.25} />
+      <Icon size={ICON_SIZE[size]} color={isGlass ? chip.fg : colors.fg} strokeWidth={2.25} />
       <Text
         variant={size === "sm" ? "caption1" : "footnote"}
         className={cx("font-semibold", spec.className.text)}
+        style={isGlass ? { color: chip.fg } : undefined}
         numberOfLines={1}
         maxFontSizeMultiplier={1.6}
       >

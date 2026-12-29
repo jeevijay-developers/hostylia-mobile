@@ -1,7 +1,7 @@
 /**
  * Student Profile hub: the identity hero and the Room / Bed tiles.
  *
- * - `ProfileHeroCard`: a frosted card with a glowing cyan rim and a light
+ * - `ProfileHeroCard`: a frosted card with a cyan rim and a light
  *   streak (SVG), the photo in a cyan ring, name, "Student ID: …", the KYC
  *   chip and "Property · City". Opens the Profile screen when permitted.
  * - `StayTiles`: "Room B-204" and "Bed 02" (or "Not allocated"), opening the
@@ -99,11 +99,11 @@ export function ProfileHeroCard({ name, photoPath, studentId, kyc, place, onPres
       accessibilityHint={onPress ? t("account.viewProfileHint") : undefined}
       style={[
         styles.hero,
-        { borderColor: c.sheetRim, boxShadow: `0px 0px 22px ${c.sheetGlow}, 0px 12px 28px ${c.cardShadow}` },
+        { borderColor: c.sheetRim },
       ]}
     >
       <HeroStreak />
-      <View style={[styles.ring, { borderColor: c.accentInk, boxShadow: `0px 0px 16px ${c.sheetGlow}` }]}>
+      <View style={[styles.ring, { borderColor: c.accentInk }]}>
         <StorageAvatar path={photoPath} name={name} size="xl" isDecorative />
       </View>
       <View style={styles.identity}>

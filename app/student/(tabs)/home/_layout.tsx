@@ -6,25 +6,23 @@
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 
-import { useInlineScreenOptions, useScrollEdgeScreenOptions } from "@/features/shell/header";
+import { useGlassPushedScreenOptions } from "@/features/shell/header";
 
 export const unstable_settings = { initialRouteName: "index" };
 
 export default function StudentHomeStack() {
   const { t } = useTranslation();
-  const pushed = useInlineScreenOptions();
-  // Both pushed screens keep every state inside one auto-inset scroll view.
-  const scrollEdge = useScrollEdgeScreenOptions();
+  const pushed = useGlassPushedScreenOptions();
   return (
     <Stack screenOptions={pushed}>
       <Stack.Screen name="index" options={{ headerShown: false, title: t("student.home") }} />
       <Stack.Screen
         name="notices"
-        options={{ ...scrollEdge, title: t("student.noticesScreenTitle") }}
+        options={{ title: t("student.noticesScreenTitle") }}
       />
       <Stack.Screen
         name="notice-detail"
-        options={{ ...scrollEdge, title: t("student.noticeDetailTitle") }}
+        options={{ title: t("student.noticeDetailTitle") }}
       />
     </Stack>
   );

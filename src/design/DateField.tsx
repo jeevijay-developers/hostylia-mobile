@@ -9,6 +9,7 @@
  * - Android: one Material 3 chip that mounts the Compose `DatePickerDialog`
  *   (`presentation="dialog"`, unmounted again on confirm or dismiss).
  * - No @expo/ui in the build: ±1 day steppers, still accessible.
+ * - On the ambient glass ground it is a `GlassDateField`.
  *
  * Keys are mapped to and from a LOCAL Date at noon, so the device timezone
  * can never move the chosen day (min / max are the local start / end of the
@@ -22,12 +23,14 @@ import { useTranslation } from "react-i18next";
 import { Platform, Pressable, View } from "react-native";
 
 import { cx } from "@/design/cx";
+import { GlassDateField } from "@/design/glass/GlassPickers";
 import { haptics } from "@/design/haptics";
 import { hasExpoUI } from "@/design/native-ui";
 import { dateKeyToLocalDate, localDateToKey } from "@/design/picker-values";
 import { Text } from "@/design/Text";
 import { APP_LOCALE } from "@/lib/format";
 import { formatInProperty, shiftDateKey } from "@/lib/property-time";
+import { useOnGlass } from "@/theme/glass-ground";
 import { useColorSchemeName, useCSSColor } from "@/theme/use-theme-colors";
 
 export type DateFieldProps = {
@@ -101,7 +104,11 @@ function StepButton({
   );
 }
 
-export function DateField({
+export function DateField(props: DateFieldProps) {
+  return useOnGlass() ? <GlassDateField {...props} /> : <SolidDateField {...props} />;
+}
+
+function SolidDateField({
   label,
   value,
   onChange,

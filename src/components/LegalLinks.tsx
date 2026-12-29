@@ -1,9 +1,9 @@
 import * as WebBrowser from "expo-web-browser";
 import { useCallback } from "react";
-import { Alert, Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { GlassCheckbox, useNotify } from "@/design";
+import { appAlert, GlassCheckbox, useNotify } from "@/design";
 import {
   ACCOUNT_DELETION_URL,
   PRIVACY_POLICY_URL,
@@ -43,7 +43,7 @@ export function useOpenLegalUrl(): (url: string) => void {
     (url: string) => {
       void openUrl(url, () => {
         if (url.startsWith("mailto:")) {
-          Alert.alert(t("legal.emailSupport"), t("legal.emailFallback", { email: SUPPORT_EMAIL }));
+          appAlert(t("legal.emailSupport"), t("legal.emailFallback", { email: SUPPORT_EMAIL }));
         } else {
           notify.error(t("legal.openFailed"));
         }
@@ -64,7 +64,7 @@ export function useAccountDeletionPrompt(): () => void {
   const { t } = useTranslation();
   const open = useOpenLegalUrl();
   return useCallback(() => {
-    Alert.alert(t("legal.deleteAccountTitle"), t("legal.deleteAccountBody"), [
+    appAlert(t("legal.deleteAccountTitle"), t("legal.deleteAccountBody"), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("legal.howToDelete"),
@@ -81,7 +81,7 @@ export function useAccountDeletionPrompt(): () => void {
 /**
  * Sign-in consent: a checkbox with "I agree to Hostylia's Terms of Service and
  * Privacy Policy". Tapping the sentence toggles it; the two names open the
- * documents. The login screen keeps its primary button disabled until ticked.
+ * documents. The login screen asks for it when the primary button is tapped unticked.
  */
 export function TermsConsent({
   value,

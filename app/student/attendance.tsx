@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import {
+  AmbientGround,
   Button,
   Card,
   EmptyState,
@@ -221,8 +222,10 @@ function StudentAttendanceScreen() {
 
 export default function StudentAttendanceRoute() {
   return (
-    <StudentKycGate>
-      <StudentAttendanceScreen />
-    </StudentKycGate>
+    <AmbientGround>
+      <StudentKycGate>
+        <StudentAttendanceScreen />
+      </StudentKycGate>
+    </AmbientGround>
   );
 }

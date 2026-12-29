@@ -6,6 +6,8 @@
  *   Presentational: `StudentTabHeader` (features/student) wires the data.
  * - `GlassScreenHeader`: a PUSHED screen. Glass back button, big title and
  *   an optional right action ("‹ Profile", "‹ Fees").
+ * - `GlassHeaderRow`: that row alone (back or `left`, title, right), also
+ *   drawn by the Stack header of pushed student screens.
  *
  * Top inset: inside a `Screen` (auto content insets), iOS already clears the
  * status bar, so only Android adds the safe-area top. Outside a scroll view
@@ -90,7 +92,7 @@ export function TabRootHeader({
               hitSlop={4}
               style={({ pressed }) => [
                 styles.avatarRing,
-                { borderColor: c.cardRim, boxShadow: `0px 6px 16px ${c.cardShadow}` },
+                { borderColor: c.cardRim },
                 pressed && styles.pressed,
               ]}
             >
@@ -109,19 +111,44 @@ export type GlassScreenHeaderProps = {
   onBack?: () => void;
   /** Spoken name of the back button. Default "Back". */
   backLabel?: string;
-  /** Right action, e.g. a `GlassCircleButton` (settings sliders). */
+  /** Right action, e.g. a `GlassCircleButton` (edit). */
   right?: ReactNode;
   isInsideScrollView?: boolean;
 };
 
 export function GlassScreenHeader({ title, onBack, backLabel, right, isInsideScrollView = true }: GlassScreenHeaderProps) {
-  const { t } = useTranslation();
   const router = useRouter();
-  const ink = useGlassInk();
   const top = useHeaderTop(isInsideScrollView);
   return (
-    <View style={[styles.pushedRow, { paddingTop: top }]}>
-      <GlassCircleButton icon={ChevronLeft} onPress={onBack ?? (() => router.back())} accessibilityLabel={backLabel ?? t("common.back")} />
+    <View style={{ paddingTop: top - TOP_GAP }}>
+      <GlassHeaderRow title={title} onBack={onBack ?? (() => router.back())} backLabel={backLabel} right={right} />
+    </View>
+  );
+}
+
+/** "‹ Title … right": the header row of a pushed screen. No back button without `onBack` or `left`. */
+export function GlassHeaderRow({
+  title,
+  onBack,
+  backLabel,
+  left,
+  right,
+}: {
+  title: string;
+  onBack?: () => void;
+  backLabel?: string;
+  /** Replaces the back button (e.g. Close on a cold deep link). */
+  left?: ReactNode;
+  right?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const ink = useGlassInk();
+  return (
+    <View style={styles.pushedRow}>
+      {left ??
+        (onBack ? (
+          <GlassCircleButton icon={ChevronLeft} onPress={onBack} accessibilityLabel={backLabel ?? t("common.back")} />
+        ) : null)}
       <Text style={[styles.pushedTitle, ink.title]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.3} accessibilityRole="header">
         {title}
       </Text>
@@ -135,10 +162,10 @@ const styles = StyleSheet.create({
   brandRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   actions: { flexDirection: "row", alignItems: "center", gap: 10 },
   avatarRing: { borderRadius: 999, borderWidth: 2.5, padding: 1 },
-  pressed: { opacity: 0.9, transform: [{ scale: 0.97 }] },
+  pressed: { opacity: 0.9 },
   titleBlock: { flex: 1, gap: 2 },
   title: { fontSize: 21.6, lineHeight: 26.4, letterSpacing: -0.3 },
   subtitle: { fontSize: 12.8, lineHeight: 16.8 },
-  pushedRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingBottom: 6 },
+  pushedRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingTop: TOP_GAP, paddingBottom: 6, minHeight: TOP_GAP + 52 },
   pushedTitle: { flex: 1, fontSize: 24, lineHeight: 28.8, letterSpacing: -0.3 },
 });

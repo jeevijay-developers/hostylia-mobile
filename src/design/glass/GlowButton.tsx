@@ -14,6 +14,12 @@ import { haptics, type HapticKind } from "@/design/haptics";
 import type { GlyphComponent } from "@/design/glass/shared";
 import { useGlassUi } from "@/theme/use-theme-colors";
 
+/** The solid fill of the primary (aqua) button. */
+export function useAquaFill(): string {
+  const c = useGlassUi();
+  return midColor(c.buttonAquaFrom, c.buttonAquaTo);
+}
+
 /** Midpoint of two `#rrggbb` colours: the flat stand-in for the old two-stop gradient. */
 function midColor(a: string, b: string): string {
   const ch = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
@@ -177,7 +183,7 @@ const styles = StyleSheet.create({
   /** Room for the edge glyph on both sides, so the label stays centred. */
   edgePadding: { paddingHorizontal: INSET + GLYPH + 12 },
   edgeSlot: { position: "absolute", right: INSET, top: 0, bottom: 0, justifyContent: "center" },
-  pressed: { opacity: 0.92, transform: [{ scale: 0.985 }] },
+  pressed: { opacity: 0.92 },
   disabled: { opacity: 0.5 },
   labelLg: { fontSize: 16, fontWeight: "700", letterSpacing: 0.1, flexShrink: 1 },
   labelMd: { fontSize: 13.6, fontWeight: "700", flexShrink: 1 },

@@ -4,20 +4,20 @@
  * header avatar; it replaces the shared Profile & Settings sheet for students
  * and keeps every item that sheet offered them.
  *
- * Over the ambient ground, top to bottom: "‹ Profile" with the sliders
+ * Over the ambient ground, top to bottom: "‹ Profile" with the edit
  * button (edit profile, or view it without `profile_edit`), the identity hero
  * (photo, name, Student ID, KYC chip, "Property · City"), Room / Bed tiles
  * (room allocation sheet), then the Account, Hostel, Switch workspace,
  * Preferences and Support groups, Sign out and the app version.
  *
- * Gates as before: the hero's link to Profile, the sliders button and the
+ * Gates as before: the hero's link to Profile, the edit button and the
  * Account profile rows need `profile_view` (editing needs `profile_edit`);
  * the Room / Bed sheet stays open like on Home.
  * A failed or missing student record only replaces the hero: settings and
  * Sign out always stay reachable.
  */
 import { useRouter } from "expo-router";
-import { CircleAlert, LogOut, SlidersHorizontal, UserRound } from "lucide-react-native";
+import { CircleAlert, LogOut, SquarePen, UserRound } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
@@ -131,7 +131,7 @@ export function StudentProfileHub() {
             right={
               canProfile ? (
                 <GlassCircleButton
-                  icon={SlidersHorizontal}
+                  icon={canEdit ? SquarePen : UserRound}
                   accessibilityLabel={t(canEdit ? "account.hub.editProfile" : "account.hub.viewProfile")}
                   onPress={() =>
                     canEdit

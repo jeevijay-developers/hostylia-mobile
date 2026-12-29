@@ -24,6 +24,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import {
+  useInsetSurface,
   AmbientGround,
   Banner,
   Button,
@@ -71,6 +72,7 @@ export function InvoiceDetailView({
   /** Sit on the ambient Liquid Glass ground (student Fees tab). */
   isGlassGround?: boolean;
 }) {
+  const inset = useInsetSurface();
   const { t } = useTranslation();
   const { studentId } = viewer;
   const { tz, today } = usePropertyToday(viewer.propertyId);
@@ -290,7 +292,7 @@ export function InvoiceDetailView({
                 hasDivider
               />
             ) : null}
-            <View className="mt-1 rounded-xl bg-default px-3" style={{ borderCurve: "continuous" }}>
+            <View className="mt-1 rounded-xl bg-default px-3" style={[{ borderCurve: "continuous" }, inset.box]}>
               <KeyValueRow
                 valueAlign="right"
                 density="compact"

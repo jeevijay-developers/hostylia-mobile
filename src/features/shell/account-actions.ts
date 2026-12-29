@@ -9,8 +9,8 @@
  */
 import * as Application from "expo-application";
 import { useTranslation } from "react-i18next";
-import { Alert } from "react-native";
 
+import { appAlert } from "@/design/AppDialog";
 import { useSignOut } from "@/features/auth/sign-out";
 import { usePushPermission } from "@/features/push/permission";
 import { pushStatusDetailKey, pushStatusVisual, usePushBackendLive, type PushStatusVisual } from "@/features/push/status";
@@ -20,7 +20,7 @@ export function useConfirmSignOut(): () => void {
   const { t } = useTranslation();
   const signOut = useSignOut();
   return () =>
-    Alert.alert(t("common.signOut"), t("common.signOutConfirm"), [
+    appAlert(t("common.signOut"), t("common.signOutConfirm"), [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("common.signOut"), style: "destructive", onPress: () => void signOut() },
     ]);

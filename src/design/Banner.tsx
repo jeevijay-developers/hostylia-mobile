@@ -120,12 +120,12 @@ export function Banner({
         accessibilityLabel={label}
         accessibilityHint={accessibilityHint}
         accessibilityLiveRegion={isAlert ? "polite" : "none"}
-        animation={{ scale: { value: 0.985 } }}
+        animation={false}
         className={cx("overflow-hidden", classes)}
         style={{ borderCurve: "continuous" }}
         testID={testID}
       >
-        {Platform.OS === "android" ? <PressableFeedback.Ripple /> : <PressableFeedback.Highlight />}
+        <PressableFeedback.Highlight />
         {body}
       </PressableFeedback>
     );

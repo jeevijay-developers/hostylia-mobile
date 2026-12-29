@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   stars: { flexDirection: "row", justifyContent: "center", gap: 6 },
   star: { alignItems: "center", justifyContent: "center" },
   caption: { fontSize: 13.6, lineHeight: 17.6, fontWeight: "600" },
-  pressed: { transform: [{ scale: 0.92 }] },
+  pressed: { opacity: 0.85 },
 
   tile: {
     width: 128,

@@ -21,6 +21,10 @@
  *   non-scrolling loading / empty / form state. Opaque on both platforms,
  *   so non-scrolling content never sits under the bar.
  *
+ * - `useGlassPushedScreenOptions()`: a pushed STUDENT screen. The same header
+ *   as the Profile hub ("‹ Title": glass back button, big title) over the
+ *   ambient ground; the screen wraps itself in `AmbientGround`.
+ *
  * - `useProfileSheetOptions()`: the Profile & Settings form sheet route.
  *
  * Header content per §4: avatar top-left (Profile & Settings sheet), the title,
@@ -28,12 +32,16 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
-import type { NativeStackNavigationOptions } from "expo-router/native-stack";
+import type { NativeStackHeaderProps, NativeStackNavigationOptions } from "expo-router/native-stack";
 import type { ReactNode } from "react";
+import { X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { StorageAvatar } from "@/design/Avatar";
+import { GlassCircleButton } from "@/design/glass/GlassCircleButton";
+import { GlassHeaderRow } from "@/design/glass/GlassHeaders";
 import { hasLiquidGlass } from "@/design/GlassSurface";
 import { haptics } from "@/design/haptics";
 import { AppIcon } from "@/design/icons";
@@ -48,12 +56,20 @@ import {
   wardenStack,
 } from "@/lib/routes";
 import { supabase } from "@/lib/supabase";
+import { GlassGroundContext, useOnGlass } from "@/theme/glass-ground";
 import { MIN_TOUCH_TARGET } from "@/theme/tokens";
-import { useCSSColor, useNavColors } from "@/theme/use-theme-colors";
+import { useCSSColor, useGlassUi, useNavColors } from "@/theme/use-theme-colors";
 
 import { AdminPropertyPill } from "./AdminPropertyPill";
 
 // ─── Screen option presets ──────────────────────────────────────────────────
+
+/**
+ * How a page opens and closes: it slides in from the right over the previous
+ * one (iOS native; the same eased slide on Android, where the platform
+ * default differs per OS version). Never springs or bounces.
+ */
+export const PUSH_ANIMATION = Platform.OS === "android" ? "ios_from_right" : "default";
 
 function useBaseOptions(): NativeStackNavigationOptions {
   const nav = useNavColors();
@@ -65,6 +81,7 @@ function useBaseOptions(): NativeStackNavigationOptions {
     headerShadowVisible: false,
     headerBackButtonDisplayMode: "minimal",
     contentStyle: { backgroundColor: background },
+    animation: PUSH_ANIMATION,
   };
 }
 
@@ -78,6 +95,43 @@ export function useInlineScreenOptions(): NativeStackNavigationOptions {
     headerTransparent: false,
     headerStyle: { backgroundColor: nav.headerBackground },
   };
+}
+
+/** The header of a pushed student screen: like `GlassScreenHeader`, but fixed above the content. */
+function GlassStackHeader({ back, options, route, navigation }: NativeStackHeaderProps) {
+  const insets = useSafeAreaInsets();
+  const canGoBack = back !== undefined;
+  return (
+    <GlassGroundContext.Provider value>
+      <View style={{ paddingTop: insets.top, paddingHorizontal: 16 }}>
+        <GlassHeaderRow
+          title={options.title ?? route.name}
+          left={options.headerLeft?.({ canGoBack })}
+          onBack={canGoBack ? () => navigation.goBack() : undefined}
+          right={options.headerRight?.({ canGoBack })}
+        />
+      </View>
+    </GlassGroundContext.Provider>
+  );
+}
+
+/** Pushed student screen: glass header on the ambient ground, on both platforms. */
+export function useGlassPushedScreenOptions(): NativeStackNavigationOptions {
+  const c = useGlassUi();
+  const base = useBaseOptions();
+  return {
+    ...base,
+    headerShown: true,
+    headerTransparent: false,
+    header: (props) => <GlassStackHeader {...props} />,
+    contentStyle: { backgroundColor: c.groundTop },
+  };
+}
+
+/** Root screens shared by all roles: `native` options, or the glass ones on a student's ground. */
+export function useSharedScreenOptions(native: NativeStackNavigationOptions): NativeStackNavigationOptions {
+  const glass = useGlassPushedScreenOptions();
+  return useOnGlass() ? glass : native;
 }
 
 /** Pushed scroll-view screen: iOS glass scroll-edge header; Android opaque bar. */
@@ -238,6 +292,9 @@ export function StaffHeaderAvatar({ href }: { href: Href }) {
 export function HeaderCloseButton({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
   const nav = useNavColors();
+  if (useOnGlass()) {
+    return <GlassCircleButton icon={X} onPress={onPress} accessibilityLabel={t("common.close")} />;
+  }
   return (
     <HeaderPressable onPress={onPress} accessibilityLabel={t("common.close")}>
       <AppIcon name="close" size={22} color={nav.headerTint} />

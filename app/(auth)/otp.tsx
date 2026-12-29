@@ -4,7 +4,9 @@
  * Same flow as Phase 0: 6-digit code (iOS / Android SMS autofill through
  * `oneTimeCode`), auto-verify on the 6th digit, 30s resend countdown (B6
  * `requestPhoneOtp`), dev stub, then `markFreshSignIn` →
- * `runPostLoginPipeline`. Liquid Glass look (light + dark) shared with
+ * `runPostLoginPipeline`. A rejected code is cleared so the next one can be
+ * typed at once, and the input stays editable while verifying, so the
+ * keyboard never closes and reopens. Liquid Glass look (light + dark) shared with
  * login: lockup + back, big title, one frosted card (number, code boxes,
  * Verify, Resend / Change number), Contact support below.
  */
@@ -14,9 +16,9 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, StyleSheet, Text, type TextInput, View } from "react-native";
 
-import { AuthBrandHeader, AuthCard, AuthScaffold, ContactSupportLink } from "@/components/auth/AuthChrome";
+import { AuthBrandHeader, AuthCard, AuthScaffold, AskWardenNote } from "@/components/auth/AuthChrome";
 import { OtpCodeInput } from "@/components/auth/OtpCodeInput";
-import { Banner, GlassIconWell, GlassLink, GlowButton, haptics, Reveal } from "@/design";
+import { Banner, GlassIconWell, GlassLink, GlowButton, haptics } from "@/design";
 import { otpSendErrorKey, otpVerifyErrorKey, postLoginErrorKey, reportAuthError } from "@/features/auth/auth-errors";
 import { markFreshSignIn } from "@/features/auth/biometric";
 import { requestPhoneOtp, verifyPhoneOtp } from "@/features/auth/phone-otp";
@@ -59,6 +61,9 @@ export default function OtpScreen() {
   const hiddenInputRef = useRef<TextInput>(null);
   const codeFieldRef = useRef<View>(null);
   const verifyingRef = useRef(false);
+  const resendingRef = useRef(false);
+  /** The code was accepted but the workspace failed to load: Verify only retries the load. */
+  const signedInRef = useRef(false);
   /** True once `enterApp` has replaced this screen (no more state updates). */
   const navigatedRef = useRef(false);
 
@@ -102,6 +107,7 @@ export default function OtpScreen() {
    * while it animates out (see login.tsx: QA 03 Fabric addViewAt crash).
    */
   async function enterApp() {
+    signedInRef.current = true;
     markFreshSignIn();
     haptics.success();
     const result = await runPostLoginPipeline({ force: true });
@@ -121,6 +127,11 @@ export default function OtpScreen() {
     setBusy(true);
     setError(null);
     try {
+      if (signedInRef.current) {
+        await enterApp();
+        return;
+      }
+
       if (isDevHardcodedOtp(token)) {
         await enterAppWithDevOtp(phone);
         await enterApp();
@@ -130,6 +141,7 @@ export default function OtpScreen() {
       if (DEV_OTP_STUB_ENABLED) {
         setError(t("auth.devOtpHint", { code: DEV_HARDCODED_OTP }));
         setCodeInvalid(true);
+        setOtp("");
         haptics.error();
         return;
       }
@@ -138,6 +150,7 @@ export default function OtpScreen() {
       if (verifyErr) {
         setError(t(otpVerifyErrorKey(verifyErr)));
         setCodeInvalid(true);
+        setOtp("");
         haptics.error();
         return;
       }
@@ -156,7 +169,8 @@ export default function OtpScreen() {
   }
 
   async function onResend() {
-    if (secondsLeft > 0) return;
+    if (secondsLeft > 0 || verifyingRef.current || resendingRef.current) return;
+    resendingRef.current = true;
     setBusy(true);
     setError(null);
     setCodeInvalid(false);
@@ -173,10 +187,12 @@ export default function OtpScreen() {
     } catch (e) {
       setError(t(otpSendErrorKey(e)));
     } finally {
+      resendingRef.current = false;
       setBusy(false);
     }
   }
 
+  /** Back to the login screen underneath, with the number still filled in. */
   function goBack() {
     if (router.canGoBack()) {
       router.back();
@@ -186,6 +202,8 @@ export default function OtpScreen() {
   }
 
   function onOtpChange(value: string) {
+    // Locked here rather than with `editable`, which would close the keyboard.
+    if (verifyingRef.current || resendingRef.current) return;
     const next = value.replace(/\D/g, "").slice(0, OTP_LENGTH);
     setOtp(next);
     if (error) setError(null);
@@ -199,78 +217,81 @@ export default function OtpScreen() {
   const displayPhone = formatDisplayPhone(phone);
 
   return (
-    <AuthScaffold scrollRef={kb.scrollRef} onScrollY={kb.onScroll}>
+    <AuthScaffold
+      scrollRef={kb.scrollRef}
+      onScrollY={kb.onScroll}
+      keyboardHeight={kb.keyboardHeight}
+      isCentered
+    >
       <AuthBrandHeader
         onBack={goBack}
         title={t("auth.otpTitle")}
         subtitle={t("login.otpHint", { count: OTP_LENGTH })}
       />
 
-      <Reveal index={0}>
-        <AuthCard>
-          <View style={styles.sentTo}>
-            <GlassIconWell icon={ShieldCheck} size={48} />
-            <View style={styles.sentToText}>
-              <Text style={[styles.sentToLabel, { color: c.inkSecondary }]} maxFontSizeMultiplier={1.4}>
-                {t("login.otpSentTo")}
-              </Text>
-              <Text
-                style={[styles.phone, { color: c.ink }]}
-                accessibilityLabel={displayPhone.split("").join(" ")}
-                maxFontSizeMultiplier={1.4}
-              >
-                {displayPhone}
-              </Text>
-            </View>
+      <AuthCard>
+        <View style={styles.sentTo}>
+          <GlassIconWell icon={ShieldCheck} size={48} />
+          <View style={styles.sentToText}>
+            <Text style={[styles.sentToLabel, { color: c.inkSecondary }]} maxFontSizeMultiplier={1.4}>
+              {t("login.otpSentTo")}
+            </Text>
+            <Text
+              style={[styles.phone, { color: c.ink }]}
+              accessibilityLabel={displayPhone.split("").join(" ")}
+              maxFontSizeMultiplier={1.4}
+            >
+              {displayPhone}
+            </Text>
           </View>
+        </View>
 
-          {DEV_OTP_STUB_ENABLED ? (
-            <Banner tone="info" description={t("auth.devOtpHint", { code: DEV_HARDCODED_OTP })} />
-          ) : null}
+        {DEV_OTP_STUB_ENABLED ? (
+          <Banner tone="info" description={t("auth.devOtpHint", { code: DEV_HARDCODED_OTP })} />
+        ) : null}
 
-          <OtpCodeInput
-            inputRef={hiddenInputRef}
-            fieldRef={codeFieldRef}
-            onFocus={() => kb.onFieldFocus(codeFieldRef)}
-            value={otp}
-            onChangeText={onOtpChange}
-            length={OTP_LENGTH}
-            isInvalid={codeInvalid}
+        <OtpCodeInput
+          inputRef={hiddenInputRef}
+          fieldRef={codeFieldRef}
+          onFocus={() => kb.onFieldFocus(codeFieldRef)}
+          value={otp}
+          onChangeText={onOtpChange}
+          length={OTP_LENGTH}
+          isInvalid={codeInvalid}
+          accessibilityLabel={t("auth.otpLabel")}
+          accessibilityHint={t("login.otpHint", { count: OTP_LENGTH })}
+        />
+
+        {error ? <Banner tone="danger" description={error} /> : null}
+
+        <GlowButton
+          label={t("auth.verifyOtp")}
+          tone="brand"
+          trailingIcon={ArrowRight}
+          trailingPlacement="edge"
+          isLoading={busy}
+          isDisabled={verifyDisabled}
+          onPress={() => void onVerify()}
+        />
+
+        <View style={styles.links}>
+          {secondsLeft > 0 ? (
+            <Text style={[styles.countdown, { color: c.inkSecondary }]} maxFontSizeMultiplier={1.4}>
+              {t("auth.resendIn", { seconds: secondsLeft })}
+            </Text>
+          ) : (
+            <GlassLink label={t("auth.resendOtp")} onPress={() => void onResend()} isDisabled={busy} size="sm" />
+          )}
+          <GlassLink
+            label={t("auth.changePhone")}
+            onPress={goBack}
             isDisabled={busy}
-            accessibilityLabel={t("auth.otpLabel")}
-            accessibilityHint={t("login.otpHint", { count: OTP_LENGTH })}
+            size="sm"
           />
+        </View>
+      </AuthCard>
 
-          {error ? <Banner tone="danger" description={error} /> : null}
-
-          <GlowButton
-            label={t("auth.verifyOtp")}
-            tone="brand"
-            trailingIcon={ArrowRight}
-            trailingPlacement="edge"
-            isLoading={busy}
-            isDisabled={verifyDisabled}
-            onPress={() => void onVerify()}
-          />
-
-          <View style={styles.links}>
-            {secondsLeft > 0 ? (
-              <Text style={[styles.countdown, { color: c.inkSecondary }]} maxFontSizeMultiplier={1.4}>
-                {t("auth.resendIn", { seconds: secondsLeft })}
-              </Text>
-            ) : (
-              <GlassLink label={t("auth.resendOtp")} onPress={() => void onResend()} isDisabled={busy} size="sm" />
-            )}
-            <GlassLink
-              label={t("auth.changePhone")}
-              onPress={() => router.replace(authRoutes.login)}
-              size="sm"
-            />
-          </View>
-        </AuthCard>
-      </Reveal>
-
-      <ContactSupportLink />
+      <AskWardenNote />
     </AuthScaffold>
   );
 }

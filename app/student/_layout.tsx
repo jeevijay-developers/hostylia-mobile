@@ -17,7 +17,7 @@ import { useTranslation } from "react-i18next";
 
 import { isFeesQueryKey } from "@/features/fees/keys";
 import { AgreementGate } from "@/features/student/AgreementGate";
-import { useInlineScreenOptions, useScrollEdgeScreenOptions } from "@/features/shell/header";
+import { useGlassPushedScreenOptions } from "@/features/shell/header";
 import { RoleShellGate, ShellError, ShellLoading } from "@/features/shell/RoleShellGate";
 import { useActiveStudentId } from "@/lib/student-queries";
 import { supabase } from "@/lib/supabase";
@@ -80,8 +80,7 @@ function useAgreementGate(userId: string | null, activeStudentId: string | null)
 function StudentShell() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const screenOptions = useInlineScreenOptions();
-  const scrollEdgeOptions = useScrollEdgeScreenOptions();
+  const screenOptions = useGlassPushedScreenOptions();
   const { data: resolved } = useResolvedRole();
   const userId = resolved?.userId ?? null;
 
@@ -113,13 +112,13 @@ function StudentShell() {
   return (
     <Stack screenOptions={screenOptions}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="profile" options={{ ...scrollEdgeOptions, title: t("student.profile") }} />
+      <Stack.Screen name="profile" options={{ title: t("student.profile") }} />
       <Stack.Screen name="profile-edit" options={{ title: t("student.profileEdit") }} />
-      <Stack.Screen name="kyc" options={{ ...scrollEdgeOptions, title: t("studentKyc.title") }} />
-      <Stack.Screen name="attendance" options={{ ...scrollEdgeOptions, title: t("attendance.title") }} />
-      <Stack.Screen name="leave" options={{ ...scrollEdgeOptions, title: t("leave.title") }} />
-      <Stack.Screen name="leave-detail" options={{ ...scrollEdgeOptions, title: t("leave.detail.title") }} />
-      <Stack.Screen name="give-notice" options={{ ...scrollEdgeOptions, title: t("moveOut.title") }} />
+      <Stack.Screen name="kyc" options={{ title: t("studentKyc.title") }} />
+      <Stack.Screen name="attendance" options={{ title: t("attendance.title") }} />
+      <Stack.Screen name="leave" options={{ title: t("leave.title") }} />
+      <Stack.Screen name="leave-detail" options={{ title: t("leave.detail.title") }} />
+      <Stack.Screen name="give-notice" options={{ title: t("moveOut.title") }} />
       <Stack.Screen name="settings" options={{ headerShown: false, title: t("student.profile") }} />
     </Stack>
   );

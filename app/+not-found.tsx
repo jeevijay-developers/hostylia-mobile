@@ -9,7 +9,7 @@ import { BrandLockup } from "@/design/BrandLockup";
 import { Button } from "@/design/Button";
 import { goBackOrReplace } from "@/lib/navigation";
 import { useReleaseSplash } from "@/lib/splash";
-import { useThemeColors } from "@/theme/use-theme-colors";
+import { useCSSColor, useThemeColors } from "@/theme/use-theme-colors";
 
 /**
  * Unknown route (often a cold-start deep link). Both buttons recover through
@@ -23,9 +23,11 @@ export default function NotFoundScreen() {
   useReleaseSplash();
   const router = useRouter();
   const colors = useThemeColors();
+  // Uniwind class names do not reach this third-party view.
+  const background = useCSSColor("background");
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={["top", "left", "right", "bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: background }} edges={["top", "left", "right", "bottom"]}>
       <View className="flex-1 items-center justify-center px-8">
         <BrandLockup height={32} isDecorative />
 

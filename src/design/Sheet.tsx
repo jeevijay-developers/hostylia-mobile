@@ -11,6 +11,10 @@
  *
  * Content sizes itself unless `snapPoints` are given. For long content use
  * `SheetScrollView` (gorhom's sheet-aware ScrollView) as the child.
+ *
+ * A closed sheet is not mounted at all: it mounts when it opens and unmounts
+ * once its closing slide has ended. So no sheet can appear before it is asked
+ * for, and one that was closed is always gone.
  */
 import {
   BottomSheetScrollView,
@@ -20,10 +24,11 @@ import {
 } from "@gorhom/bottom-sheet";
 import { BottomSheet } from "heroui-native";
 import { X } from "lucide-react-native";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Dimensions, Platform, StyleSheet, View } from "react-native";
 import Animated, {
+  Easing,
   measure,
   useAnimatedKeyboard,
   useAnimatedReaction,
@@ -39,6 +44,7 @@ import { GlassCircleButton } from "@/design/glass/GlassCircleButton";
 import { GlassSheetGround, SHEET_RADIUS } from "@/design/glass/GlassSheetGround";
 import { GlassSurface, hasLiquidGlass } from "@/design/GlassSurface";
 import { useOverlayPresence } from "@/design/overlay-presence";
+import { GlassGroundContext, useOnGlass } from "@/theme/glass-ground";
 import { useGlassUi } from "@/theme/use-theme-colors";
 
 /** Gorhom sheet-aware ScrollView: use as the Sheet child for long content. */
@@ -59,6 +65,21 @@ function LiquidGlassSheetBackground({ style, pointerEvents }: BottomSheetBackgro
 function PaintedSheetBackground({ style, pointerEvents }: BottomSheetBackgroundProps) {
   return <GlassSheetGround hasRim style={style} pointerEvents={pointerEvents} />;
 }
+
+/** Slide of the sheet: eased, never a spring, so it does not bounce. */
+const SHEET_MOTION = { duration: 260, easing: Easing.out(Easing.cubic) };
+
+/** A closed sheet unmounts after its closing slide (with some margin). */
+const UNMOUNT_DELAY_MS = 450;
+
+/**
+ * Fixed-detent sheets hold a `SheetScrollView` inside HeroUI's content view.
+ * That view registers itself as the sheet's (non-scrolling) content after the
+ * scroll view did, and gorhom then treats an upward drag as over-dragging the
+ * sheet, which locks the list: nothing scrolls. So the content view does not
+ * register itself, and the sheet cannot be dragged past its detent.
+ */
+const NO_REGISTRATION = () => undefined;
 
 /** Gap kept between the footer actions and the keyboard top. */
 const KEYBOARD_GAP = 8;
@@ -147,7 +168,27 @@ export type SheetProps = {
   contentClassName?: string;
 };
 
-export function Sheet({
+/** True from the first open until the closing slide has ended. */
+function useSheetMounted(isOpen: boolean): boolean {
+  const [isMounted, setMounted] = useState(isOpen);
+  // Mount in the same render as the open request.
+  if (isOpen && !isMounted) setMounted(true);
+  useEffect(() => {
+    if (isOpen || !isMounted) return;
+    const id = setTimeout(() => setMounted(false), UNMOUNT_DELAY_MS);
+    return () => clearTimeout(id);
+  }, [isOpen, isMounted]);
+  return isOpen || isMounted;
+}
+
+export function Sheet(props: SheetProps) {
+  const isMounted = useSheetMounted(props.isOpen);
+  // While open, nothing else (the notification priming sheet) slides up over it.
+  useOverlayPresence(props.isOpen);
+  return isMounted ? <MountedSheet {...props} /> : null;
+}
+
+function MountedSheet({
   isOpen,
   onOpenChange,
   title,
@@ -163,8 +204,8 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   const bottomPadding = Math.max(insets.bottom, 16) + 8;
   const fixedDetents = snapPoints !== undefined;
-  // While open, nothing else (the notification priming sheet) slides up over it.
-  useOverlayPresence(isOpen);
+  // The portal drops React context: hand the opener's look to the content.
+  const isOnGlass = useOnGlass();
 
   return (
     <BottomSheet isOpen={isOpen} onOpenChange={onOpenChange}>
@@ -175,7 +216,9 @@ export function Sheet({
         />
         <BottomSheet.Content
           snapPoints={snapPoints}
+          animationConfigs={SHEET_MOTION}
           enableDynamicSizing={!fixedDetents}
+          enableOverDrag={false}
           keyboardBehavior="interactive"
           keyboardBlurBehavior="restore"
           // Fixed detents: adjustResize, so gorhom leaves the sheet in place
@@ -196,6 +239,7 @@ export function Sheet({
           // Dynamic sizing must NOT be pinned (it measures the natural
           // content height).
           contentContainerProps={{
+            ...(fixedDetents ? { focusHook: NO_REGISTRATION } : null),
             style: [
               { paddingBottom: bottomPadding },
               fixedDetents ? styles.fill : null,
@@ -226,8 +270,10 @@ export function Sheet({
               ) : null}
             </View>
           ) : null}
-          {children}
-          {footer ? <View className="gap-2 pt-2">{footer}</View> : null}
+          <GlassGroundContext.Provider value={isOnGlass}>
+            {children}
+            {footer ? <View className="gap-2 pt-2">{footer}</View> : null}
+          </GlassGroundContext.Provider>
           <SheetOpenOnLayout isOpen={isOpen} />
           {isOpen && fixedDetents ? (
             <SheetKeyboardSpacer bottomPadding={bottomPadding} />

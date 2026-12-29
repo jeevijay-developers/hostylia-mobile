@@ -7,9 +7,8 @@
 import { FileText } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
 
-import { EmptyState, enterFromBelow, FrostCard, GlassSectionTitle, layoutTransition, Skeleton } from "@/design";
+import { EmptyState, FrostCard, GlassSectionTitle, Skeleton } from "@/design";
 
 import { InvoiceFilterBar, useInvoiceFilters, type PayInvoiceFlow, type useFeeDates } from "../components";
 import type { StudentInvoiceRow } from "../model";
@@ -52,8 +51,8 @@ export function GlassInvoiceBrowser({
             </FrostCard>
           ) : (
             <View style={styles.list}>
-              {visible.map((invoice, index) => (
-                <Animated.View key={invoice.id} entering={enterFromBelow(Math.min(index, 6))} layout={layoutTransition}>
+              {visible.map((invoice) => (
+                <View key={invoice.id}>
                   <GlassInvoiceRow
                     invoice={invoice}
                     today={today}
@@ -62,7 +61,7 @@ export function GlassInvoiceBrowser({
                     onPay={() => payFlow.pay(invoice)}
                     onOpen={() => onOpen(invoice.id)}
                   />
-                </Animated.View>
+                </View>
               ))}
             </View>
           )}

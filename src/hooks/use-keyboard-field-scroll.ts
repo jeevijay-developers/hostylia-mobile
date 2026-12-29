@@ -19,7 +19,7 @@ export function useKeyboardFieldScroll() {
       if (fieldBottom <= visibleBottom) return;
       scrollRef.current?.scrollTo({
         y: scrollYRef.current + (fieldBottom - visibleBottom),
-        animated: true,
+        animated: false,
       });
     });
   }

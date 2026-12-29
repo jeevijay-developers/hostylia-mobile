@@ -195,7 +195,7 @@ function HubBody({ props }: { props: StaffModuleProps }) {
   const chipX = useRef(new Map<OperationsSegment, number>());
   useEffect(() => {
     const x = chipX.current.get(segment);
-    if (x !== undefined) scrollRef.current?.scrollTo({ x: Math.max(0, x - 16), animated: true });
+    if (x !== undefined) scrollRef.current?.scrollTo({ x: Math.max(0, x - 16), animated: false });
   }, [segment]);
 
   return (

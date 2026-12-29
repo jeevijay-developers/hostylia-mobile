@@ -10,6 +10,7 @@
  *   show-password button) slots through HeroUI `InputGroup`.
  * - `errorMessage` turns the field invalid and replaces the description.
  * - `fieldRef` points at the wrapper View, for keyboard scroll helpers.
+ * - On the ambient glass ground it is a `GlassTextField`.
  */
 import {
   Description,
@@ -25,6 +26,8 @@ import type { BlurEvent, FocusEvent, TextInput, TextInputProps } from "react-nat
 import { View } from "react-native";
 
 import { cx } from "@/design/cx";
+import { GlassTextField } from "@/design/glass/GlassField";
+import { useOnGlass } from "@/theme/glass-ground";
 
 const MIN_FIELD_HEIGHT = 48;
 
@@ -44,7 +47,13 @@ export type TextInputFieldProps = Omit<TextInputProps, "style" | "editable"> & {
   className?: string;
 };
 
-export function TextInputField({
+export function TextInputField({ className, ...props }: TextInputFieldProps) {
+  if (!useOnGlass()) return <SolidTextInputField className={className} {...props} />;
+  const field = <GlassTextField {...props} />;
+  return className ? <View className={className}>{field}</View> : field;
+}
+
+function SolidTextInputField({
   label,
   description,
   errorMessage,

@@ -1,5 +1,6 @@
 /**
- * Full-screen KYC document viewer (web KycDocumentViewButton dialog).
+ * Full-screen KYC document viewer (web KycDocumentViewButton dialog), for
+ * reviewers and for a student opening their own document.
  *
  * - Signs a fresh 60 s URL with the reviewer's own session each time it opens
  *   (documents RLS + kyc-documents storage policies); Retry signs again.
@@ -118,7 +119,7 @@ export function KycDocumentViewer({
   return (
     <Modal
       visible={!!document}
-      animationType="fade"
+      animationType="none"
       presentationStyle="fullScreen"
       statusBarTranslucent
       navigationBarTranslucent

@@ -95,7 +95,6 @@ export function Avatar({
           source={{ uri, cacheKey: cacheKey ?? undefined }}
           placeholder={blurhash ? { blurhash } : undefined}
           contentFit="cover"
-          transition={150}
           cachePolicy="disk"
           recyclingKey={cacheKey ?? uri}
           onError={() => setFailed(true)}

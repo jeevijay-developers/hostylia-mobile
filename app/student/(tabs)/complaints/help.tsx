@@ -118,7 +118,7 @@ function ComplaintHelpScreen() {
   const [isRulesOpen, setRulesOpen] = useState(false);
 
   const showContact = () => {
-    scrollRef.current?.scrollTo({ y: Math.max(contactY.current - 12, 0), animated: true });
+    scrollRef.current?.scrollTo({ y: Math.max(contactY.current - 12, 0), animated: false });
     const header = contactHeaderRef.current;
     if (header) AccessibilityInfo.sendAccessibilityEvent(header, "focus");
   };

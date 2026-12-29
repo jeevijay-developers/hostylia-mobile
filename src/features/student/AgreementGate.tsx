@@ -40,6 +40,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BrandLockup } from "@/design/BrandLockup";
 import {
+  useInsetSurface,
+  AmbientGround,
   Banner,
   Button,
   Card,
@@ -96,13 +98,14 @@ type Failure =
   | { kind: "not_deployed" }
   | { kind: "error"; message: string; code: string | null };
 
-export function AgreementGate({
+function AgreementGateScreen({
   agreementId,
   status,
   templateVersion,
   onRecheck,
   onAccepted,
 }: AgreementGateProps) {
+  const inset = useInsetSurface();
   const { t } = useTranslation();
   const notify = useNotify();
   const openWebPage = useOpenWebPage();
@@ -185,7 +188,7 @@ export function AgreementGate({
   const canAccept = isSignable && hasReadToEnd && isChecked && !accept.isPending;
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1">
       <ScrollView
         className="flex-1"
         contentContainerClassName="gap-5 px-5"
@@ -228,7 +231,7 @@ export function AgreementGate({
           </View>
           <View
             className="rounded-xl bg-default p-4"
-            style={{ borderCurve: "continuous" }}
+            style={[{ borderCurve: "continuous" }, inset.box]}
             accessible
             accessibilityRole="text"
             accessibilityLanguage="en"
@@ -331,7 +334,7 @@ export function AgreementGate({
                 "mt-0.5 items-center justify-center rounded-md border-2",
                 isChecked ? "border-primary bg-primary" : "border-border bg-card",
               )}
-              style={{ width: 24, height: 24 }}
+              style={[{ width: 24, height: 24 }, isChecked ? inset.accent : inset.mark, !isChecked && inset.box && { backgroundColor: inset.box.backgroundColor }]}
             >
               {isChecked ? <Check size={15} color={onPrimary} strokeWidth={3} /> : null}
             </View>
@@ -352,5 +355,14 @@ export function AgreementGate({
         </GlassSurface>
       ) : null}
     </View>
+  );
+}
+
+/** On the ambient ground, like every screen it leads to. */
+export function AgreementGate(props: AgreementGateProps) {
+  return (
+    <AmbientGround>
+      <AgreementGateScreen {...props} />
+    </AmbientGround>
   );
 }

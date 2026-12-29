@@ -56,15 +56,26 @@ Do **not** invent a seventh role. Do **not** build Hostel Admin / Accountant / S
 - Brand teal/cyan tokens are for **brand mark / decorative brand accents**, not for paid/occupied/resolved status fills.
 - Status is always **color + icon**, never color alone.
 - Prefer Hostylia semantic naming over inventing parallel token sets.
-- Lucide (or Expo-compatible Lucide) for icons — no emoji as icons.
+- Lucide (or Expo-compatible Lucide) for icons — no emoji as icons. Only exception: the Google "G" on its sign-in button (`googleBrand` tokens, fixed by Google's guidelines).
 
 ---
 
 ## 6. Motion
 
-- Allowed: `react-native-reanimated` + `react-native-gesture-handler`.
-- **No Moti, no Lottie** in v1.
-- Motion must aid hierarchy or feedback (screen enter, press, list reorder). **No decorative animation** for its own sake (idle loops, gratuitous parallax, sparkle).
+**Pages, sheets and dialogs change smoothly; nothing inside a page moves or bounces** (owner decision 2026-12-29).
+
+- Pushed pages slide in with `PUSH_ANIMATION`, tabs and shells fade (`animation: "fade"`). Use the presets in `src/features/shell/header.tsx`; never `animation: "none"`.
+- `Sheet` slides with an eased 260 ms timing, never a spring. A closed sheet is not mounted, so it cannot appear by itself. `appAlert` and toasts fade.
+- No entrance animation, shimmer, sliding segment, scale or ripple inside a page. Press feedback is a tint or opacity change. Programmatic scrolls use `animated: false`. No `expo-image` `transition`.
+- The keyboard must not resize or move a header or card: keep layouts fixed and scroll the focused field into view.
+- Kept: loading spinners, pull-to-refresh, and direct finger tracking (sheet drag, row swipe, photo pinch).
+- No Moti, no Lottie.
+
+### Student surfaces
+
+- Every student screen stands on the ambient ground: `GlassScreen`, or `AmbientGround` around the route when the header comes from the Stack (`useGlassPushedScreenOptions`). Shared primitives (`Card`, `Button`, `Text`, `TextInputField`, `ListRow`, ...) then draw themselves in the glass look; boxes a screen draws itself use `useInsetSurface()`.
+- Cards and the tab bar have one even translucent fill and a rim: no sheen, no corner highlight, no shadow.
+- Confirmations use `appAlert` from `@/design`, never the native `Alert`.
 
 ---
 
@@ -80,7 +91,8 @@ Do **not** invent a seventh role. Do **not** build Hostel Admin / Accountant / S
 
 ## 8. Auth and session
 
-- Phone OTP + email/password only (same as web Auth project).
+- Phone OTP, email/password and Continue with Google (same Supabase Auth project as web).
+- Google sign-in is PKCE in the system browser (`src/features/auth/google-sign-in.ts`). Never set `flowType: "pkce"` on the shared client: it breaks password reset, which finishes on the web.
 - Persist session with **SecureStore**, not AsyncStorage.
 - Role redirect after login must match web destinations for the three mobile roles.
 - Logout: sign out Supabase + clear SecureStore session + clear Query cache.

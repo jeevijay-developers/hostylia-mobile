@@ -36,9 +36,10 @@ import {
 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 
 import {
+  appAlert,
   Banner,
   Button,
   Card,
@@ -252,7 +253,7 @@ export function SupportTicketScreen({ tenantId, ticketId }: { tenantId: string |
             setPhoto(null);
             notify.success(t("support.reply.sent"));
           }
-          requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
+          requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: false }));
         },
         onError: (e) => {
           haptics.error();
@@ -263,7 +264,7 @@ export function SupportTicketScreen({ tenantId, ticketId }: { tenantId: string |
   };
 
   const onClose = () => {
-    Alert.alert(t("support.close.title"), t("support.close.body"), [
+    appAlert(t("support.close.title"), t("support.close.body"), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("support.close.confirm"),

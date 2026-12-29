@@ -1,14 +1,14 @@
 /**
  * Login (Liquid Glass, light + dark).
  *
- * Lockup, "Welcome back", then one frosted card with two sign-in methods,
+ * Lockup, title, then one frosted card with two sign-in methods,
  * switched by the link under the button (as on web, a mobile number signs in
  * by OTP and a password goes with an email address):
  * - mobile (default): "+91" field → Send OTP (→ /otp)
  * - email: email + password with the eye toggle, Forgot password? → Sign in
- * Above the button: the Terms / Privacy consent checkbox (the button stays
- * disabled until it is ticked). Below the card: Contact support and the
- * biometric hint. All auth logic is unchanged: zod schemas from
+ * Below both: "or" and Continue with Google (`signInWithGoogle`), same consent.
+ * Above the button: the Terms / Privacy consent checkbox (required: tapping
+ * the button without it says so, instead of a dead button). Below the card: ask your warden. All auth logic is unchanged: zod schemas from
  * src/schemas/auth.ts, B6 `requestPhoneOtp`, `signInWithPassword` →
  * `markFreshSignIn` → `runPostLoginPipeline`, the neutral reset-password
  * notice and the dev OTP stub.
@@ -23,13 +23,14 @@ import {
   AuthBrandHeader,
   AuthCard,
   AuthScaffold,
-  ContactSupportLink,
+  AskWardenNote,
 } from "@/components/auth/AuthChrome";
 import { PasswordField, PhoneField } from "@/components/auth/AuthFields";
-import { BiometricHint } from "@/components/auth/BiometricHint";
+import { GoogleSignInButton, OrDivider } from "@/components/auth/GoogleSignInButton";
 import { TermsConsent } from "@/components/LegalLinks";
 import { Banner, GlassLink, GlassTextField, GlowButton } from "@/design";
 import {
+  googleSignInErrorKey,
   otpSendErrorKey,
   passwordSignInErrorKey,
   postLoginErrorKey,
@@ -37,6 +38,7 @@ import {
   resetPasswordErrorKey,
 } from "@/features/auth/auth-errors";
 import { markFreshSignIn } from "@/features/auth/biometric";
+import { signInWithGoogle } from "@/features/auth/google-sign-in";
 import { requestPhoneOtp } from "@/features/auth/phone-otp";
 import { authRoutes, runPostLoginPipeline } from "@/features/auth/post-login";
 import { useKeyboardFieldScroll } from "@/hooks/use-keyboard-field-scroll";
@@ -71,6 +73,8 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** Which button shows the spinner while `busy`. */
+  const [isGooglePending, setIsGooglePending] = useState(false);
   const [hasAgreed, setHasAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -104,13 +108,13 @@ export default function LoginScreen() {
   }
 
   async function onSendOtp() {
-    if (!hasAgreed) {
-      setError(t("auth.consentRequired"));
-      return;
-    }
     const parsed = phoneLoginSchema.safeParse({ phone });
     if (!parsed.success) {
       setError(t(firstIssueKey(parsed.error)));
+      return;
+    }
+    if (!hasAgreed) {
+      setError(t("auth.consentRequired"));
       return;
     }
     const e164 = parsed.data.phone;
@@ -136,13 +140,13 @@ export default function LoginScreen() {
   }
 
   async function onEmailSignIn() {
-    if (!hasAgreed) {
-      setError(t("auth.consentRequired"));
-      return;
-    }
     const parsed = emailLoginSchema.safeParse({ email, password });
     if (!parsed.success) {
       setError(t(firstIssueKey(parsed.error)));
+      return;
+    }
+    if (!hasAgreed) {
+      setError(t("auth.consentRequired"));
       return;
     }
     if (inFlight.current) return;
@@ -176,6 +180,39 @@ export default function LoginScreen() {
       // view ... already has a parent", which closes a release build (QA 03).
       // The button simply stays in its loading state until the screen unmounts.
       if (!navigated) setBusy(false);
+    }
+  }
+
+  async function onGoogleSignIn() {
+    if (!hasAgreed) {
+      setError(t("auth.consentRequired"));
+      return;
+    }
+    if (inFlight.current) return;
+    inFlight.current = true;
+    let navigated = false;
+    let isSignedIn = false;
+    setBusy(true);
+    setIsGooglePending(true);
+    setError(null);
+    setNotice(null);
+    try {
+      if ((await signInWithGoogle()) === "cancelled") return;
+      isSignedIn = true;
+      markFreshSignIn();
+      const result = await runPostLoginPipeline({ force: true });
+      navigated = true;
+      router.replace(result.href);
+    } catch (e) {
+      reportAuthError(e, "auth.googleSignIn");
+      setError(t(isSignedIn ? postLoginErrorKey(e) : googleSignInErrorKey(e)));
+    } finally {
+      inFlight.current = false;
+      // No state update after a successful replace: see onEmailSignIn.
+      if (!navigated) {
+        setBusy(false);
+        setIsGooglePending(false);
+      }
     }
   }
 
@@ -214,8 +251,16 @@ export default function LoginScreen() {
   }
 
   return (
-    <AuthScaffold scrollRef={kb.scrollRef} onScrollY={kb.onScroll}>
-      <AuthBrandHeader title={t("login.title")} subtitle={t("login.subtitle")} />
+    <AuthScaffold
+      scrollRef={kb.scrollRef}
+      onScrollY={kb.onScroll}
+      keyboardHeight={kb.keyboardHeight}
+      isCentered
+    >
+      <AuthBrandHeader
+        title={t("login.title")}
+        subtitle={t("login.subtitle")}
+      />
 
       {envMissing ? <Banner tone="danger" description={t("auth.missingEnv")} /> : null}
 
@@ -226,6 +271,7 @@ export default function LoginScreen() {
               fieldRef={phoneFieldRef}
               label={t("login.mobileLabel")}
               placeholder={t("login.mobilePlaceholder")}
+              description={t("login.phoneHelp")}
               value={phone}
               onChangeText={(v) => {
                 setPhone(sanitizePhoneKeystroke(v));
@@ -249,8 +295,8 @@ export default function LoginScreen() {
               tone="brand"
               trailingIcon={ArrowRight}
               trailingPlacement="edge"
-              isLoading={busy}
-              isDisabled={!hasAgreed}
+              isLoading={busy && !isGooglePending}
+              isDisabled={isGooglePending}
               onPress={() => void onSendOtp()}
               testID="login-primary-cta"
             />
@@ -324,8 +370,8 @@ export default function LoginScreen() {
               tone="brand"
               trailingIcon={ArrowRight}
               trailingPlacement="edge"
-              isLoading={busy}
-              isDisabled={!hasAgreed}
+              isLoading={busy && !isGooglePending}
+              isDisabled={isGooglePending}
               onPress={() => void onEmailSignIn()}
               testID="login-primary-cta"
             />
@@ -335,18 +381,24 @@ export default function LoginScreen() {
         {error ? <Banner tone="danger" description={error} /> : null}
         {notice ? <Banner tone="info" description={notice} /> : null}
 
-        <View style={styles.switch}>
+        <OrDivider />
+        <GoogleSignInButton
+          onPress={() => void onGoogleSignIn()}
+          isLoading={isGooglePending}
+          isDisabled={busy}
+        />
+
+        {/* <View style={styles.switch}>
           <GlassLink
             label={mode === "phone" ? t("login.usePassword") : t("login.useOtp")}
             onPress={switchMode}
             isDisabled={busy}
+            size="sm"
           />
-        </View>
+        </View> */}
       </AuthCard>
 
-      <ContactSupportLink />
-
-      <BiometricHint />
+      <AskWardenNote />
     </AuthScaffold>
   );
 }

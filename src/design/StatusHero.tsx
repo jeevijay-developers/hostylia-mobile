@@ -21,12 +21,10 @@
 import type { LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import Animated from "react-native-reanimated";
 
 import { Card } from "@/design/Card";
 import { cx } from "@/design/cx";
 import { IconWell } from "@/design/IconWell";
-import { fadeIn, layoutTransition } from "@/design/Reveal";
 import { Skeleton } from "@/design/Skeleton";
 import { Text } from "@/design/Text";
 import type { StatusTone } from "@/theme/status";
@@ -98,7 +96,7 @@ export function StatusHero({
       accessibilityHint={isPressable ? accessibilityHint : undefined}
     >
       {header}
-      <Animated.View key={stateKey ?? `${tone}-${title}`} entering={fadeIn} layout={layoutTransition}>
+      <View key={stateKey ?? `${tone}-${title}`}>
         <View
           className="flex-row items-center gap-4"
           accessible={!isPressable}
@@ -121,7 +119,7 @@ export function StatusHero({
             ) : null}
           </View>
         </View>
-      </Animated.View>
+      </View>
       {children ? <View className="gap-3">{children}</View> : null}
     </Card>
   );

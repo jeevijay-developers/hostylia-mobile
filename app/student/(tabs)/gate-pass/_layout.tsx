@@ -7,14 +7,14 @@
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 
-import { useInlineScreenOptions } from "@/features/shell/header";
+import { useGlassPushedScreenOptions } from "@/features/shell/header";
 
 /** A deep link straight to a pass still gets the list underneath (Back). */
 export const unstable_settings = { initialRouteName: "index" };
 
 export default function StudentGatePassStack() {
   const { t } = useTranslation();
-  const pushed = useInlineScreenOptions();
+  const pushed = useGlassPushedScreenOptions();
   return (
     <Stack screenOptions={pushed}>
       <Stack.Screen name="index" options={{ headerShown: false, title: t("student.gatePassTitle") }} />

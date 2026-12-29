@@ -16,11 +16,9 @@
 import type { LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
-import Animated from "react-native-reanimated";
 
 import { cx } from "@/design/cx";
 import { AppIcon } from "@/design/icons";
-import { fadeIn, layoutTransition } from "@/design/Reveal";
 import { Text } from "@/design/Text";
 import { toneSpecs, type StatusTone } from "@/theme/status";
 import { useCSSColor, useToneColors } from "@/theme/use-theme-colors";
@@ -93,7 +91,7 @@ function EventRow({ event, isLast }: { event: ActivityEvent; isLast: boolean }) 
     </View>
   );
   return (
-    <Animated.View entering={fadeIn} layout={layoutTransition}>
+    <View>
       {event.onPress ? (
         <Pressable
           onPress={event.onPress}
@@ -110,7 +108,7 @@ function EventRow({ event, isLast }: { event: ActivityEvent; isLast: boolean }) 
           {body}
         </View>
       )}
-    </Animated.View>
+    </View>
   );
 }
 
@@ -118,7 +116,7 @@ export function ActivityTimeline({ groups, className }: ActivityTimelineProps) {
   return (
     <View className={cx("gap-5", className)}>
       {groups.map((group) => (
-        <Animated.View key={group.key} layout={layoutTransition}>
+        <View key={group.key}>
           <View className="gap-3">
             <Text variant="caption1" color="muted" className="font-semibold uppercase tracking-wide" accessibilityRole="header">
               {group.label}
@@ -129,7 +127,7 @@ export function ActivityTimeline({ groups, className }: ActivityTimelineProps) {
               ))}
             </View>
           </View>
-        </Animated.View>
+        </View>
       ))}
     </View>
   );

@@ -12,6 +12,7 @@
 import { Toast, useToast, type ToastComponentProps, type ToastVariant } from "heroui-native";
 import { useCallback, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
+import { FadeIn, FadeOut } from "react-native-reanimated";
 
 import { GlassSurface } from "@/design/GlassSurface";
 import { haptics } from "@/design/haptics";
@@ -26,6 +27,12 @@ const VARIANT_TONE: Record<ToastVariant, StatusTone> = {
   success: "success",
   warning: "warning",
   danger: "danger",
+};
+
+/** A short fade in place of the library's springy slide. */
+const TOAST_FADE = {
+  entering: { top: FadeIn.duration(180), bottom: FadeIn.duration(180) },
+  exiting: { top: FadeOut.duration(160), bottom: FadeOut.duration(160) },
 };
 
 export type GlassToastProps = ToastComponentProps & {
@@ -44,6 +51,7 @@ export function GlassToast({ variant = "default", label, description, ...toastPr
       {...toastProps}
       variant={variant}
       isSwipeable
+      animation={TOAST_FADE}
       className="flex-row items-start gap-3 overflow-hidden border-0 bg-transparent"
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"

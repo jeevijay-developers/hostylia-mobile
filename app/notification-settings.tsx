@@ -52,6 +52,7 @@ import { Platform, StyleSheet, Switch, View } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  AmbientGround,
   Button,
   Card,
   IconWell,
@@ -65,7 +66,7 @@ import {
   haptics,
   useNotify,
 } from "@/design";
-import { useWorkspaceState } from "@/features/auth/use-workspace";
+import { useWorkspace, useWorkspaceState } from "@/features/auth/use-workspace";
 import { PUSH_CHANNEL_IDS, type PushChannelId } from "@/features/push/channels";
 import {
   askForPushPermission,
@@ -86,7 +87,7 @@ import {
 import { LOCAL_TEST_FLAG } from "@/features/push/presentation";
 import { pushStatusDetailKey, pushStatusVisual, usePushBackendLive } from "@/features/push/status";
 import { pushValueItems } from "@/features/push/value";
-import { useScrollEdgeScreenOptions } from "@/features/shell/header";
+import { useScrollEdgeScreenOptions, useSharedScreenOptions } from "@/features/shell/header";
 import { useRootOverlay } from "@/features/shell/root-overlay";
 import { useBackendCapability } from "@/lib/backend-capabilities";
 import {
@@ -113,7 +114,8 @@ const CHANNEL_ICON: Record<PushChannelId, LucideIcon> = {
 
 /** Inset hairline past a 32pt icon well (16 + 32 + 12). */
 function RowSeparator() {
-  return <View className="bg-separator" style={{ height: StyleSheet.hairlineWidth, marginLeft: 60 }} />;
+  const color = useCSSColor("separator");
+  return <View style={{ height: StyleSheet.hairlineWidth, marginLeft: 60, backgroundColor: color }} />;
 }
 
 function Group({ title, footer, children }: { title: string; footer?: string; children: ReactNode }) {
@@ -676,9 +678,9 @@ function DeviceSection({ permission }: { permission: PushPermission | null }) {
 
 // ─── Screen ─────────────────────────────────────────────────────────────────
 
-export default function NotificationSettingsScreen() {
+function NotificationSettingsScreen() {
   const { t } = useTranslation();
-  const headerOptions = useScrollEdgeScreenOptions();
+  const headerOptions = useSharedScreenOptions(useScrollEdgeScreenOptions());
   const overlay = useRootOverlay();
   const permission = usePushPermission();
   const allowed = isPushAllowed(permission);
@@ -703,5 +705,15 @@ export default function NotificationSettingsScreen() {
       <TestSection permission={permission} />
       <DeviceSection permission={permission} />
     </Screen>
+  );
+}
+
+/** Students get the glass look of their shell; staff and parents keep the native one. */
+export default function NotificationSettingsRoute() {
+  const isStudent = useWorkspace().role === "STUDENT";
+  return (
+    <AmbientGround isOn={isStudent}>
+      <NotificationSettingsScreen />
+    </AmbientGround>
   );
 }

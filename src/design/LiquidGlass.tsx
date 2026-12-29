@@ -4,14 +4,14 @@
  *
  * Layering (Liquid Glass rules):
  * - `AmbientBackground`: the content ground, a soft blue gradient with glows.
- * - `FrostCard` / `FrostPill`: CONTENT surfaces. A translucent tonal fill
- *   with a top sheen and a light rim, no live blur: glass is reserved for
- *   the navigation layer, and a blur under every card costs GPU time on
- *   Android for no visible gain over a smooth gradient.
+ * - `FrostCard` / `FrostPill`: CONTENT surfaces. One even translucent fill
+ *   and a light rim: no corner sheen, no shadow, no live blur (glass is
+ *   reserved for the navigation layer, and a blur under every card costs GPU
+ *   time on Android for no visible gain over a smooth gradient).
  * - `GlassChrome`: NAVIGATION surfaces (tab bar). Real Liquid Glass
  *   (`GlassView`) on iOS 26+, otherwise the same frosted recipe with a
  *   stronger fill so it reads as the layer above the cards. `flat` drops the
- *   glass, sheen and shadow: that is how buttons are drawn.
+ *   glass: that is how buttons are drawn.
  */
 import { GlassView } from "expo-glass-effect";
 import { useId, type ReactNode } from "react";
@@ -78,52 +78,36 @@ export function AmbientBackground() {
 
 // ─── Frosted content surfaces ───────────────────────────────────────────────
 
-/** Sheen + rim drawn inside a frosted surface. */
-function Sheen({ radius, strong = false }: { radius: number; strong?: boolean }) {
-  const c = useGlassUi();
-  const id = useSvgId("sh");
-  return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: "hidden" }]}>
-      <Svg width="100%" height="100%">
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="0.35" y2="1">
-            <Stop offset="0" stopColor={c.cardSheen} stopOpacity={strong ? 1 : 0.9} />
-            <Stop offset="0.55" stopColor={c.cardSheen} stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
-    </View>
-  );
-}
-
-export type FrostCardProps = Omit<PressableProps, "style" | "children"> & {
-  radius?: number;
-  style?: StyleProp<ViewStyle>;
-  /** Extra fill on top of the card fill (e.g. a nav-layer surface). */
-  fill?: string;
-  children?: ReactNode;
-};
-
-/**
- * Frosted content card: translucent fill, sheen, light rim, soft shadow.
- * Pressable when `onPress` is set (scales down slightly while pressed).
- */
-export function FrostCard({ radius = 20, style, fill, onPress, children, ...rest }: FrostCardProps) {
+/** The frosted card surface (fill + rim), shared by `FrostCard` and `Card` on glass. */
+export function useFrostSurface(radius: number, fill?: string): ViewStyle {
   const c = useGlassUi();
   const reduceTransparency = useReduceTransparency();
-  const surface: ViewStyle = {
+  return {
     borderRadius: radius,
     borderCurve: "continuous",
     borderWidth: 1,
     borderColor: c.cardRim,
     backgroundColor: reduceTransparency ? c.groundMid : (fill ?? c.cardFill),
-    boxShadow: `0px 6px 18px ${c.cardShadow}`,
   };
+}
+
+export type FrostCardProps = Omit<PressableProps, "style" | "children"> & {
+  radius?: number;
+  style?: StyleProp<ViewStyle>;
+  /** Replaces the card fill (e.g. a nav-layer surface). */
+  fill?: string;
+  children?: ReactNode;
+};
+
+/**
+ * Frosted content card: translucent fill and a light rim.
+ * Pressable when `onPress` is set (dims slightly while pressed).
+ */
+export function FrostCard({ radius = 20, style, fill, onPress, children, ...rest }: FrostCardProps) {
+  const surface = useFrostSurface(radius, fill);
   if (!onPress) {
     return (
       <View style={[surface, style]} {...(rest as object)}>
-        <Sheen radius={radius} />
         {children}
       </View>
     );
@@ -138,13 +122,12 @@ export function FrostCard({ radius = 20, style, fill, onPress, children, ...rest
       style={({ pressed }) => [surface, style, pressed && styles.pressed]}
       {...rest}
     >
-      <Sheen radius={radius} />
       {children}
     </Pressable>
   );
 }
 
-/** Small secondary capsule button ("View menu ›", "Request"). Flat: fill + rim, no sheen or shadow. */
+/** Small secondary capsule button ("View menu ›", "Request"). Flat: fill + rim. */
 export function FrostPill({
   onPress,
   accessibilityLabel,
@@ -185,7 +168,7 @@ export function FrostPill({
 
 /**
  * Navigation-layer surface (tab bar, header bell). iOS 26+: real Liquid
- * Glass. Elsewhere: a stronger frosted fill + sheen + rim.
+ * Glass. Elsewhere: a stronger frosted fill + rim. No sheen or shadow.
  */
 export function GlassChrome({
   radius,
@@ -193,16 +176,13 @@ export function GlassChrome({
   children,
   isInteractive = false,
   flat = false,
-  shadow = true,
 }: {
   radius: number;
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
   isInteractive?: boolean;
-  /** Plain fill + rim: no Liquid Glass, sheen or shadow (buttons). */
+  /** Plain fill + rim: no Liquid Glass (buttons). */
   flat?: boolean;
-  /** Drop shadow under the chrome (default on). The floating tab bar turns it off: no halo at the screen bottom. */
-  shadow?: boolean;
 }) {
   const c = useGlassUi();
   const scheme = useColorSchemeName();
@@ -210,7 +190,7 @@ export function GlassChrome({
   const shape: ViewStyle = { borderRadius: radius, borderCurve: "continuous" };
   if (hasLiquidGlass && !reduceTransparency && !flat) {
     return (
-      <View style={[shape, shadow ? { boxShadow: `0px 10px 28px ${c.cardShadow}` } : null, style]}>
+      <View style={[shape, style]}>
         <GlassView
           glassEffectStyle="regular"
           colorScheme={scheme}
@@ -231,12 +211,10 @@ export function GlassChrome({
           // No live blur here, so the nav layer gets a near-opaque frosted fill:
           // content scrolling underneath must never compete with its labels.
           backgroundColor: reduceTransparency ? c.groundMid : c.navFill,
-          ...(flat || !shadow ? null : { boxShadow: `0px 10px 28px ${c.cardShadow}` }),
         },
         style,
       ]}
     >
-      {flat ? null : <Sheen radius={radius} strong />}
       {children}
     </View>
   );
@@ -284,7 +262,7 @@ export function QrGlyph({ size = 24, color }: { size?: number; color: string; st
 }
 
 const styles = StyleSheet.create({
-  pressed: { opacity: 0.92, transform: [{ scale: 0.98 }] },
+  pressed: { opacity: 0.92 },
   pill: {
     minHeight: 34,
     paddingHorizontal: 16,

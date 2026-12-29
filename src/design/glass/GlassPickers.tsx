@@ -3,6 +3,7 @@
  * `DateField` / `TimeField` / `DateTimeField` behind glass picker buttons.
  * - `GlassDateTimeField`: a Date, a date button and a time button side by
  *   side (mockup 12: "18 Dec 2026 ›" "4:00 PM ›").
+ * - `GlassDateField`: one calendar day ("YYYY-MM-DD"), `DateField` on glass.
  *
  * Per platform (same picker APIs as the classic fields):
  * - Android: a `GlassSelectField` that mounts the Material 3 dialog
@@ -21,7 +22,9 @@ import { GlassFieldLabel, GlassFieldMessage, GlassFieldShell, GlassSelectField }
 import type { GlyphComponent } from "@/design/glass/shared";
 import { haptics } from "@/design/haptics";
 import { hasExpoUI } from "@/design/native-ui";
-import { useFormatters } from "@/lib/format";
+import { dateKeyToLocalDate, localDateToKey } from "@/design/picker-values";
+import { APP_LOCALE, useFormatters } from "@/lib/format";
+import { formatInProperty } from "@/lib/property-time";
 import { useColorSchemeName, useGlassUi } from "@/theme/use-theme-colors";
 
 type Mode = "date" | "time";
@@ -40,6 +43,8 @@ type PickerButtonProps = {
   stepMinutes: number;
   /** Half-width button (date + time side by side). */
   isCompact?: boolean;
+  /** Overrides the displayed value (a calendar day has no timezone). */
+  shownValue?: string;
 };
 
 /** One glass picker button for a date or a time of `value`. */
@@ -54,6 +59,7 @@ function GlassPickerButton({
   isInvalid,
   stepMinutes,
   isCompact = false,
+  shownValue,
 }: PickerButtonProps) {
   const { t } = useTranslation();
   const fmt = useFormatters();
@@ -61,7 +67,7 @@ function GlassPickerButton({
   const scheme = useColorSchemeName();
   const [isPicking, setPicking] = useState(false);
   const Icon = mode === "date" ? CalendarDays : Clock;
-  const shown = mode === "date" ? fmt.date(value) : fmt.time(value);
+  const shown = shownValue ?? (mode === "date" ? fmt.date(value) : fmt.time(value));
   const a11y =
     mode === "date"
       ? t("picker.changeDate", { label, value: shown })
@@ -229,6 +235,57 @@ export function GlassDateTimeField({ value, onChange, minimumDate, maximumDate, 
         </View>
       </View>
     </FieldFrame>
+  );
+}
+
+export type GlassDateFieldProps = SharedFieldProps & {
+  /** Calendar day, "YYYY-MM-DD". */
+  value: string;
+  onChange: (next: string) => void;
+  /** First and last selectable day ("YYYY-MM-DD"), inclusive. */
+  minimumDate?: string;
+  maximumDate?: string;
+  className?: string;
+  testID?: string;
+};
+
+/** Glass day picker (same value contract as `DateField`: keys, never instants). */
+export function GlassDateField({
+  value,
+  onChange,
+  minimumDate,
+  maximumDate,
+  isDisabled = false,
+  className,
+  testID,
+  ...frame
+}: GlassDateFieldProps) {
+  const shown = formatInProperty(value, null, { weekday: "short", day: "numeric", month: "short", year: "numeric" }, APP_LOCALE);
+  return (
+    <View className={className} testID={testID}>
+      <FieldFrame {...frame}>
+        <View style={styles.pair}>
+          <GlassPickerButton
+            mode="date"
+            value={dateKeyToLocalDate(value, 12)}
+            onChange={(next) => {
+              const key = localDateToKey(next);
+              if (key === value) return;
+              if (minimumDate && key < minimumDate) return;
+              if (maximumDate && key > maximumDate) return;
+              onChange(key);
+            }}
+            minimumDate={minimumDate ? dateKeyToLocalDate(minimumDate, 0) : undefined}
+            maximumDate={maximumDate ? dateKeyToLocalDate(maximumDate, 23, 59) : undefined}
+            label={frame.label}
+            isDisabled={isDisabled}
+            isInvalid={!!frame.errorMessage}
+            stepMinutes={1440}
+            shownValue={shown}
+          />
+        </View>
+      </FieldFrame>
+    </View>
   );
 }
 

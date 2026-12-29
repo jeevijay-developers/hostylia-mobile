@@ -1,6 +1,7 @@
 import { useCSSVariable, useUniwind } from "uniwind";
 
 import { resolveThemeColors, type ThemeColors } from "@/theme/colors";
+import { useOnGlass } from "@/theme/glass-ground";
 import { resolveToneColors, type StatusTone, type ToneColors } from "@/theme/status";
 import {
   brandGradient,
@@ -53,14 +54,27 @@ function toKebab(key: string): string {
   return key.replace(/([a-z])([A-Z0-9])/g, "$1-$2").toLowerCase();
 }
 
+/** The palette roles that have a glass counterpart (icons and lines on the ambient ground). */
+const GLASS_ROLE: Partial<Record<PaletteKey, keyof GlassUiColors>> = {
+  primary: "accentInk",
+  foreground: "ink",
+  mutedForeground: "inkSecondary",
+  destructive: "dangerInk",
+  border: "divider",
+  separator: "divider",
+};
+
 /**
  * One palette colour read live from the Uniwind CSS variable
  * (`--color-<kebab-key>`), so it also follows `ScopedTheme` and runtime
  * `Uniwind.updateCSSVariables`. Falls back to the token map when the
- * variable is unavailable (e.g. raw-only HeroUI keys like `field`).
+ * variable is unavailable (e.g. raw-only HeroUI keys like `field`). On the
+ * glass ground, text and line roles return the glass colour instead.
  */
 export function useCSSColor(key: PaletteKey): string {
   const value = useCSSVariable(`--color-${toKebab(key)}`);
   const scheme = useColorSchemeName();
+  const glassRole = useOnGlass() ? GLASS_ROLE[key] : undefined;
+  if (glassRole) return glassUi[scheme][glassRole];
   return typeof value === "string" && value.length > 0 ? value : palette[scheme][key];
 }

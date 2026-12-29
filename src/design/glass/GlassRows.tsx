@@ -22,6 +22,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 import { haptics } from "@/design/haptics";
 import { FrostCard, FrostPill } from "@/design/LiquidGlass";
 import { useGlassInk, type GlyphComponent } from "@/design/glass/shared";
+import { useGlassChipColors } from "@/design/glass/tone";
 import { useGlassUi } from "@/theme/use-theme-colors";
 
 // ─── Atoms ──────────────────────────────────────────────────────────────────
@@ -359,14 +360,7 @@ export function GlassChip({
   icon?: GlyphComponent;
   size?: "sm" | "md";
 }) {
-  const c = useGlassUi();
-  const colors = {
-    success: { bg: c.chipSuccessFill, fg: c.chipSuccessInk, rim: c.chipSuccessFill },
-    info: { bg: c.chipInfoFill, fg: c.chipInfoInk, rim: c.chipInfoFill },
-    neutral: { bg: c.chipNeutralFill, fg: c.chipNeutralInk, rim: c.chipNeutralRim },
-    warning: { bg: c.heroChipFill, fg: c.heroChipInk, rim: c.heroChipFill },
-    danger: { bg: c.heroDangerChipFill, fg: c.heroDangerChipInk, rim: c.heroDangerChipFill },
-  }[tone];
+  const colors = useGlassChipColors(tone);
   const isSmall = size === "sm";
   return (
     <View

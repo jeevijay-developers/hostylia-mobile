@@ -48,9 +48,12 @@ import {
 } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Linking, View } from "react-native";
+import { Linking, View } from "react-native";
 
 import {
+  useInsetSurface,
+  AmbientGround,
+  appAlert,
   Button,
   Card,
   EmptyState,
@@ -96,6 +99,7 @@ import {
   useRemoveProfilePhoto,
   type PickedAvatar,
 } from "@/features/profile/queries";
+import { KycDocumentViewer } from "@/features/staff/kyc/KycDocumentViewer";
 import { KycOverallBadge, KYC_OVERALL_VISUAL } from "@/features/student/kyc/components";
 import { useKycOverview } from "@/features/student/kyc/queries";
 import { kycTypeLabel } from "@/features/student/kyc/rules";
@@ -130,17 +134,19 @@ function placementOf(student: StudentSelf) {
 function PlacementStrip({ student }: { student: StudentSelf }) {
   const { t } = useTranslation();
   const p = placementOf(student);
+  const inset = useInsetSurface();
   const cells: Array<{ key: string; label: string; value: string | null }> = [
     { key: "building", label: t("profile.placement.building"), value: p.building },
     { key: "block", label: t("profile.placement.block"), value: p.block },
     { key: "room", label: t("profile.placement.room"), value: p.room },
   ];
   return (
-    <View className="flex-row overflow-hidden rounded-2xl border border-border bg-surface-secondary">
+    <View className="flex-row overflow-hidden rounded-2xl border border-border bg-surface-secondary" style={inset.box}>
       {cells.map((cell, index) => (
         <View
           key={cell.key}
           className={index > 0 ? "min-w-0 flex-1 border-l border-border px-3 py-2.5" : "min-w-0 flex-1 px-3 py-2.5"}
+          style={inset.line}
           accessible
           accessibilityLabel={`${cell.label}, ${cell.value ?? t("profile.notAssigned")}`}
         >
@@ -160,6 +166,7 @@ function StudentProfileScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const notify = useNotify();
+  const inset = useInsetSurface();
   const signOut = useSignOut();
   const params = useLocalSearchParams<{ tab?: string }>();
   const tab = profileTab(params.tab);
@@ -182,6 +189,7 @@ function StudentProfileScreen() {
   const removePhoto = useRemoveProfilePhoto(student?.id ?? null);
   const [isPhotoSheetOpen, setPhotoSheetOpen] = useState(false);
   const [isViewerOpen, setViewerOpen] = useState(false);
+  const [openDocument, setOpenDocument] = useState<{ id: string; documentType: string } | null>(null);
 
   if (!perms.isLoading && !canView) {
     return (
@@ -285,7 +293,7 @@ function StudentProfileScreen() {
 
   const confirmRemovePhoto = () => {
     setPhotoSheetOpen(false);
-    Alert.alert(t("profile.photo.removeTitle"), t("profile.photo.removeBody"), [
+    appAlert(t("profile.photo.removeTitle"), t("profile.photo.removeBody"), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("profile.photo.remove"),
@@ -302,7 +310,7 @@ function StudentProfileScreen() {
   };
 
   const confirmSignOut = () => {
-    Alert.alert(t("common.signOut"), t("common.signOutConfirm"), [
+    appAlert(t("common.signOut"), t("common.signOutConfirm"), [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("common.signOut"), style: "destructive", onPress: () => void signOut() },
     ]);
@@ -552,7 +560,7 @@ function StudentProfileScreen() {
                     {t("studentKyc.docs.none")}
                   </Text>
                 ) : (
-                  <View className="overflow-hidden rounded-2xl border border-border">
+                  <View className="overflow-hidden rounded-2xl border border-border" style={inset.box}>
                     {kyc.docs.map((doc, index) => (
                       <View key={doc.id}>
                         {index > 0 ? <ListSeparator /> : null}
@@ -565,6 +573,9 @@ function StudentProfileScreen() {
                           }
                           trailing={<StatusBadge status={doc.verification_status} />}
                           trailingAccessibilityLabel={statusBadgeLabel(t, doc.verification_status)}
+                          hasChevron
+                          accessibilityHint={t("staffKyc.viewHint")}
+                          onPress={() => setOpenDocument({ id: doc.id, documentType: doc.document_type })}
                         />
                       </View>
                     ))}
@@ -666,6 +677,8 @@ function StudentProfileScreen() {
         </View>
       </Sheet>
 
+      <KycDocumentViewer document={openDocument} onClose={() => setOpenDocument(null)} />
+
       <ProfilePhotoViewer
         isOpen={isViewerOpen}
         onClose={() => setViewerOpen(false)}
@@ -676,4 +689,10 @@ function StudentProfileScreen() {
   );
 }
 
-export default StudentProfileScreen;
+export default function StudentProfileRoute() {
+  return (
+    <AmbientGround>
+      <StudentProfileScreen />
+    </AmbientGround>
+  );
+}

@@ -8,14 +8,17 @@
  *   so every chip group in the app reads the same.
  * - `accessibilityLabel` overrides the spoken label when the visible one is
  *   abbreviated (e.g. "4h" → "Back after 4 hours").
+ * - On the ambient glass ground it is a `GlassChoiceChip`.
  */
 import type { LucideIcon } from "lucide-react-native";
 import { Pressable } from "react-native";
 
 import { cx } from "@/design/cx";
+import { GlassChoiceChip } from "@/design/glass/GlassChoiceChip";
 import { haptics } from "@/design/haptics";
 import { Text } from "@/design/Text";
 import { MIN_TOUCH_TARGET } from "@/theme/tokens";
+import { useOnGlass } from "@/theme/glass-ground";
 import { useCSSColor } from "@/theme/use-theme-colors";
 
 export interface ChoiceChipProps {
@@ -28,7 +31,11 @@ export interface ChoiceChipProps {
   accessibilityHint?: string;
 }
 
-export function ChoiceChip({
+export function ChoiceChip(props: ChoiceChipProps) {
+  return useOnGlass() ? <GlassChoiceChip {...props} /> : <SolidChoiceChip {...props} />;
+}
+
+function SolidChoiceChip({
   label,
   isSelected,
   onPress,

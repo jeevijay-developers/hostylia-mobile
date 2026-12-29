@@ -7,18 +7,13 @@
  * deliberate.
  *
  * Tiles are buttons with a light selection haptic; the label (+ subtitle) is
- * the accessible name, `hint` the accessibility hint. Entrance is staggered
- * with the shared Reveal motion (Reduce Motion respected) unless the caller
- * already reveals the whole grid (`isStaggered={false}`), so tiles never rise
- * twice.
+ * the accessible name, `hint` the accessibility hint.
  */
 import { ChevronRight, type LucideIcon } from "lucide-react-native";
 import { View } from "react-native";
-import Animated from "react-native-reanimated";
 
 import { Card } from "@/design/Card";
 import { IconWell } from "@/design/IconWell";
-import { enterFromBelow, layoutTransition } from "@/design/Reveal";
 import { Text } from "@/design/Text";
 import type { StatusTone } from "@/theme/status";
 import { useCSSColor } from "@/theme/use-theme-colors";
@@ -39,8 +34,6 @@ export type ActionGridProps = {
   actions: readonly ActionItem[];
   /** Spoken group label (e.g. "Quick actions"). */
   accessibilityLabel?: string;
-  /** Per-tile entrance stagger. Off when the grid sits inside a `Reveal`. */
-  isStaggered?: boolean;
 };
 
 function WideTile({ action }: { action: ActionItem }) {
@@ -69,7 +62,7 @@ function WideTile({ action }: { action: ActionItem }) {
   );
 }
 
-export function ActionGrid({ actions, accessibilityLabel, isStaggered = true }: ActionGridProps) {
+export function ActionGrid({ actions, accessibilityLabel }: ActionGridProps) {
   if (actions.length === 0) return null;
   const isOdd = actions.length % 2 === 1;
   return (
@@ -82,10 +75,8 @@ export function ActionGrid({ actions, accessibilityLabel, isStaggered = true }: 
       {actions.map((action, index) => {
         const isWide = isOdd && index === actions.length - 1;
         return (
-          <Animated.View
+          <View
             key={action.key}
-            entering={isStaggered ? enterFromBelow(index) : undefined}
-            layout={layoutTransition}
             style={{ width: isWide ? "100%" : "50%", padding: 6 }}
           >
             {isWide ? (
@@ -111,7 +102,7 @@ export function ActionGrid({ actions, accessibilityLabel, isStaggered = true }: 
                 </View>
               </Card>
             )}
-          </Animated.View>
+          </View>
         );
       })}
     </View>

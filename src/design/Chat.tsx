@@ -20,11 +20,9 @@
 import { Check, CheckCheck, SendHorizontal, type LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
-import Animated from "react-native-reanimated";
 
 import { cx } from "@/design/cx";
 import { haptics } from "@/design/haptics";
-import { enterFromBelow } from "@/design/Reveal";
 import { Skeleton } from "@/design/Skeleton";
 import { Text } from "@/design/Text";
 import type { StatusTone } from "@/theme/status";
@@ -112,9 +110,9 @@ export function ChatBubble({
   );
   if (!isNew) return content;
   return (
-    <Animated.View entering={enterFromBelow(0)} style={{ alignSelf: isMine ? "flex-end" : "flex-start", maxWidth: "100%" }}>
+    <View style={{ alignSelf: isMine ? "flex-end" : "flex-start", maxWidth: "100%" }}>
       {content}
-    </Animated.View>
+    </View>
   );
 }
 

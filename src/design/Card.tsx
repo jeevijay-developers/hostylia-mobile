@@ -1,19 +1,23 @@
 /**
- * Card: a SOLID tonal content surface (never glass). Matches the web
- * `rounded-2xl border bg-card` card, with the iOS continuous corner.
+ * Card: a SOLID tonal content surface. Matches the web
+ * `rounded-2xl border bg-card` card, with the iOS continuous corner. On the
+ * ambient glass ground it is the same translucent surface as `FrostCard`.
  *
  * - `<Card>` is static.
  * - `<Card onPress>` becomes a button with platform press feedback: a
- *   subtle scale plus an iOS highlight or an Android ripple, and an
+ *   highlight, and an
  *   optional haptic. Give it an `accessibilityLabel` when its text alone
  *   does not describe the action.
  */
 import { PressableFeedback } from "heroui-native";
 import type { ReactNode } from "react";
-import { Platform, View, type GestureResponderEvent, type ViewProps } from "react-native";
+import { View, type GestureResponderEvent, type ViewProps, type ViewStyle } from "react-native";
 
 import { cx } from "@/design/cx";
 import { haptics, type HapticKind } from "@/design/haptics";
+import { useFrostSurface } from "@/design/LiquidGlass";
+import { useOnGlass } from "@/theme/glass-ground";
+import { useGlassUi } from "@/theme/use-theme-colors";
 
 export type CardSurface = "card" | "secondary";
 
@@ -23,6 +27,25 @@ const SURFACE_CLASS: Record<CardSurface, string> = {
 };
 
 const CONTINUOUS = { borderCurve: "continuous" as const };
+
+const GLASS_RADIUS: Record<CardSurface, number> = { card: 22, secondary: 16 };
+
+/** The surface of a card: classes off glass, the frosted style on it (a caller's own `bg-*` / `border-*` colour wins). */
+function useCardSurface(surface: CardSurface, className: string | undefined): { classes: string; style: ViewStyle } {
+  const isGlass = useOnGlass();
+  const c = useGlassUi();
+  const frost = useFrostSurface(GLASS_RADIUS[surface], surface === "secondary" ? c.fieldFill : undefined);
+  if (!isGlass) return { classes: cx("rounded-card", SURFACE_CLASS[surface]), style: CONTINUOUS };
+  const { backgroundColor, borderColor, ...shape } = frost;
+  return {
+    classes: "",
+    style: {
+      ...shape,
+      ...(/(^|\s)bg-/.test(className ?? "") ? null : { backgroundColor }),
+      ...(/(^|\s)border-/.test(className ?? "") ? null : { borderColor }),
+    },
+  };
+}
 
 type CardBaseProps = {
   children?: ReactNode;
@@ -56,11 +79,12 @@ export function Card({
   ...rest
 }: CardProps) {
   // Edge-to-edge cards clip their rows/media to the rounded corners.
-  const classes = cx("rounded-card", SURFACE_CLASS[surface], padded ? "p-4" : "overflow-hidden", className);
+  const look = useCardSurface(surface, className);
+  const classes = cx(look.classes, padded ? "p-4" : "overflow-hidden", className);
 
   if (!onPress && !onLongPress) {
     return (
-      <View className={classes} style={[CONTINUOUS, style]} accessibilityRole={accessibilityRole} {...rest}>
+      <View className={classes} style={[look.style, style]} accessibilityRole={accessibilityRole} {...rest}>
         {children}
       </View>
     );
@@ -69,11 +93,11 @@ export function Card({
   return (
     <PressableFeedback
       className={cx("overflow-hidden", classes)}
-      style={[CONTINUOUS, style]}
+      style={[look.style, style]}
       accessibilityRole={accessibilityRole ?? "button"}
       accessibilityState={{ disabled: isDisabled }}
       isDisabled={isDisabled}
-      animation={{ scale: { value: 0.985 } }}
+      animation={false}
       onPress={(event) => {
         if (haptic) haptics[haptic]();
         onPress?.(event);
@@ -81,7 +105,7 @@ export function Card({
       onLongPress={onLongPress}
       {...rest}
     >
-      {Platform.OS === "android" ? <PressableFeedback.Ripple /> : <PressableFeedback.Highlight />}
+      <PressableFeedback.Highlight />
       {children}
     </PressableFeedback>
   );

@@ -46,14 +46,12 @@ import {
 import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
-import Animated from "react-native-reanimated";
 
 import {
   ActionGrid,
   Card,
   EmptyState,
   Eyebrow,
-  layoutTransition,
   Reveal,
   Screen,
   SectionHeader,
@@ -447,9 +445,9 @@ function ParentHome({ child, scope }: { child: ParentChild; scope: ParentScope }
             {tileRows.map((row) => (
               <View key={row.map((tile) => tile.key).join("-")} className="flex-row gap-3">
                 {row.map((tile) => (
-                  <Animated.View key={tile.key} style={{ flex: 1 }} layout={layoutTransition}>
+                  <View key={tile.key} style={{ flex: 1 }}>
                     {tile.render(row.length === 1)}
-                  </Animated.View>
+                  </View>
                 ))}
               </View>
             ))}
@@ -476,7 +474,7 @@ function ParentHome({ child, scope }: { child: ParentChild; scope: ParentScope }
       <Reveal index={6}>
         <View className="gap-3">
           <SectionHeader title={t("parentHome.actions.title")} />
-          <ActionGrid actions={actions} accessibilityLabel={t("parentHome.actions.title")} isStaggered={false} />
+          <ActionGrid actions={actions} accessibilityLabel={t("parentHome.actions.title")} />
         </View>
       </Reveal>
 

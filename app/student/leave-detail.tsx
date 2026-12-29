@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import {
+  AmbientGround,
   Banner,
   Card,
   EmptyState,
@@ -184,8 +185,10 @@ function StudentLeaveDetailScreen() {
 
 export default function StudentLeaveDetailRoute() {
   return (
-    <StudentKycGate>
-      <StudentLeaveDetailScreen />
-    </StudentKycGate>
+    <AmbientGround>
+      <StudentKycGate>
+        <StudentLeaveDetailScreen />
+      </StudentKycGate>
+    </AmbientGround>
   );
 }

@@ -4,7 +4,9 @@
  * Material rules (V2-PLAN §5):
  * - Glass (`GlassSurface`) only on the floating navigation layer: headers,
  *   toolbars, floating actions, sheets, toasts. NEVER on content cards.
- * - Content sits on solid tonal surfaces: `Card`, `StatTile`, `ListRow`.
+ * - Content sits on solid tonal surfaces: `Card`, `StatTile`, `ListRow`. On
+ *   the student ambient ground they draw themselves in the glass look.
+ * - Confirmations use `appAlert` (never the native `Alert`).
  * - Status is colour + icon: `StatusBadge` / `TonePill` (src/theme/status.ts).
  * - The brand gradient is for the brand mark and the occupancy visual only.
  * - Touch targets ≥ 44pt; icon-only buttons need an accessibilityLabel.
@@ -35,7 +37,9 @@ export {
 } from "./Chat";
 export { ChoiceChip, type ChoiceChipProps } from "./ChoiceChip";
 export { ContactActions, type ContactAction, type ContactActionsProps } from "./ContactActions";
+export { AppDialogHost, appAlert, type AppAlertButton } from "./AppDialog";
 export { cx } from "./cx";
+export { useInsetSurface, type InsetSurface } from "./inset-surface";
 export { DateField, type DateFieldProps } from "./DateField";
 export { DateTimeField, type DateTimeFieldProps } from "./DateTimeField";
 export { EmptyState, type EmptyStateAction, type EmptyStateProps } from "./EmptyState";
@@ -95,7 +99,7 @@ export {
   type GlassSelectFieldProps,
   type GlassTextFieldProps,
 } from "./glass/GlassField";
-export { GlassDateTimeField, type GlassDateTimeFieldProps } from "./glass/GlassPickers";
+export { GlassDateField, GlassDateTimeField, type GlassDateFieldProps, type GlassDateTimeFieldProps } from "./glass/GlassPickers";
 export {
   DashedAddTile,
   GlassCheckbox,
@@ -108,6 +112,7 @@ export {
 } from "./glass/GlassControls";
 export { GlassCityBackdrop, type GlassCityBackdropProps } from "./glass/GlassCityBackdrop";
 export {
+  GlassHeaderRow,
   GlassScreenHeader,
   TabRootHeader,
   type GlassScreenHeaderProps,
@@ -117,7 +122,7 @@ export {
 export { AmbientGround, GlassScreen, type GlassScreenProps } from "./glass/GlassScreen";
 export { GlassSheetGround, SHEET_RADIUS } from "./glass/GlassSheetGround";
 export { GlassHeroButton, GlassHeroSurface } from "./glass/GlassHero";
-export { glassChipTone, useGlassToneGlyph } from "./glass/tone";
+export { glassChipTone, useGlassChipColors, useGlassToneGlyph } from "./glass/tone";
 export { ListRow, ListSeparator, type ListRowProps, type SwipeAction } from "./ListRow";
 export { LiveIndicator, type LiveIndicatorProps } from "./LiveIndicator";
 export { MetricStrip, type MetricStripItem, type MetricStripProps } from "./MetricStrip";
@@ -131,7 +136,7 @@ export {
   type ScreenBottomInset,
   type ScreenProps,
 } from "./Screen";
-export { Reveal, enterFromBelow, fadeIn, fadeOut, layoutTransition } from "./Reveal";
+export { Reveal } from "./Reveal";
 export { SectionHeader, type SectionHeaderProps } from "./SectionHeader";
 export { SegmentedControl, type SegmentOption, type SegmentedControlProps } from "./SegmentedControl";
 export { Sheet, SheetScrollView, type SheetProps } from "./Sheet";

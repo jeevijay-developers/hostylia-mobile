@@ -24,11 +24,13 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Avatar, Button, Card, IconWell, Text, TonePill } from "@/design";
+import { useInsetSurface, Avatar, Button, Card, IconWell, Text, TonePill } from "@/design";
+import { useAquaFill } from "@/design/glass/GlowButton";
 import { useAvatarUrl } from "@/lib/avatar";
+import { useOnGlass } from "@/theme/glass-ground";
 import type { StatusTone } from "@/theme/status";
 import { mediaOverlay } from "@/theme/tokens";
-import { useCSSColor } from "@/theme/use-theme-colors";
+import { useCSSColor, useGlassUi } from "@/theme/use-theme-colors";
 
 import { studentStatus, type StudentStatus } from "./model";
 
@@ -133,6 +135,7 @@ export interface InfoItem {
 export function InfoRows({ items }: { items: readonly InfoItem[] }) {
   const { t } = useTranslation();
   const muted = useCSSColor("mutedForeground");
+  const separator = useCSSColor("separator");
   return (
     <View className="pb-1">
       {items.map((item, index) => {
@@ -164,7 +167,7 @@ export function InfoRows({ items }: { items: readonly InfoItem[] }) {
         return (
           <Fragment key={item.key}>
             {index > 0 ? (
-              <View className="bg-separator" style={{ height: StyleSheet.hairlineWidth, marginLeft: 46 }} />
+              <View style={{ height: StyleSheet.hairlineWidth, marginLeft: 46, backgroundColor: separator }} />
             ) : null}
             {item.onPress && !isEmpty ? (
               <Pressable
@@ -192,9 +195,11 @@ export function InfoRows({ items }: { items: readonly InfoItem[] }) {
 export function EditingLockedNote() {
   const { t } = useTranslation();
   const muted = useCSSColor("mutedForeground");
+  const inset = useInsetSurface();
   return (
     <View
       className="flex-row items-start gap-2 rounded-2xl border border-border bg-surface-secondary px-3 py-3"
+      style={inset.box}
       accessible
       accessibilityLabel={t("profile.editingLocked")}
     >
@@ -223,6 +228,9 @@ export function ProfileAvatar({
   const { t } = useTranslation();
   const uri = useAvatarUrl(path);
   const onPrimary = useCSSColor("primaryForeground");
+  const isGlass = useOnGlass();
+  const c = useGlassUi();
+  const aqua = useAquaFill();
   const avatar = <Avatar name={name} uri={uri} cacheKey={path} size="xl" isDecorative />;
   return (
     <View style={{ width: 88, height: 88 }}>
@@ -245,9 +253,12 @@ export function ProfileAvatar({
           accessibilityLabel={t("profile.photo.options")}
           hitSlop={6}
           className="absolute items-center justify-center rounded-full border-2 border-card bg-primary active:opacity-80"
-          style={{ right: -6, bottom: -6, width: 44, height: 44 }}
+          style={[
+            { right: -6, bottom: -6, width: 44, height: 44 },
+            isGlass && { backgroundColor: aqua, borderColor: c.groundTop },
+          ]}
         >
-          <Camera size={18} color={onPrimary} strokeWidth={2.2} />
+          <Camera size={18} color={isGlass ? c.buttonInk : onPrimary} strokeWidth={2.2} />
         </Pressable>
       ) : null}
     </View>
@@ -270,7 +281,7 @@ export function ProfilePhotoViewer({
   const insets = useSafeAreaInsets();
   const uri = useAvatarUrl(isOpen ? path : null);
   return (
-    <Modal visible={isOpen} animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={onClose}>
+    <Modal visible={isOpen} animationType="none" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: mediaOverlay.backdrop }}>
         {uri ? (
           <Image

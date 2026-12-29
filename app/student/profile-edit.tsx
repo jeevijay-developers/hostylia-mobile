@@ -21,6 +21,8 @@ import { Pressable, View } from "react-native";
 
 import { KeyboardAwareField, KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import {
+  useInsetSurface,
+  AmbientGround,
   Banner,
   Button,
   Card,
@@ -111,6 +113,7 @@ function ProfileEditForm({
   initial: ProfileDraft;
 }) {
   const { t } = useTranslation();
+  const inset = useInsetSurface();
   const router = useRouter();
   const notify = useNotify();
   const bottomPadding = useScreenBottomPadding("safe");
@@ -340,7 +343,7 @@ function ProfileEditForm({
                     accessibilityRole="button"
                     accessibilityLabel={t("profile.form.useCourse", { course: c })}
                     className="items-center justify-center rounded-full border border-border bg-card px-3 active:opacity-70"
-                    style={{ minHeight: 44 }}
+                    style={[{ minHeight: 44 }, inset.box]}
                   >
                     <Text variant="footnote">{c}</Text>
                   </Pressable>
@@ -384,7 +387,7 @@ function ProfileEditForm({
   );
 }
 
-export default function StudentProfileEditScreen() {
+function StudentProfileEditScreen() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ section?: string }>();
   const section = profileSection(params.section) ?? "personal";
@@ -443,5 +446,13 @@ export default function StudentProfileEditScreen() {
       student={student}
       initial={draftFromRecords(student, profile)}
     />
+  );
+}
+
+export default function StudentProfileEditRoute() {
+  return (
+    <AmbientGround>
+      <StudentProfileEditScreen />
+    </AmbientGround>
   );
 }

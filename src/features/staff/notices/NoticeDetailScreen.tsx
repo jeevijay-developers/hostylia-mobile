@@ -29,9 +29,10 @@ import {
 } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 import {
+  appAlert,
   Banner,
   Button,
   Card,
@@ -103,7 +104,7 @@ export function NoticeDetailScreen({ role, tenantId, propertyId, blockId, permis
   const confirmArchive = (n: StaffNotice) => {
     const phase = noticePhase(n, Date.now());
     haptics.warning();
-    Alert.alert(
+    appAlert(
       phase === "SCHEDULED" ? t("staffNotices.archive.titleCancel") : t("staffNotices.archive.title"),
       phase === "SCHEDULED" ? t("staffNotices.archive.bodyCancel") : t("staffNotices.archive.body"),
       [
@@ -131,7 +132,7 @@ export function NoticeDetailScreen({ role, tenantId, propertyId, blockId, permis
   const confirmDelete = (n: StaffNotice) => {
     const phase = noticePhase(n, Date.now());
     haptics.warning();
-    Alert.alert(
+    appAlert(
       t("staffNotices.delete.title"),
       phase === "SCHEDULED"
         ? t("staffNotices.delete.bodyScheduled", { title: n.title })

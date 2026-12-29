@@ -34,7 +34,7 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
@@ -142,10 +142,10 @@ function ZoomablePhoto({
     .onEnd(() => {
       savedScale.value = scale.value;
       if (scale.value <= 1.01) {
-        scale.value = withTiming(1);
+        scale.value = 1;
         savedScale.value = 1;
-        tx.value = withTiming(0);
-        ty.value = withTiming(0);
+        tx.value = 0;
+        ty.value = 0;
         savedTx.value = 0;
         savedTy.value = 0;
         scheduleOnRN(reportZoom, false);
@@ -173,10 +173,10 @@ function ZoomablePhoto({
     .onEnd(() => {
       const zoomIn = scale.value <= 1.01;
       const next = zoomIn ? DOUBLE_TAP_SCALE : 1;
-      scale.value = withTiming(next);
+      scale.value = next;
       savedScale.value = next;
-      tx.value = withTiming(0);
-      ty.value = withTiming(0);
+      tx.value = 0;
+      ty.value = 0;
       savedTx.value = 0;
       savedTy.value = 0;
       scheduleOnRN(reportZoom, zoomIn);
@@ -221,7 +221,6 @@ function ZoomablePhoto({
               source={{ uri: url.data, cacheKey: `complaint-media-${photo.id}` }}
               cachePolicy="memory"
               contentFit="contain"
-              transition={150}
               style={StyleSheet.absoluteFill}
               accessible
               accessibilityRole="image"
@@ -302,7 +301,7 @@ export function ComplaintPhotoViewer({
     setShareErrorKey(null);
     setIndex(next);
     setZoomed(false);
-    listRef.current?.scrollToIndex({ index: next, animated: true });
+    listRef.current?.scrollToIndex({ index: next, animated: false });
   };
 
   const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -329,7 +328,7 @@ export function ComplaintPhotoViewer({
   return (
     <Modal
       visible={isOpen}
-      animationType="fade"
+      animationType="none"
       presentationStyle="fullScreen"
       statusBarTranslucent
       navigationBarTranslucent

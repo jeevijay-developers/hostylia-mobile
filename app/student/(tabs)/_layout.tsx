@@ -66,6 +66,8 @@ export default function StudentTabsLayout() {
         tabBar={(props) => <GlassTabBar {...props} items={items} />}
         screenOptions={{
           headerShown: false,
+          // A short cross-fade between tabs; nothing moves.
+          animation: "fade",
           sceneStyle: { backgroundColor: "transparent" },
         }}
       >

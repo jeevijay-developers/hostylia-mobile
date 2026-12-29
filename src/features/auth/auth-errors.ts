@@ -4,6 +4,7 @@
  */
 import { isAuthError, isAuthRetryableFetchError } from "@supabase/supabase-js";
 
+import { GoogleSignInError } from "@/features/auth/google-sign-in";
 import { EdgeFunctionError } from "@/lib/db.pending";
 import { isNetworkError, userErrorKey } from "@/lib/errors";
 import { captureError } from "@/lib/sentry";
@@ -55,6 +56,15 @@ export function passwordSignInErrorKey(error: unknown): string {
   if (code === "user_banned" || /user is banned/i.test(message)) return "auth.errors.accountDisabled";
   if (code.startsWith("over_") || /too many|rate limit/i.test(message)) return "auth.errors.rateLimited";
   return "auth.errors.signInFailed";
+}
+
+/** Google sign-in failure (a cancelled attempt is not an error and never gets here). */
+export function googleSignInErrorKey(error: unknown): string {
+  if (isAuthRetryableFetchError(error) || isNetworkError(error)) return "common.offline";
+  const code = error instanceof GoogleSignInError || isAuthError(error) ? (error.code ?? "") : "";
+  if (code === "user_banned") return "auth.errors.accountDisabled";
+  if (code.startsWith("over_")) return "auth.errors.rateLimited";
+  return "auth.errors.googleFailed";
 }
 
 /**

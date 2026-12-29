@@ -30,17 +30,14 @@ import { CalendarOff, CircleAlert, DoorOpen, FileSpreadsheet, Lock, RefreshCw, S
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, View } from "react-native";
-import Animated from "react-native-reanimated";
 
 import {
   ActivityTimeline,
   Button,
   Card,
   EmptyState,
-  fadeIn,
   haptics,
   IconWell,
-  layoutTransition,
   ListRow,
   ListSeparator,
   Reveal,
@@ -304,7 +301,7 @@ function ParentAttendance({ child, scope }: { child: ParentChild; scope: ParentS
           </Reveal>
 
           {selected && !records.isLoading && !(records.isError && records.data === undefined) ? (
-            <Animated.View key={selected} entering={fadeIn} layout={layoutTransition}>
+            <View key={selected}>
               <View className="gap-3">
                 <AttendanceDayCard date={selected} day={days.get(selected)} today={today} />
                 {/* Today's scans are already in Gate activity below: one list per scan. */}
@@ -320,7 +317,7 @@ function ParentAttendance({ child, scope }: { child: ParentChild; scope: ParentS
                   />
                 ) : null}
               </View>
-            </Animated.View>
+            </View>
           ) : null}
 
           <Reveal index={3}>

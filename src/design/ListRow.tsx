@@ -18,7 +18,7 @@
 import { PressableFeedback } from "heroui-native";
 import type { LucideIcon } from "lucide-react-native";
 import { useRef, type ReactNode } from "react";
-import { Platform, Pressable, StyleSheet, View, type AccessibilityActionEvent } from "react-native";
+import { Pressable, StyleSheet, View, type AccessibilityActionEvent } from "react-native";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -28,6 +28,7 @@ import { haptics } from "@/design/haptics";
 import { AppIcon } from "@/design/icons";
 import { Text } from "@/design/Text";
 import { resolveToneColors, toneSpecs, type StatusTone } from "@/theme/status";
+import { useOnGlass } from "@/theme/glass-ground";
 import { useCSSColor, useColorSchemeName } from "@/theme/use-theme-colors";
 
 export type SwipeAction = {
@@ -173,6 +174,8 @@ export function ListRow({
   isWrapping = false,
   className,
 }: ListRowProps) {
+  // On glass the card under the rows is the surface.
+  const surface = useOnGlass() ? "bg-transparent" : "bg-card";
   const swipeRef = useRef<SwipeableMethods>(null);
   const close = () => swipeRef.current?.close();
   const allActions = [...(leadingActions ?? []), ...(trailingActions ?? [])];
@@ -208,7 +211,7 @@ export function ListRow({
         onLongPress={onLongPress}
         isDisabled={isDisabled}
         animation={false}
-        className={cx("bg-card", className)}
+        className={cx(surface, className)}
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityHint={accessibilityHint}
@@ -216,12 +219,12 @@ export function ListRow({
         accessibilityActions={hasSwipe ? [{ name: "activate" }, ...a11yActions] : undefined}
         onAccessibilityAction={hasSwipe ? onAccessibilityAction : undefined}
       >
-        {Platform.OS === "android" ? <PressableFeedback.Ripple /> : <PressableFeedback.Highlight />}
+        <PressableFeedback.Highlight />
         {content}
       </PressableFeedback>
     ) : (
       <View
-        className={cx("bg-card", className)}
+        className={cx(surface, className)}
         accessible
         accessibilityLabel={label}
         accessibilityHint={accessibilityHint}
@@ -261,10 +264,8 @@ export function ListRow({
 
 /** Inset hairline between rows (aligned past a 40pt leading slot when `isInset`). */
 export function ListSeparator({ isInset = false }: { isInset?: boolean }) {
+  const color = useCSSColor("separator");
   return (
-    <View
-      className="bg-separator"
-      style={{ height: StyleSheet.hairlineWidth, marginLeft: isInset ? 68 : 16 }}
-    />
+    <View style={{ height: StyleSheet.hairlineWidth, marginLeft: isInset ? 68 : 16, backgroundColor: color }} />
   );
 }

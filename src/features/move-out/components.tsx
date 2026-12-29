@@ -12,9 +12,10 @@
 import { CalendarClock, ChevronRight, CircleX, ClipboardCheck, DoorOpen, Send } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 import {
+  appAlert,
   Banner,
   Button,
   Card,
@@ -201,7 +202,7 @@ export function GiveNoticeSheet({
     setSubmitError(null);
     haptics.warning();
     // A notice is submitted once and cannot be withdrawn in the app: confirm first.
-    Alert.alert(
+    appAlert(
       t("moveOut.confirm.title"),
       t("moveOut.confirm.body", { date: fullDate(parsed.data.requested_move_out_date, locale) }),
       [

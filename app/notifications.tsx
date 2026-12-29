@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, View } from "react-native";
 
 import {
+  AmbientGround,
   Button,
   EmptyState,
   IconWell,
@@ -43,7 +44,7 @@ import { useWorkspace } from "@/features/auth/use-workspace";
 import { focusNotificationProperty } from "@/features/notifications/focus-property";
 import { useNotificationPresenter } from "@/features/notifications/present";
 import { notificationTarget, notificationWebPath } from "@/features/notifications/routing";
-import { useLargeTitleScreenOptions } from "@/features/shell/header";
+import { useLargeTitleScreenOptions, useSharedScreenOptions } from "@/features/shell/header";
 import { useRootOverlay } from "@/features/shell/root-overlay";
 import {
   afterNotificationsDismissed,
@@ -114,7 +115,7 @@ function NotificationDetailSheet({
   );
 }
 
-export default function NotificationsScreen() {
+function NotificationsScreen() {
   const { t } = useTranslation();
   useReleaseSplash();
   const router = useRouter();
@@ -122,7 +123,7 @@ export default function NotificationsScreen() {
   const overlay = useRootOverlay();
   const qc = useQueryClient();
   const notify = useNotify();
-  const headerOptions = useLargeTitleScreenOptions();
+  const headerOptions = useSharedScreenOptions(useLargeTitleScreenOptions());
   const listProps = useScreenListProps("safe");
   const ws = useWorkspace();
   const { key } = useNotificationsKey();
@@ -338,5 +339,15 @@ export default function NotificationsScreen() {
         onClose={() => setSelected(null)}
       />
     </ScreenView>
+  );
+}
+
+/** Students get the glass look of their shell; staff and parents keep the native one. */
+export default function NotificationsRoute() {
+  const isStudent = useWorkspace().role === "STUDENT";
+  return (
+    <AmbientGround isOn={isStudent}>
+      <NotificationsScreen />
+    </AmbientGround>
   );
 }

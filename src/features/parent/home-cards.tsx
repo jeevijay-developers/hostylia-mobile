@@ -39,7 +39,6 @@ import {
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View, useWindowDimensions } from "react-native";
-import Animated from "react-native-reanimated";
 
 import {
   Avatar,
@@ -48,9 +47,7 @@ import {
   Card,
   cx,
   Eyebrow,
-  fadeIn,
   IconWell,
-  layoutTransition,
   MetricStrip,
   Skeleton,
   SkeletonText,
@@ -161,9 +158,8 @@ function HeroAvatar({ child, live }: { child: ParentChild; live: ChildHeroLive |
         <Avatar name={child.student_name} uri={photoUri} cacheKey={child.photo_path} size="xl" isDecorative />
       </View>
       {live && Icon ? (
-        <Animated.View
+        <View
           key={live.tone}
-          entering={fadeIn}
           style={{ position: "absolute", bottom: 0, right: 0 }}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
@@ -171,7 +167,7 @@ function HeroAvatar({ child, live }: { child: ParentChild; live: ChildHeroLive |
           <View className={cx("rounded-full border-2 border-card p-1.5", toneSpecs[live.tone].className.bg)}>
             <Icon size={14} color={badge.fg} strokeWidth={2.4} />
           </View>
-        </Animated.View>
+        </View>
       ) : null}
     </View>
   );
@@ -228,10 +224,8 @@ export function ChildHeroCard({
             </Text>
           ) : null}
           {live && LiveIcon ? (
-            <Animated.View
+            <View
               key={`${live.tone}-${live.title}`}
-              entering={fadeIn}
-              layout={layoutTransition}
               style={{ marginTop: 4, gap: 2 }}
               accessible
               accessibilityLabel={[live.title, live.detail].filter(Boolean).join(", ")}
@@ -250,7 +244,7 @@ export function ChildHeroCard({
                   {live.detail}
                 </Text>
               ) : null}
-            </Animated.View>
+            </View>
           ) : null}
           {canSwitch ? (
             <View className="mt-1 flex-row">
@@ -694,7 +688,7 @@ export function AlertsStrip({ alerts }: { alerts: readonly HomeAlert[] }) {
   return (
     <View className="gap-2">
       {shown.map((a) => (
-        <Animated.View key={a.key} entering={fadeIn} layout={layoutTransition}>
+        <View key={a.key}>
           <Banner
             tone={a.tone}
             icon={a.icon}
@@ -703,7 +697,7 @@ export function AlertsStrip({ alerts }: { alerts: readonly HomeAlert[] }) {
             onPress={a.onPress}
             accessibilityHint={a.hint}
           />
-        </Animated.View>
+        </View>
       ))}
       {hidden > 0 ? (
         <Button

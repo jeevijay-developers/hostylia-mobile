@@ -28,9 +28,9 @@ import {
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
-import Animated from "react-native-reanimated";
 
 import {
+  useInsetSurface,
   Eyebrow,
   Banner,
   Button,
@@ -38,10 +38,8 @@ import {
   ChoiceChip,
   cx,
   EmptyState,
-  enterFromBelow,
   haptics,
   IconWell,
-  layoutTransition,
   ListRow,
   SectionHeader,
   SegmentedControl,
@@ -245,6 +243,7 @@ export function InvoiceCard({
   onPay: () => void;
   onOpen: () => void;
 }) {
+  const inset = useInsetSurface();
   const { t } = useTranslation();
   const v = invoiceVisual(invoice, today);
   const outstanding = isOutstanding(invoice);
@@ -299,7 +298,7 @@ export function InvoiceCard({
         </View>
       </Pressable>
       {canPay && outstanding ? (
-        <View className="border-t border-border px-4 py-3">
+        <View className="border-t border-border px-4 py-3" style={inset.line}>
           <Button
             label={t("fees.pay.cta")}
             icon={CreditCard}
@@ -486,12 +485,8 @@ export function InvoiceBrowser({
             </Card>
           ) : (
             <View className="gap-3">
-              {visible.map((invoice, index) => (
-                <Animated.View
-                  key={invoice.id}
-                  entering={enterFromBelow(Math.min(index, 6))}
-                  layout={layoutTransition}
-                >
+              {visible.map((invoice) => (
+                <View key={invoice.id}>
                   <InvoiceCard
                     invoice={invoice}
                     today={today}
@@ -502,7 +497,7 @@ export function InvoiceBrowser({
                     onPay={() => payFlow.pay(invoice)}
                     onOpen={() => onOpen(invoice.id)}
                   />
-                </Animated.View>
+                </View>
               ))}
             </View>
           )}
@@ -799,6 +794,7 @@ export function RefundRequestSheet({
   onOpenChange: (open: boolean) => void;
   onSubmitted: (refundNumber: string) => void;
 }) {
+  const inset = useInsetSurface();
   const { t } = useTranslation();
   const fmt = useFormatters();
   const paymentsQ = useRefundablePayments(studentId, isOpen);
@@ -933,16 +929,16 @@ export function RefundRequestSheet({
                       "flex-row items-center gap-3 rounded-2xl border px-4 py-3",
                       isSelected ? "border-primary bg-subtle" : "border-border bg-card",
                     )}
-                    style={{ minHeight: 56, borderCurve: "continuous" }}
+                    style={[{ minHeight: 56, borderCurve: "continuous" }, isSelected ? inset.selected : inset.box]}
                   >
                     <View
                       className={cx(
                         "items-center justify-center rounded-full border-2",
                         isSelected ? "border-primary" : "border-border",
                       )}
-                      style={{ width: 22, height: 22 }}
+                      style={[{ width: 22, height: 22 }, isSelected ? inset.accent && { borderColor: inset.accent.borderColor } : inset.mark]}
                     >
-                      {isSelected ? <View className="rounded-full bg-primary" style={{ width: 10, height: 10 }} /> : null}
+                      {isSelected ? <View className="rounded-full bg-primary" style={[{ width: 10, height: 10 }, inset.accent]} /> : null}
                     </View>
                     <View className="min-w-0 flex-1">
                       <Text variant="subhead" className="font-semibold" style={TABULAR}>

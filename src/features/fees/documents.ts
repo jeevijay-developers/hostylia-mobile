@@ -17,14 +17,18 @@
  *   record, the same choice as the agreement text). App chrome stays i18n.
  * - Dates are on the property's calendar.
  */
+import { File } from "expo-file-system";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
+import { Platform } from "react-native";
 
 import { studentLabelMap } from "@/features/finance/student-labels";
 import { formatInProperty } from "@/lib/property-time";
+import { captureError } from "@/lib/sentry";
 import { supabase } from "@/lib/supabase";
 import { printColors as C } from "@/theme/tokens";
 
+import { clearFeeDocumentFiles, feePdfDir } from "./document-files";
 import { RECEIVED_PAYMENT_STATUSES, isSimulatedProvider } from "./model";
 
 export type DocumentErrorCode = "load" | "notReceived" | "share";
@@ -241,17 +245,41 @@ function page(body: string, footerNote: string, generatedOn: string): string {
 /** A4 at 72 PPI (expo-print page size, points). */
 const A4 = { width: 595, height: 842 } as const;
 
-async function shareHtml(html: string, dialogTitle: string): Promise<void> {
-  let uri: string;
+/** Keeps the cause of a failed PDF findable: Sentry in builds, the Metro log in development. */
+function reportPdfProblem(step: string, error: unknown): void {
+  captureError(error, { where: `fees.documents.${step}` });
+  if (__DEV__) console.warn(`[fees.documents] ${step} failed`, error);
+}
+
+/**
+ * Renders the PDF, writes it under its own name into the app's private cache
+ * (expo-print saves a random name in its own folder, which the share module
+ * is not always allowed to read) and opens the share sheet. If Android cannot
+ * share the file, the system print screen opens instead: it shows the same
+ * document and has "Save as PDF".
+ */
+async function shareHtml(html: string, name: string): Promise<void> {
   try {
-    ({ uri } = await Print.printToFileAsync({ html, ...A4 }));
+    const { base64 } = await Print.printToFileAsync({ html, ...A4, base64: true });
+    if (!base64) throw new Error("expo-print returned no data");
+    if (!(await Sharing.isAvailableAsync())) throw new Error("Sharing is not available on this device");
+    clearFeeDocumentFiles();
+    const dir = feePdfDir();
+    dir.create({ intermediates: true, idempotent: true });
+    const file = new File(dir, `${name.replace(/[^A-Za-z0-9._-]+/g, "-")}.pdf`);
+    file.create({ overwrite: true });
+    file.write(base64, { encoding: "base64" });
+    await Sharing.shareAsync(file.uri, { mimeType: "application/pdf", UTI: "com.adobe.pdf", dialogTitle: name });
   } catch (e) {
-    throw new FeeDocumentError("share", e instanceof Error ? e.message : "Could not create the PDF");
+    reportPdfProblem("share", e);
+    if (Platform.OS !== "android") throw new FeeDocumentError("share", e instanceof Error ? e.message : "Could not share");
+    try {
+      await Print.printAsync({ html });
+    } catch (printError) {
+      reportPdfProblem("print", printError);
+      throw new FeeDocumentError("share", printError instanceof Error ? printError.message : "Could not print");
+    }
   }
-  if (!(await Sharing.isAvailableAsync())) {
-    throw new FeeDocumentError("share", "Sharing is not available on this device");
-  }
-  await Sharing.shareAsync(uri, { mimeType: "application/pdf", UTI: "com.adobe.pdf", dialogTitle });
 }
 
 // ─── Receipt ────────────────────────────────────────────────────────────────

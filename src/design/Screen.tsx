@@ -30,6 +30,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { cx } from "@/design/cx";
+import { useOnGlass } from "@/theme/glass-ground";
 import { useCSSColor } from "@/theme/use-theme-colors";
 
 /** Space below the last item, so content never ends flush on the bar. */
@@ -168,10 +169,11 @@ export function Screen({
   ...rest
 }: ScreenProps) {
   const paddingBottom = useScreenBottomPadding(bottomInset);
+  const ground = useOnGlass() ? "bg-transparent" : "bg-background";
   return (
     <ScrollView
       ref={ref}
-      className={cx("flex-1 bg-background", className)}
+      className={cx("flex-1", ground, className)}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
@@ -202,5 +204,6 @@ export function useScreenListProps(bottomInset: ScreenBottomInset = "tabs") {
 
 /** Non-scrolling screen ground (e.g. a screen whose child is a list). */
 export function ScreenView({ className, ...rest }: ViewProps & { className?: string }) {
-  return <View className={cx("flex-1 bg-background", className)} {...rest} />;
+  const ground = useOnGlass() ? "bg-transparent" : "bg-background";
+  return <View className={cx("flex-1", ground, className)} {...rest} />;
 }

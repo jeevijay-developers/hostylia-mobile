@@ -59,6 +59,7 @@ export function KeyValueRow({
   className,
 }: KeyValueRowProps) {
   const brand = useCSSColor("primary");
+  const line = useCSSColor("border");
   const { fontScale } = useWindowDimensions();
   const isStacked = layout === "stacked" || fontScale > STACK_FONT_SCALE;
   const alignRight = valueAlign === "right" && !isStacked;
@@ -92,9 +93,10 @@ export function KeyValueRow({
       className={cx(
         "flex-row items-start gap-3",
         density === "compact" ? "py-2" : "py-3",
-        hasDivider && "border-t border-border",
+        hasDivider && "border-t",
         className,
       )}
+      style={hasDivider ? { borderTopColor: line } : undefined}
       accessible
       accessibilityLabel={a11yLabel}
     >

@@ -39,9 +39,9 @@ import {
 } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Linking, View } from "react-native";
+import { Linking, View } from "react-native";
 
-import { Button, Card, EmptyState, Screen, Sheet, Skeleton, Text, TonePill, useNotify } from "@/design";
+import { appAlert, Button, Card, EmptyState, Screen, Sheet, Skeleton, Text, TonePill, useNotify } from "@/design";
 import { useWorkspace } from "@/features/auth/use-workspace";
 import { formatProfileAddress, telHref } from "@/features/profile/model";
 import { InfoRows, ProfileAvatar, ProfilePhotoViewer, ProfileSectionCard, type InfoItem } from "@/features/profile/components";
@@ -129,7 +129,7 @@ export function StaffProfileScreen({ role, tenantId, propertyId }: StaffProfileS
     const current = await ImagePicker.getCameraPermissionsAsync();
     if (current.granted) return true;
     if (!current.canAskAgain) {
-      Alert.alert(t("profile.photo.cameraDenied"), undefined, [
+      appAlert(t("profile.photo.cameraDenied"), undefined, [
         { text: t("common.cancel"), style: "cancel" },
         { text: t("profile.photo.openSettings"), onPress: () => void Linking.openSettings() },
       ]);

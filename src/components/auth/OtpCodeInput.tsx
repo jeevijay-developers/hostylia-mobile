@@ -61,7 +61,7 @@ export function OtpCodeInput({
                   backgroundColor: c.fieldFill,
                   borderColor: rim,
                   borderWidth: isInvalid || isActive ? 1.5 : 1,
-                  boxShadow: isActive && !isInvalid ? `0px 0px 12px ${c.buttonAquaGlow}` : `0px 4px 12px ${c.cardShadow}`,
+                  boxShadow: isActive && !isInvalid ? `0px 0px 12px ${c.buttonAquaGlow}` : undefined,
                 },
               ]}
             >

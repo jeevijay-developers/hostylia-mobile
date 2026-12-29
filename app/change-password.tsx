@@ -23,6 +23,8 @@ import { Pressable, View } from "react-native";
 
 import { KeyboardAwareField, KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import {
+  ScreenView,
+  AmbientGround,
   Button,
   Card,
   EmptyState,
@@ -35,7 +37,7 @@ import {
   useScreenBottomPadding,
 } from "@/design";
 import { useWorkspace } from "@/features/auth/use-workspace";
-import { useInlineScreenOptions } from "@/features/shell/header";
+import { useInlineScreenOptions, useSharedScreenOptions } from "@/features/shell/header";
 import { useRootOverlay } from "@/features/shell/root-overlay";
 import { useReleaseSplash } from "@/lib/splash";
 import { supabase } from "@/lib/supabase";
@@ -145,11 +147,11 @@ function RuleRow({ label, isMet }: { label: string; isMet: boolean }) {
   );
 }
 
-export default function ChangePasswordScreen() {
+function ChangePasswordScreen() {
   const { t } = useTranslation();
   useReleaseSplash();
   const notify = useNotify();
-  const headerOptions = useInlineScreenOptions();
+  const headerOptions = useSharedScreenOptions(useInlineScreenOptions());
   const bottomPadding = useScreenBottomPadding("safe");
   const { userId } = useWorkspace();
   const overlay = useRootOverlay();
@@ -336,7 +338,7 @@ export default function ChangePasswordScreen() {
   if (overlay.redirect) return <Redirect href={overlay.redirect} />;
 
   return (
-    <View className="flex-1 bg-background">
+    <ScreenView>
       <Stack.Screen
         options={{
           ...headerOptions,
@@ -348,6 +350,16 @@ export default function ChangePasswordScreen() {
       <KeyboardAwareScroll contentContainerStyle={{ padding: 16, paddingBottom: bottomPadding, gap: 16 }}>
         {body}
       </KeyboardAwareScroll>
-    </View>
+    </ScreenView>
+  );
+}
+
+/** Students get the glass look of their shell; staff and parents keep the native one. */
+export default function ChangePasswordRoute() {
+  const isStudent = useWorkspace().role === "STUDENT";
+  return (
+    <AmbientGround isOn={isStudent}>
+      <ChangePasswordScreen />
+    </AmbientGround>
   );
 }

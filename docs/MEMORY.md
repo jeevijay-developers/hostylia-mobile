@@ -2855,3 +2855,46 @@ reverse` rules also need to be re-applied after each emulator restart.
 - Checklist: `docs/ANDROID-LAUNCH-CHECKLIST.md`.
 
 **Next step:** EAS production AAB, Play Console forms, Digital Asset Links, live Razorpay + MSG91 secret verification, real-device QA.
+
+---
+
+### 2026-12-29: No motion, dark-mode fix, simpler onboarding
+
+- **No animation anywhere** (owner decision, RULES §6): screen transitions, sheets, modals, toasts, reveals, skeleton shimmer, press scaling, sliding segments, startup bar. `SegmentedControl` is now one JS control on all platforms (the native ones animate).
+- **Dark mode:** `SafeAreaView` ignores Uniwind `className`, so Access pending, Not found and the root error screen had no background. They now use `style`, and `NavigationTheme` in `app/_layout.tsx` gives React Navigation the app colours.
+- **Onboarding:** "Step 1 of 2" on the OTP path; the auth header no longer resizes with the keyboard; tapping the button without consent explains why; "Change mobile number" keeps the number; a rejected code clears; Access pending shows the sign-in phone / email with Share, a Student / Parent / Staff choice, and re-checks when the app returns to the foreground.
+- Needs a new EAS build: build 1.0.0 (7) does not contain this.
+
+---
+
+### 2026-12-29: Smooth transitions, sheet fix, one glass look for students
+
+Follow-up to the entry above after testing on a phone; it replaces its "no animation anywhere" rule (RULES §6).
+
+- **Sheets** opened by themselves on the first visit of a page and did not close: caused by `ReducedMotionConfig` plus the 1 ms sheet animation. Both are gone; a closed `Sheet` is not mounted.
+- **Transitions:** pushed pages slide, tabs and shells fade, toasts and dialogs fade.
+- **Cards and tab bar:** the corner sheen and the shadows are removed (tokens `cardSheen`, `cardShadow` too). The sheen was also the bluish tint on the complaints list.
+- **Glass everywhere for students:** profile details, edit profile, KYC, attendance, leave, move-out, notices, agreement, change password, notification settings and the inbox now share the ground, header and surfaces of Home (`src/theme/glass-ground.ts`, `useInsetSurface`). Staff and parents keep the solid look on the shared screens.
+- **`appAlert`** (`src/design/AppDialog.tsx`) replaces every native `Alert`.
+- Needs a new EAS build: build 1.0.0 (7) does not contain this.
+
+---
+
+### 2026-12-29: Drawer scrolling, receipt PDF, KYC documents open
+
+- **Drawers with fixed height did not scroll:** HeroUI's content view registers itself with gorhom after the scroll view, so an upward drag over-dragged the sheet and locked the list. `Sheet` now passes a no-op `focusHook` and `enableOverDrag={false}`. This applies to every sheet with `snapPoints`.
+- **Receipt / invoice PDF:** the data loaded but the share step failed and was reported as a loading error. The PDF is now written to the app cache under its own name (`document-files.ts`, cleared on sign-out); if Android cannot share it, the system print screen opens ("Save as PDF"). Failures are logged with their step.
+- **KYC:** a student opens their own submitted document from Profile > KYC and from KYC documents (`KycDocumentViewer`, own RLS session).
+- Login links are short and role-neutral: "Use Gmail" / "Use mobile number".
+
+---
+
+### 2026-12-29: Continue with Google
+
+- Login has "or" + **Continue with Google** under both sign-in methods; the Terms consent is required for it too. It ends in the same post-login pipeline, so an existing account with the same email opens its own workspace and an unknown email lands on Access pending.
+- `src/features/auth/google-sign-in.ts` (PKCE, system browser), `app/+native-intent.tsx` (keeps the return link away from the router), `GoogleSignInButton`.
+- **Supabase dashboard > Authentication > URL Configuration** must list `hostylia://auth/callback` (builds) and, for Expo Go only, `exp://<computer ip>:8081/**`.
+- No new native module, but build 1.0.0 (7) does not contain this.
+- Login shows no biometric hint, and the method link is a small "Use email" / "Use mobile number" (owner request).
+- Login and OTP are centred vertically (`AuthScaffold isCentered`) and stay put when the keyboard opens; the "Step x of 2" label is gone from login and OTP (owner request).
+- Login and OTP point to the hostel warden for an invite instead of Hostylia support (owner request).

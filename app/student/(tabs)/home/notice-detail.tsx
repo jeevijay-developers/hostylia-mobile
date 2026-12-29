@@ -16,7 +16,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { Card, EmptyState, IconWell, Screen, SkeletonCard, Text } from "@/design";
+import { ListSeparator, AmbientGround, Card, EmptyState, IconWell, Screen, SkeletonCard, Text } from "@/design";
 import { NOTICE_PRIORITY_VISUAL, NoticeMeta, NoticePriorityPill, useNoticeTimeText } from "@/features/notices/components";
 import { isNoticeActive, noticePriority, noticeTime } from "@/features/notices/model";
 import {
@@ -115,7 +115,7 @@ function StudentNoticeDetailScreen() {
           <Text variant="footnote" color="muted">
             {t("notices.publishedAt", { when: time.absolute(noticeTime(notice)) })}
           </Text>
-          <View className="h-px bg-separator" />
+          <ListSeparator />
           <Text variant="body" selectable className="leading-6">
             {notice.body}
           </Text>
@@ -128,8 +128,10 @@ function StudentNoticeDetailScreen() {
 /** Web gates notices until KYC is verified (src/lib/kyc.ts): the screen never mounts. */
 export default function StudentNoticeDetailRoute() {
   return (
-    <StudentKycGate>
-      <StudentNoticeDetailScreen />
-    </StudentKycGate>
+    <AmbientGround>
+      <StudentKycGate>
+        <StudentNoticeDetailScreen />
+      </StudentKycGate>
+    </AmbientGround>
   );
 }

@@ -27,6 +27,7 @@ import {
   Building2,
   Camera,
   ChevronDown,
+  ChevronUp,
   CircleAlert,
   CircleCheck,
   CircleMinus,
@@ -50,23 +51,15 @@ import {
 } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Linking, Pressable, View } from "react-native";
-import Animated, {
-  ReduceMotion,
-  useAnimatedStyle,
-  useDerivedValue,
-  withTiming,
-} from "react-native-reanimated";
+import { Linking, Pressable, View } from "react-native";
 
 import {
+  appAlert,
   Button,
   CapabilityList,
   Card,
   EmptyState,
-  fadeIn,
-  fadeOut,
   haptics,
-  layoutTransition,
   ListRow,
   ListSeparator,
   MetricStrip,
@@ -105,17 +98,10 @@ import {
 import { useParentScope, type ParentScope } from "./scope";
 
 
-/** Disclosure chevron that turns with the panel (Reduce Motion: instant). */
+/** Disclosure chevron: down when closed, up when open. */
 function ExpandChevron({ isOpen, color }: { isOpen: boolean; color: string }) {
-  const turn = useDerivedValue(() =>
-    withTiming(isOpen ? 180 : 0, { duration: 200, reduceMotion: ReduceMotion.System }),
-  );
-  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
-  return (
-    <Animated.View style={style}>
-      <ChevronDown size={18} color={color} strokeWidth={2} />
-    </Animated.View>
-  );
+  const Icon = isOpen ? ChevronUp : ChevronDown;
+  return <Icon size={18} color={color} strokeWidth={2} />;
 }
 
 function ProfileSkeleton({ label }: { label: string }) {
@@ -221,7 +207,7 @@ function LinkedChildCard({
         <ExpandChevron isOpen={isAccessOpen} color={muted} />
       </Pressable>
       {isAccessOpen ? (
-        <Animated.View entering={fadeIn} exiting={fadeOut} layout={layoutTransition}>
+        <View>
           <View className="gap-2">
           <CapabilityList
             items={PARENT_ACCESS_ITEMS.map((item) => ({
@@ -240,7 +226,7 @@ function LinkedChildCard({
             </Text>
           </View>
           </View>
-        </Animated.View>
+        </View>
       ) : null}
 
       {!isSelected ? (
@@ -379,7 +365,7 @@ export function ParentProfileScreen() {
     const current = await ImagePicker.getCameraPermissionsAsync();
     if (current.granted) return true;
     if (!current.canAskAgain) {
-      Alert.alert(t("profile.photo.cameraDenied"), undefined, [
+      appAlert(t("profile.photo.cameraDenied"), undefined, [
         { text: t("common.cancel"), style: "cancel" },
         { text: t("profile.photo.openSettings"), onPress: () => void Linking.openSettings() },
       ]);
@@ -411,7 +397,7 @@ export function ParentProfileScreen() {
   // Web use-parent-profile `removePhoto`: confirm, then clear avatar_path (initials show).
   const confirmRemovePhoto = () => {
     setPhotoSheetOpen(false);
-    Alert.alert(t("profile.photo.removeTitle"), t("profile.photo.removeBody"), [
+    appAlert(t("profile.photo.removeTitle"), t("profile.photo.removeBody"), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("profile.photo.remove"),

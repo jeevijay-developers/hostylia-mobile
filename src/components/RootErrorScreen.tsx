@@ -10,7 +10,7 @@ import { signOutCompletely } from "@/features/auth/sign-out";
 import { captureError } from "@/lib/sentry";
 import { hideNativeSplash } from "@/lib/splash";
 import { maxFontScale } from "@/theme/typography";
-import { useThemeColors } from "@/theme/use-theme-colors";
+import { useCSSColor, useThemeColors } from "@/theme/use-theme-colors";
 
 /** Same cap as `@/design/Button` labels: buttons grow, labels stay legible. */
 const BUTTON_LABEL_MAX_SCALE = 1.8;
@@ -29,6 +29,8 @@ export function RootErrorScreen({ error, retry }: ErrorBoundaryProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const colors = useThemeColors();
+  // Uniwind class names do not reach this third-party view.
+  const background = useCSSColor("background");
   const [eventId, setEventId] = useState<string | null>(null);
   const [busy, setBusy] = useState<"retry" | "signOut" | null>(null);
 
@@ -65,7 +67,7 @@ export function RootErrorScreen({ error, retry }: ErrorBoundaryProps) {
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView className="flex-1 bg-background" edges={["top", "left", "right", "bottom"]}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: background }} edges={["top", "left", "right", "bottom"]}>
         {/* Scrolls so both actions stay reachable at accessibility text sizes on small phones (QA UX-4). */}
         <ScrollView
           className="flex-1"

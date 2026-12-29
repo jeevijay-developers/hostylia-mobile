@@ -55,6 +55,7 @@ import { ActivityIndicator, Linking, Pressable, View } from "react-native";
 
 import { KeyboardAwareField } from "@/components/ui/KeyboardAwareScroll";
 import {
+  useInsetSurface,
   Banner,
   Button,
   Card,
@@ -323,6 +324,7 @@ export function CategoryField({
   errorMessage?: string | null;
   isDisabled?: boolean;
 }) {
+  const inset = useInsetSurface();
   const { t } = useTranslation();
   const muted = useCSSColor("mutedForeground");
   const visual = categoryVisual(category?.name);
@@ -344,7 +346,7 @@ export function CategoryField({
           "flex-row items-center gap-3 rounded-xl border bg-card px-3 active:opacity-70",
           errorMessage ? "border-tone-danger-border" : "border-border",
         )}
-        style={{ minHeight: 56 }}
+        style={[{ minHeight: 56 }, !errorMessage && inset.box]}
       >
         {category ? <IconWell icon={visual.icon} tone={visual.tone} size={32} /> : null}
         <View className="min-w-0 flex-1 py-2">
@@ -549,6 +551,7 @@ export function PhotoPickerField({
   isDisabled?: boolean;
   maxPhotos?: number;
 }) {
+  const inset = useInsetSurface();
   const { t } = useTranslation();
   const muted = useCSSColor("mutedForeground");
   const { isBusy, room, add } = useComplaintPhotoPicking(photos, onChange, maxPhotos);
@@ -566,7 +569,7 @@ export function PhotoPickerField({
       {photos.length > 0 ? (
         <View className="flex-row flex-wrap gap-3">
           {photos.map((p, i) => (
-            <View key={p.id} style={{ width: THUMB, height: THUMB }} className="overflow-hidden rounded-xl border border-border bg-surface-secondary">
+            <View key={p.id} style={[{ width: THUMB, height: THUMB }, inset.box]} className="overflow-hidden rounded-xl border border-border bg-surface-secondary">
               <Image
                 source={{ uri: p.uri }}
                 contentFit="cover"
@@ -756,7 +759,6 @@ function ComplaintPhotoThumb({
           source={{ uri: url.data, cacheKey: `complaint-media-${photo.id}` }}
           cachePolicy="memory"
           contentFit="cover"
-          transition={120}
           style={{ width: THUMB, height: THUMB }}
           onError={() => setFailed(true)}
         />
@@ -828,6 +830,7 @@ function CommentBubble({
   isMine: boolean;
   fmt: Formatters;
 }) {
+  const inset = useInsetSurface();
   const { t } = useTranslation();
   const roleKey = authorRoleKey(comment.author_role);
   const author = isMine
@@ -847,6 +850,7 @@ function CommentBubble({
           "rounded-2xl border px-3.5 py-2.5",
           isMine ? "rounded-br-md border-tone-brand-border bg-tone-brand-bg" : "rounded-bl-md border-border bg-surface-secondary",
         )}
+        style={isMine ? inset.selected : inset.box}
         accessible
         accessibilityLabel={`${author}, ${when}: ${comment.body}`}
       >
@@ -1328,6 +1332,7 @@ export function OfficeContactCard({ propertyId }: { propertyId: string | null })
 }
 
 function ResolutionTimes({ propertyId, canWrite }: { propertyId: string | null; canWrite: boolean }) {
+  const inset = useInsetSurface();
   const { t } = useTranslation();
   const categories = useComplaintCategories(propertyId);
   const muted = useCSSColor("mutedForeground");
@@ -1351,7 +1356,7 @@ function ResolutionTimes({ propertyId, canWrite }: { propertyId: string | null; 
           action={{ label: t("common.retry"), onPress: () => void categories.refetch() }}
         />
       ) : rows.length > 0 ? (
-        <View className="overflow-hidden rounded-xl border border-border">
+        <View className="overflow-hidden rounded-xl border border-border" style={inset.box}>
           {rows.map((c, i) => {
             const Icon = categoryVisual(c.name).icon;
             const sla = formatSla(c.sla_minutes, t) ?? "";
@@ -1359,6 +1364,7 @@ function ResolutionTimes({ propertyId, canWrite }: { propertyId: string | null; 
               <View
                 key={c.id}
                 className={cx("flex-row items-center justify-between gap-3 px-3 py-2", i > 0 && "border-t border-border")}
+                style={inset.line}
                 accessible
                 accessibilityLabel={`${c.name}: ${sla}`}
               >
@@ -1400,11 +1406,12 @@ function FaqItem({
   isOpen: boolean;
   onToggle: () => void;
 }) {
+  const inset = useInsetSurface();
   const brand = useCSSColor("primary");
   const muted = useCSSColor("mutedForeground");
   const Chevron = isOpen ? ChevronUp : ChevronDown;
   return (
-    <View className="rounded-xl border border-border bg-surface-secondary">
+    <View className="rounded-xl border border-border bg-surface-secondary" style={inset.box}>
       <Pressable
         onPress={() => {
           haptics.selection();

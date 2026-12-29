@@ -52,10 +52,11 @@ import {
 } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Alert, ScrollView, View } from "react-native";
+import { ActivityIndicator, ScrollView, View } from "react-native";
 
 import { LoadErrorState } from "@/components/LoadErrorState";
 import {
+  appAlert,
   Banner,
   Button,
   Card,
@@ -280,7 +281,7 @@ function AttendanceWorkspace({ role, tenantId, propertyId, permissions }: StaffM
         onDiscard();
         return;
       }
-      Alert.alert(t("staffAttendance.unsaved.title"), message, [
+      appAlert(t("staffAttendance.unsaved.title"), message, [
         { text: t("common.cancel"), style: "cancel" },
         { text: t("staffAttendance.unsaved.discard"), style: "destructive", onPress: onDiscard },
       ]);
@@ -301,7 +302,7 @@ function AttendanceWorkspace({ role, tenantId, propertyId, permissions }: StaffM
           return;
         }
         event.preventDefault();
-        Alert.alert(t("staffAttendance.unsaved.title"), t("staffAttendance.unsaved.leaveMessage"), [
+        appAlert(t("staffAttendance.unsaved.title"), t("staffAttendance.unsaved.leaveMessage"), [
           { text: t("common.cancel"), style: "cancel" },
           {
             text: t("staffAttendance.unsaved.discard"),
@@ -392,7 +393,7 @@ function AttendanceWorkspace({ role, tenantId, propertyId, permissions }: StaffM
     const apply = (target: readonly DayRow[]) => {
       updateDraft((d) => markAllPresent(d, target, canWrite));
     };
-    Alert.alert(t("staffAttendance.markAll.title"), t("staffAttendance.markAll.body"), [
+    appAlert(t("staffAttendance.markAll.title"), t("staffAttendance.markAll.body"), [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("staffAttendance.markAll.unmarked", { count: unmarked.length }), onPress: () => apply(unmarked) },
       { text: t("staffAttendance.markAll.shown", { count: shown.length }), onPress: () => apply(shown) },
@@ -429,7 +430,7 @@ function AttendanceWorkspace({ role, tenantId, propertyId, permissions }: StaffM
   const confirmClear = (row: DayRow) => {
     const markId = row.mark?.id;
     if (!markId) return;
-    Alert.alert(
+    appAlert(
       t("staffAttendance.clear.title"),
       t("staffAttendance.clear.body", { name: row.fullName, day: dayLabel }),
       [
@@ -499,7 +500,7 @@ function AttendanceWorkspace({ role, tenantId, propertyId, permissions }: StaffM
   const bulkClear = () => {
     const ids = selectedMarks;
     if (ids.length === 0) return;
-    Alert.alert(
+    appAlert(
       t("staffAttendance.bulk.clearTitle"),
       t("staffAttendance.bulk.clearBody", { count: ids.length, day: dayLabel }),
       [

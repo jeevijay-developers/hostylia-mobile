@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
 import {
+  AmbientGround,
   Banner,
   Button,
   Card,
@@ -261,8 +262,10 @@ function StudentNoticesScreen() {
 /** Web gates this route until KYC is verified (src/lib/kyc.ts): the screen never mounts. */
 export default function StudentNoticesRoute() {
   return (
-    <StudentKycGate>
-      <StudentNoticesScreen />
-    </StudentKycGate>
+    <AmbientGround>
+      <StudentKycGate>
+        <StudentNoticesScreen />
+      </StudentKycGate>
+    </AmbientGround>
   );
 }

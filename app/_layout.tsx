@@ -4,7 +4,14 @@ import "@/i18n";
 import "../global.css";
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Stack, useNavigationContainerRef, type ErrorBoundaryProps } from "expo-router";
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider,
+  useNavigationContainerRef,
+  type ErrorBoundaryProps,
+} from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { HeroUINativeProvider } from "heroui-native";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
@@ -14,6 +21,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
+import { AppDialogHost } from "@/design/AppDialog";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { RootErrorScreen } from "@/components/RootErrorScreen";
 import { SessionGuard } from "@/components/SessionGuard";
@@ -23,7 +31,7 @@ import { BiometricLock } from "@/features/auth/components/BiometricLock";
 import { configurePushPresentation } from "@/features/push/presentation";
 import { PushBindings } from "@/features/push/PushBindings";
 import { PushPrimingHost } from "@/features/push/PushPrimingHost";
-import { useActionSheetOptions } from "@/features/shell/header";
+import { PUSH_ANIMATION, useActionSheetOptions } from "@/features/shell/header";
 import { installAppLifecycle } from "@/lib/app-active";
 import { createAppQueryClient } from "@/lib/query-client";
 import { holdSplash } from "@/lib/splash";
@@ -34,7 +42,7 @@ import {
   setSentryUser,
 } from "@/lib/sentry";
 import { supabase } from "@/lib/supabase";
-import { useNavColors } from "@/theme/use-theme-colors";
+import { useColorSchemeName, useCSSColor, useNavColors } from "@/theme/use-theme-colors";
 
 // Hand off the native splash once the in-app startup screen has laid out.
 holdSplash();
@@ -84,6 +92,27 @@ function ThemedStatusBar() {
   return <StatusBar style={statusBarStyle} />;
 }
 
+/**
+ * Gives React Navigation the app's own colours. Without it every screen that
+ * does not paint its own background shows the library's light grey, also in
+ * dark mode (unreadable light text on "Access pending").
+ */
+function NavigationTheme({ children }: { children: ReactNode }) {
+  const isDark = useColorSchemeName() === "dark";
+  const { headerBackground, headerTitle } = useNavColors();
+  const background = useCSSColor("background");
+  const border = useCSSColor("border");
+  const primary = useCSSColor("primary");
+  const theme = useMemo(() => {
+    const base = isDark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: { ...base.colors, primary, background, card: headerBackground, text: headerTitle, border },
+    };
+  }, [isDark, primary, background, headerBackground, headerTitle, border]);
+  return <ThemeProvider value={theme}>{children}</ThemeProvider>;
+}
+
 /** Extra gap below the status bar so toasts clear battery / Wi‑Fi icons. */
 const TOAST_TOP_GAP = 12;
 
@@ -119,8 +148,12 @@ function AppProviders({ children }: { children: ReactNode }) {
 /** The root Stack; a component so its sheet options can read theme colours. */
 function RootStack() {
   const actionSheetOptions = useActionSheetOptions();
+  const background = useCSSColor("background");
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack
+      // Between shells (startup, sign in, a role) a fade; the shared pages slide in like any pushed page.
+      screenOptions={{ headerShown: false, animation: "fade", contentStyle: { backgroundColor: background } }}
+    >
       <Stack.Screen name="index" />
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="+not-found" />
@@ -130,9 +163,9 @@ function RootStack() {
       <Stack.Screen name="admin" />
       <Stack.Screen name="accountant" />
       {/* Shared across roles; each sets its own native header. */}
-      <Stack.Screen name="notifications" />
-      <Stack.Screen name="change-password" />
-      <Stack.Screen name="notification-settings" />
+      <Stack.Screen name="notifications" options={{ animation: PUSH_ANIMATION }} />
+      <Stack.Screen name="change-password" options={{ animation: PUSH_ANIMATION }} />
+      <Stack.Screen name="notification-settings" options={{ animation: PUSH_ANIMATION }} />
       {/* Notification priming (Phase 6): a full-height sheet over the role shell. */}
       <Stack.Screen name="push-priming" options={actionSheetOptions} />
     </Stack>
@@ -161,9 +194,12 @@ function RootContent() {
               <SessionGuard />
               <PushBindings />
               <OfflineBanner />
-              <RootStack />
+              <NavigationTheme>
+                <RootStack />
+              </NavigationTheme>
               <PushPrimingHost />
               <BiometricLock />
+              <AppDialogHost />
             </QueryClientProvider>
           </AppProviders>
         </ThemeBootstrap>

@@ -60,10 +60,11 @@ import {
 } from "lucide-react-native";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
+  appAlert,
   Button,
   Card,
   EmptyState,
@@ -196,7 +197,7 @@ function RoomPhotoViewer({
     );
   };
   return (
-    <Modal visible={isOpen} animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={onClose}>
+    <Modal visible={isOpen} animationType="none" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: mediaOverlay.backdrop }}>
         {photo && !failed.has(photo.path) ? (
           <Image
@@ -363,7 +364,7 @@ function RoomDetailBody({
   };
 
   const confirmRemove = (photo: RoomPhoto, index: number) => {
-    Alert.alert(t("roomDetail.photos.removeTitle"), t("roomDetail.photos.removeBody", { index: index + 1, room: room.roomNumber }), [
+    appAlert(t("roomDetail.photos.removeTitle"), t("roomDetail.photos.removeBody", { index: index + 1, room: room.roomNumber }), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("roomDetail.photos.remove"),

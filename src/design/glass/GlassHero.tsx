@@ -1,8 +1,7 @@
 /**
  * The tinted hero surface (Home "Fees due", Fees "Total outstanding"):
  * - `GlassHeroSurface`: the one solid brand surface on a glass screen. A
- *   blue gradient with the cyan light wave (SVG), a glowing rim and a soft
- *   shadow; children sit on top in `heroInk`.
+ *   blue gradient with the cyan light wave (SVG) and a glowing rim; children sit on top in `heroInk`.
  * - `GlassHeroButton`: the flat light "Pay now" capsule used on that surface.
  * Same look in light and dark (the hero tokens differ slightly per theme).
  */
@@ -65,7 +64,7 @@ export function GlassHeroSurface({
 }) {
   const c = useGlassUi();
   return (
-    <View style={[styles.hero, { borderColor: c.heroRim, boxShadow: `0px 12px 28px ${c.cardShadow}` }, style]}>
+    <View style={[styles.hero, { borderColor: c.heroRim }, style]}>
       <View style={styles.clip}>
         <HeroBackdrop />
         <View style={contentStyle}>{children}</View>
@@ -124,5 +123,5 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   buttonText: { fontSize: 13.6, fontWeight: "700" },
-  pressed: { opacity: 0.9, transform: [{ scale: 0.97 }] },
+  pressed: { opacity: 0.9 },
 });

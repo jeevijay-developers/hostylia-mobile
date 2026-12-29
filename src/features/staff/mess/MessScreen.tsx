@@ -22,9 +22,10 @@ import { useFocusEffect } from "expo-router";
 import { CalendarCheck, CalendarRange, CircleAlert, Plus, Star, Users } from "lucide-react-native";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 import {
+  appAlert,
   Button,
   Card,
   EmptyState,
@@ -112,7 +113,7 @@ export function MessScreen({ tenantId, propertyId, permissions }: StaffModulePro
   const confirmDelete = (menu: StaffMenu) => {
     const meal = t(`mess.meal.${mealVisual(menu.meal).key}`);
     haptics.warning();
-    Alert.alert(t("staffMess.delete.title", { meal }), t("staffMess.delete.body"), [
+    appAlert(t("staffMess.delete.title", { meal }), t("staffMess.delete.body"), [
       { text: t("staffMess.delete.keep"), style: "cancel" },
       {
         text: t("staffMess.delete.confirm"),

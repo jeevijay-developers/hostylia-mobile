@@ -1,7 +1,6 @@
 /**
- * Skeleton: shimmer placeholders (HeroUI Skeleton, Reanimated-driven).
- * With the OS "Reduce Motion" setting on, the shimmer becomes a static
- * block. Shape with classes: `<Skeleton className="h-4 w-24 rounded-md" />`.
+ * Skeleton: static placeholder blocks (HeroUI Skeleton, no shimmer).
+ * Shape with classes: `<Skeleton className="h-4 w-24 rounded-md" />`.
  *
  * Presets keep loading states consistent across screens:
  * `SkeletonText` (lines), `SkeletonCircle` (avatar), `SkeletonCard`
@@ -12,18 +11,18 @@
  */
 import { Skeleton as HeroSkeleton } from "heroui-native";
 import { View } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
 
 import { cx } from "@/design/cx";
+import { Card } from "@/design/Card";
 import { FrostCard } from "@/design/LiquidGlass";
 
 export type SkeletonProps = { className?: string };
 
 export function Skeleton({ className }: SkeletonProps) {
-  const reduceMotion = useReducedMotion();
   return (
     <HeroSkeleton
-      variant={reduceMotion ? "none" : "shimmer"}
+      variant="none"
+      animation="disable-all"
       className={cx("rounded-md", className)}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
@@ -53,13 +52,10 @@ export function SkeletonCircle({ size = 40 }: { size?: number }) {
 
 export function SkeletonCard({ lines = 2, className }: { lines?: number; className?: string }) {
   return (
-    <View
-      className={cx("gap-3 rounded-card border border-border bg-card p-4", className)}
-      style={{ borderCurve: "continuous" }}
-    >
+    <Card className={cx("gap-3", className)}>
       <Skeleton className="h-4 w-1/3" />
       <SkeletonText lines={lines} />
-    </View>
+    </Card>
   );
 }
 

@@ -149,7 +149,7 @@ export function GlassFieldShell({ isFocused, isInvalid, isDisabled, isMultiline,
         {
           backgroundColor: c.fieldFill,
           borderColor: rim,
-          boxShadow: isFocused && !isInvalid ? `0px 0px 12px ${c.buttonAquaGlow}` : `0px 4px 12px ${c.cardShadow}`,
+          boxShadow: isFocused && !isInvalid ? `0px 0px 12px ${c.buttonAquaGlow}` : undefined,
         },
         isDisabled && styles.disabled,
         style,

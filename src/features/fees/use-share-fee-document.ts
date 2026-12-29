@@ -23,7 +23,7 @@ export function useShareFeeDocument(studentId: string | null | undefined, option
       if (kind === "receipt") await shareReceiptPdf(id, studentId, { includeContact, residentName });
       else await shareInvoicePdf(id, studentId, { includeContact, residentName });
     } catch (e) {
-      const code = e instanceof FeeDocumentError ? e.code : "load";
+      const code = e instanceof FeeDocumentError ? e.code : "share";
       notify.error(
         t(kind === "receipt" ? "fees.documents.receiptFailed" : "fees.documents.invoiceFailed"),
         t(`fees.documents.errors.${code}`),

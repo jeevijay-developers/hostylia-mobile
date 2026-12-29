@@ -335,7 +335,7 @@ export function QrScannerModal({
   return (
     <Modal
       visible={isOpen}
-      animationType="slide"
+      animationType="none"
       presentationStyle="fullScreen"
       statusBarTranslucent
       onRequestClose={close}

@@ -42,6 +42,8 @@ import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 
 import {
+  useInsetSurface,
+  AmbientGround,
   Banner,
   Button,
   Card,
@@ -58,6 +60,7 @@ import {
 } from "@/design";
 import { useWorkspaceState } from "@/features/auth/use-workspace";
 import { useStudentPermissions } from "@/features/permissions/student";
+import { KycDocumentViewer } from "@/features/staff/kyc/KycDocumentViewer";
 import { KYC_OVERALL_VISUAL, KycOverallBadge } from "@/features/student/kyc/components";
 import { useKycOverview, type KycDocumentRow } from "@/features/student/kyc/queries";
 import {
@@ -131,7 +134,7 @@ type Phase =
 
 // ─── Screen ─────────────────────────────────────────────────────────────────
 
-export default function StudentKycScreen() {
+function StudentKycScreen() {
   const { t } = useTranslation();
   const student = useStudentSelf();
   const s = student.data ?? null;
@@ -221,7 +224,7 @@ export default function StudentKycScreen() {
             onReupload={(type) => {
               setReuploadType(type);
               haptics.selection();
-              requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
+              requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: false }));
             }}
           />
           <UploadSection
@@ -284,6 +287,7 @@ function DocumentList({
   onReupload: (type: KycDocumentType) => void;
 }) {
   const { t } = useTranslation();
+  const [openDocument, setOpenDocument] = useState<{ id: string; documentType: string } | null>(null);
   const rejected = docs.filter((d) => d.verification_status === "REJECTED").length;
   const summary =
     docs.length === 0
@@ -307,10 +311,12 @@ function DocumentList({
               isFirst={index === 0}
               canReupload={canReupload}
               onReupload={onReupload}
+              onOpen={(d) => setOpenDocument({ id: d.id, documentType: d.document_type })}
             />
           ))}
         </Card>
       )}
+      <KycDocumentViewer document={openDocument} onClose={() => setOpenDocument(null)} />
     </View>
   );
 }
@@ -320,11 +326,13 @@ function DocumentRow({
   isFirst,
   canReupload,
   onReupload,
+  onOpen,
 }: {
   doc: KycDocumentRow;
   isFirst: boolean;
   canReupload: boolean;
   onReupload: (type: KycDocumentType) => void;
+  onOpen: (doc: KycDocumentRow) => void;
 }) {
   const { t } = useTranslation();
   const fmt = useFormatters();
@@ -334,11 +342,17 @@ function DocumentRow({
   const statusLabel = t(`design.status.${statusKey}`, { defaultValue: doc.verification_status });
   const reason = doc.rejection_reason?.trim() || t("studentKyc.docs.reasonMissing");
   const type = doc.document_type;
+  const inset = useInsetSurface();
   return (
-    <View className={cx("gap-3 px-4 py-3", !isFirst && "border-t border-separator")}>
-      <View
-        className="flex-row items-start gap-3"
-        accessible
+    <View className={cx("gap-3 px-4 py-3", !isFirst && "border-t border-separator")} style={inset.line}>
+      <Pressable
+        className="flex-row items-start gap-3 active:opacity-70"
+        onPress={() => {
+          haptics.selection();
+          onOpen(doc);
+        }}
+        accessibilityRole="button"
+        accessibilityHint={t("staffKyc.viewHint")}
         accessibilityLabel={[
           label,
           doc.original_filename,
@@ -370,7 +384,7 @@ function DocumentRow({
             </Text>
           ) : null}
         </View>
-      </View>
+      </Pressable>
       {isRejected && canReupload && isKycDocumentType(type) ? (
         <Button
           label={t("studentKyc.docs.reupload")}
@@ -723,6 +737,7 @@ function TypeOption({
 }) {
   const { t } = useTranslation();
   const onPrimary = useCSSColor("primaryForeground");
+  const inset = useInsetSurface();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -735,14 +750,14 @@ function TypeOption({
         "flex-row items-center gap-3 rounded-xl border px-3 py-2.5 active:opacity-70",
         isSelected ? "border-primary bg-subtle" : "border-border bg-card",
       )}
-      style={{ minHeight: 52, borderCurve: "continuous" }}
+      style={[{ minHeight: 52, borderCurve: "continuous" }, isSelected ? inset.selected : inset.box]}
     >
       <View
         className={cx(
           "items-center justify-center rounded-full border-2",
           isSelected ? "border-primary bg-primary" : "border-border",
         )}
-        style={{ width: 22, height: 22 }}
+        style={[{ width: 22, height: 22 }, isSelected ? inset.accent : inset.mark]}
       >
         {isSelected ? <Check size={13} color={onPrimary} strokeWidth={3} /> : null}
       </View>
@@ -773,13 +788,14 @@ function SelectedFile({
 }) {
   const { t } = useTranslation();
   const busy = phase.kind !== "idle";
+  const inset = useInsetSurface();
   const ratio = file.width && file.height ? file.width / file.height : 4 / 3;
   return (
     <View className="gap-3">
       {file.kind === "image" ? (
         <View
           className="overflow-hidden rounded-xl border border-border bg-default"
-          style={{ borderCurve: "continuous" }}
+          style={[{ borderCurve: "continuous" }, inset.box]}
         >
           <Image
             source={{ uri: file.uri }}
@@ -792,7 +808,7 @@ function SelectedFile({
       ) : (
         <View
           className="flex-row items-center gap-3 rounded-xl border border-border bg-default p-3"
-          style={{ borderCurve: "continuous" }}
+          style={[{ borderCurve: "continuous" }, inset.box]}
         >
           <IconWell icon={FileText} tone={fileError ? "danger" : "info"} />
           <Text variant="subhead" className="min-w-0 flex-1" numberOfLines={2}>
@@ -845,6 +861,7 @@ function SelectedFile({
 
 function UploadProgress({ phase }: { phase: Extract<Phase, { kind: "uploading" | "registering" }> }) {
   const { t } = useTranslation();
+  const inset = useInsetSurface();
   const percent = phase.kind === "uploading" ? phase.percent : 100;
   const label =
     phase.kind === "uploading"
@@ -857,12 +874,20 @@ function UploadProgress({ phase }: { phase: Extract<Phase, { kind: "uploading" |
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: percent }}
     >
-      <View className="h-2 overflow-hidden rounded-full bg-default">
-        <View className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
+      <View className="h-2 overflow-hidden rounded-full bg-default" style={inset.box}>
+        <View className="h-full rounded-full bg-primary" style={[{ width: `${percent}%` }, inset.accent]} />
       </View>
       <Text variant="caption1" color="muted">
         {label}
       </Text>
     </View>
+  );
+}
+
+export default function StudentKycRoute() {
+  return (
+    <AmbientGround>
+      <StudentKycScreen />
+    </AmbientGround>
   );
 }

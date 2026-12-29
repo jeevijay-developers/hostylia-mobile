@@ -19,7 +19,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { Banner, Button, Card, EmptyState, IconWell, Reveal, Screen, SkeletonCard, Text } from "@/design";
+import { AmbientGround, Banner, Button, Card, EmptyState, IconWell, Reveal, Screen, SkeletonCard, Text } from "@/design";
 import { fullDate, GiveNoticeSheet, NoticeStatusCard, stayStage } from "@/features/move-out/components";
 import { useMyMoveOutNotice } from "@/features/move-out/queries";
 import { useShellWorkspace } from "@/features/shell/shell-workspace";
@@ -44,7 +44,7 @@ function Rule({ icon, label, value }: { icon: typeof Lock; label: string; value:
   );
 }
 
-export default function StudentGiveNoticeScreen() {
+function StudentGiveNoticeScreen() {
   const { t } = useTranslation();
   const locale = APP_LOCALE;
   const canView = useShellWorkspace().permissions.can("profile_view");
@@ -201,5 +201,13 @@ export default function StudentGiveNoticeScreen() {
         lockInUntil={notice.lock_in_until}
       />
     </>
+  );
+}
+
+export default function StudentGiveNoticeRoute() {
+  return (
+    <AmbientGround>
+      <StudentGiveNoticeScreen />
+    </AmbientGround>
   );
 }

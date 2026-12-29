@@ -1,6 +1,6 @@
 /**
- * GlassCircleButton: a round flat icon button (back, close, settings
- * sliders, bell): solid fill + rim, no glass, sheen or shadow. Icon-only, so
+ * GlassCircleButton: a round flat icon button (back, close, edit,
+ * bell): solid fill + rim, no glass, sheen or shadow. Icon-only, so
  * `accessibilityLabel` is required.
  * `hasDot` draws the unread / alert dot (bell).
  */
@@ -67,5 +67,5 @@ export function GlassCircleButton({
 const styles = StyleSheet.create({
   circle: { alignItems: "center", justifyContent: "center" },
   dot: { position: "absolute", width: 11, height: 11, borderRadius: 6, borderWidth: 1.5 },
-  pressed: { opacity: 0.9, transform: [{ scale: 0.97 }] },
+  pressed: { opacity: 0.9 },
 });

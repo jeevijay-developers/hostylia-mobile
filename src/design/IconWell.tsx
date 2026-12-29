@@ -7,8 +7,10 @@ import type { LucideIcon } from "lucide-react-native";
 import { View } from "react-native";
 
 import { cx } from "@/design/cx";
+import { useGlassToneGlyph } from "@/design/glass/tone";
 import { toneSpecs, type StatusTone } from "@/theme/status";
-import { useToneColors } from "@/theme/use-theme-colors";
+import { useOnGlass } from "@/theme/glass-ground";
+import { useGlassUi, useToneColors } from "@/theme/use-theme-colors";
 
 export type IconWellProps = {
   icon: LucideIcon;
@@ -21,18 +23,29 @@ export type IconWellProps = {
 
 export function IconWell({ icon: Icon, tone = "brand", size = 32, shape = "rounded" }: IconWellProps) {
   const colors = useToneColors(tone);
+  const isGlass = useOnGlass();
+  const glass = useGlassUi();
+  const glyph = useGlassToneGlyph(tone);
   return (
     <View
       className={cx(
         "items-center justify-center",
         shape === "circle" ? "rounded-full" : "rounded-lg",
-        toneSpecs[tone].className.bg,
+        !isGlass && toneSpecs[tone].className.bg,
       )}
-      style={{ width: size, height: size, borderCurve: "continuous" }}
+      style={[
+        { width: size, height: size, borderCurve: "continuous" },
+        isGlass && {
+          backgroundColor: glyph.fill,
+          borderWidth: 1,
+          borderColor: glass.cardRim,
+          borderRadius: shape === "circle" ? size / 2 : size * 0.3,
+        },
+      ]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Icon size={Math.round(size * 0.56)} color={colors.fg} strokeWidth={2} />
+      <Icon size={Math.round(size * 0.56)} color={isGlass ? glyph.color : colors.fg} strokeWidth={2} />
     </View>
   );
 }
