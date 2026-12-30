@@ -69,6 +69,7 @@ Do **not** invent a seventh role. Do **not** build Hostel Admin / Accountant / S
 - No entrance animation, shimmer, sliding segment, scale or ripple inside a page. Press feedback is a tint or opacity change. Programmatic scrolls use `animated: false`. No `expo-image` `transition`.
 - The keyboard must not resize or move a header or card: keep layouts fixed and scroll the focused field into view.
 - Kept: loading spinners, pull-to-refresh, and direct finger tracking (sheet drag, row swipe, photo pinch).
+- One exception: the launch logo (`src/design/launch/LaunchLogo.tsx`) plays once per cold start on `StartupScreen`. Reduce Motion shows the finished lockup.
 - No Moti, no Lottie.
 
 ### Student surfaces

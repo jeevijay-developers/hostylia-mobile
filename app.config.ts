@@ -269,11 +269,15 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
         "expo-splash-screen",
         {
           backgroundColor: CANVAS,
-          image: "./assets/icon.png",
-          imageWidth: 144,
+          // The first frame of the launch animation: the house alone, drawn at
+          // the scale of OPENING_SCALE in src/design/launch/LaunchLogo.tsx.
+          // Keep the width and both images in step with it. It fits the 192 dp
+          // circle Android 12+ crops the splash icon to.
+          image: "./assets/splash-light.png",
+          imageWidth: 192,
           dark: {
             backgroundColor: CANVAS_DARK,
-            image: "./assets/icon.png",
+            image: "./assets/splash-dark.png",
           },
         },
       ],

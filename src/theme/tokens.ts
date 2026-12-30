@@ -559,6 +559,51 @@ export const googleBrand = {
   dark: { fill: "#131314", rim: "#8e918f", ink: "#e3e3e3" },
 } as const;
 
+/* ─── Launch logo (animated startup lockup) ───────────────────────────── */
+
+/**
+ * Colours of the animated lockup (`src/design/launch/LaunchLogo.tsx`). Dark is
+ * the brand master (white house and wordmark); light swaps white for the navy
+ * of the approved light lockup. Pairs are [top, bottom] gradient stops.
+ * assets/splash-light.png / splash-dark.png use the same house and door.
+ */
+export type LaunchLogoColors = {
+  house: readonly [string, string];
+  door: string;
+  towerLeft: readonly [string, string];
+  towerCenter: readonly [string, string];
+  towerRight: readonly [string, string];
+  window: readonly [string, string];
+  word: string;
+  accent: string;
+  tagline: string;
+};
+
+export const launchLogo: Record<"light" | "dark", LaunchLogoColors> = {
+  light: {
+    house: ["#0a3157", "#06233f"],
+    door: "#dceefb",
+    towerLeft: ["#0a7ab2", "#105494"],
+    towerCenter: ["#00d4cc", "#0d8d95"],
+    towerRight: ["#00d4cc", "#0a9c9f"],
+    window: ["#12b5ae", "#0b9197"],
+    word: "#0a3157",
+    accent: "#05a4a6",
+    tagline: "#0b7f86",
+  },
+  dark: {
+    house: ["#fafafa", "#e2e5ea"],
+    door: "#0e1825",
+    towerLeft: ["#0a7ab2", "#105494"],
+    towerCenter: ["#00dcd4", "#0e9297"],
+    towerRight: ["#00dcd4", "#0a9c9f"],
+    window: ["#25c8b8", "#149a9d"],
+    word: "#fafafa",
+    accent: "#05a7a9",
+    tagline: "#35a3a6",
+  },
+};
+
 /* ─── Liquid Glass shell (startup + student home) ─────────────────────── */
 
 /**
