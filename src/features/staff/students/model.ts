@@ -473,7 +473,7 @@ export function validateStudentDraft(d: StudentEditDraft): Partial<Record<Studen
   if (admission && (admission.length > 40 || !ADMISSION.test(admission))) {
     e.admissionNumber = "staffStudents.edit.errors.admission";
   }
-  if (d.phone.trim() && !isValidE164(normalizeIndianPhone(d.phone))) e.phone = "staffStudents.edit.errors.phone";
+  if (!isValidE164(normalizeIndianPhone(d.phone))) e.phone = "staffStudents.edit.errors.phone";
   const email = d.email.trim();
   if (email && (email.length > 255 || !EMAIL.test(email))) e.email = "staffStudents.edit.errors.email";
   if (d.institute.trim().length > 160) e.institute = "staffStudents.edit.errors.textLong";

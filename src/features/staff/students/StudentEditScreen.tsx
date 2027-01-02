@@ -334,6 +334,7 @@ export function StudentEditScreen({ role, tenantId, propertyId, permissions }: S
                 />
                 <KeyboardAwareTextField
                   label={t("warden.studentDetail.phone")}
+                  isRequired
                   description={t("staffStudents.edit.phoneHint")}
                   value={student.phone}
                   onChangeText={(v) => patchStudent({ phone: v })}

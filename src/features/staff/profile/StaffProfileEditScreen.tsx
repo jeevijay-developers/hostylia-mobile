@@ -97,7 +97,7 @@ const TEXT_FIELDS: ReadonlyArray<{
   maxLength: number;
 }> = [
   { key: "fullName", labelKey: "warden.profile.fullName", isRequired: true, autoCapitalize: "words", autoComplete: "name", maxLength: 80 },
-  { key: "phone", labelKey: "warden.profile.phone", isContact: true, keyboardType: "phone-pad", autoComplete: "tel", maxLength: 16 },
+  { key: "phone", labelKey: "warden.profile.phone", isRequired: true, keyboardType: "phone-pad", autoComplete: "tel", maxLength: 16 },
   { key: "email", labelKey: "warden.profile.email", isRequired: true, keyboardType: "email-address", autoCapitalize: "none", autoComplete: "email", maxLength: 255 },
   { key: "emergencyContactName", labelKey: "warden.profile.emergencyName", isContact: true, autoCapitalize: "words", maxLength: 120 },
   { key: "emergencyContactNumber", labelKey: "warden.profile.emergencyNumber", isContact: true, keyboardType: "phone-pad", maxLength: 16 },

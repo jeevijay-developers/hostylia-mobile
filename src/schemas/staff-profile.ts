@@ -60,15 +60,15 @@ export type StaffProfileField = keyof StaffProfileEditInput | "line1" | "city" |
 /**
  * Hostel Admin / Accountant self-service edit (web `adminProfileEditSchema` /
  * `accountantProfileEditSchema`, src/schemas/profile.ts): email is the
- * auth-controlled login and never edited here; phone, emergency contact and
- * the rest are optional. The Accountant also edits the address; the Admin's
+ * auth-controlled login and never edited here; phone is required, emergency
+ * contact and the rest are optional. The Accountant also edits the address; the Admin's
  * profile has no address (web admin profile page). Role, property and
  * employee ID are never editable.
  */
 const optionalPhone = phone.optional().or(z.literal(""));
 const officeProfileBase = {
   fullName: staffProfileEditSchema.shape.fullName,
-  phone: optionalPhone,
+  phone,
   alternatePhone: optionalPhone,
   dateOfBirth: staffProfileEditSchema.shape.dateOfBirth,
   gender: z.enum(GENDERS).optional(),
@@ -93,7 +93,7 @@ export type ProfileRole = "WARDEN" | "HOSTEL_ADMIN" | "ACCOUNTANT";
 export function profileFormRules(role: ProfileRole): {
   isEmailEditable: boolean;
   hasAddress: boolean;
-  /** Phone, emergency name and number are required (warden only). */
+  /** Emergency name and number are required (warden only). Phone always is. */
   isContactRequired: boolean;
 } {
   return {
